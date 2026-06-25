@@ -1,0 +1,36 @@
+[package]
+name = "mentat"
+version = "0.1.0"
+description = "Mentat — a personal engine for self-directed learning and training"
+authors = ["Mentat"]
+edition = "2021"
+rust-version = "1.77"
+
+# The core domain layer (db, domain, fsrs, seed, backup) is deliberately kept
+# free of any Tauri dependency so it can be reused by a future native/mobile
+# client (PRD §8 portability). Only `commands/` and `lib.rs` touch Tauri.
+[lib]
+name = "mentat_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+rs-fsrs = { version = "1", features = ["serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+thiserror = "1"
+walkdir = "2"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

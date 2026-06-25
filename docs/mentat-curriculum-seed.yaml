@@ -1,0 +1,1101 @@
+# =============================================================================
+# MENTAT CURRICULUM — SEED FILE (v1.0)
+# =============================================================================
+# Authored in YAML per PRD §5.5; convert to JSON (serde_json) to import.
+# This file carries STRUCTURE only (tracks -> modules -> units -> resources,
+# plus phases). Note BODIES live as Markdown in the vault, never here.
+#
+# CONVENTIONS (to keep the file compact):
+#   - acquire_status defaults to "to-acquire" for every resource (omitted below).
+#   - public_domain defaults to false; only `public_domain: true` is shown.
+#     (true = a free public-domain text exists, e.g. Gutenberg/CCEL/archive.org;
+#      you may still prefer to buy a modern scholarly edition where noted.)
+#   - isbn is quoted and given only where reliably known; omitted otherwise.
+#   - Practice-based units (no book) are expressed by a descriptive unit name
+#     with no `resource:` block.
+#   - Module names are unique across the file so `phases` can reference them.
+#   - Prereqs reference module names. Tracks with no cross-track prereqs omit them.
+#
+# TRACKS: 15 content tracks (the curriculum) + 3 capacity/meta tracks
+# (Physical Conditioning, Memory & Mnemonics, Method & Meta-Learning).
+# Synthesis (Zettelkasten) is embodied in the app's Notes feature, not a track.
+# =============================================================================
+
+tracks:
+
+  # ===========================================================================
+  - name: Philosophy
+    goal: Master the full historical sweep of the Western philosophical conversation — ancient to contemporary — across logic, epistemology, ethics, and metaphysics.
+    modules:
+      - name: Philosophy — Orientation Histories
+        outcome: A map of the whole terrain before entering primary texts.
+        units:
+          - name: "A History of Western Philosophy"
+            resource: { title: "A History of Western Philosophy", author: "Bertrand Russell", edition: "Routledge Classics", isbn: "9780415325059" }
+          - name: "The History of Philosophy"
+            resource: { title: "The History of Philosophy", author: "A.C. Grayling", isbn: "9781984878748" }
+          - name: "A History of Philosophy (reference set)"
+            resource: { title: "A History of Philosophy", author: "Frederick Copleston", edition: "Continuum 11-vol set", isbn: "9780826469472" }
+      - name: Philosophy — Ancient
+        units:
+          - name: "Readings in Ancient Greek Philosophy (Presocratics, Plato, Aristotle anthology)"
+            resource: { title: "Readings in Ancient Greek Philosophy: From Thales to Aristotle", author: "Cohen, Curd & Reeve (eds.)", edition: "5th ed., Hackett", isbn: "9781624665325" }
+          - name: "Plato — Republic"
+            resource: { title: "Republic", author: "Plato", translator: "Grube, rev. Reeve", edition: "Hackett", isbn: "9780872201361", public_domain: true }
+          - name: "Plato — Five Dialogues (Euthyphro, Apology, Crito, Meno, Phaedo)"
+            resource: { title: "Five Dialogues", author: "Plato", translator: "Grube, rev. Cooper", edition: "Hackett", public_domain: true }
+          - name: "Plato — Complete Works (for Gorgias, Symposium, Theaetetus)"
+            resource: { title: "Complete Works", author: "Plato", translator: "Cooper (ed.)", edition: "Hackett" }
+          - name: "Aristotle — Nicomachean Ethics"
+            resource: { title: "Nicomachean Ethics", author: "Aristotle", translator: "Bartlett & Collins", edition: "Univ. of Chicago Press", isbn: "9780226026756", public_domain: true }
+          - name: "Aristotle — Politics"
+            resource: { title: "Politics", author: "Aristotle", translator: "C.D.C. Reeve", edition: "Hackett", public_domain: true }
+          - name: "Aristotle — De Anima, Metaphysics, Organon (selections)"
+            resource: { title: "Aristotle: Selections (De Anima, Metaphysics, Organon)", author: "Aristotle", public_domain: true }
+          - name: "Epicurus — Letters & Principal Doctrines"
+            resource: { title: "The Epicurus Reader", author: "Epicurus", translator: "Inwood & Gerson", edition: "Hackett", public_domain: true }
+          - name: "Epictetus — Discourses & Enchiridion"
+            resource: { title: "Discourses and Selected Writings", author: "Epictetus", edition: "Penguin Classics", public_domain: true }
+          - name: "Marcus Aurelius — Meditations"
+            resource: { title: "Meditations", author: "Marcus Aurelius", translator: "Gregory Hays", edition: "Modern Library", isbn: "9780812968255", public_domain: true }
+          - name: "Seneca — Letters from a Stoic"
+            resource: { title: "Letters from a Stoic", author: "Seneca", edition: "Penguin Classics", public_domain: true }
+          - name: "Plotinus — The Enneads"
+            resource: { title: "The Enneads", author: "Plotinus", translator: "MacKenna (abr.)", edition: "Penguin", public_domain: true }
+      - name: Philosophy — Medieval
+        prereqs: [Philosophy — Ancient]
+        units:
+          - name: "Augustine — Confessions"
+            resource: { title: "Confessions", author: "Augustine", translator: "Henry Chadwick", edition: "Oxford World's Classics", isbn: "9780199537822", public_domain: true }
+          - name: "Boethius — The Consolation of Philosophy"
+            resource: { title: "The Consolation of Philosophy", author: "Boethius", translator: "Relihan", edition: "Hackett", public_domain: true }
+          - name: "Anselm — The Major Works (Proslogion, Monologion)"
+            resource: { title: "The Major Works", author: "Anselm", edition: "Oxford World's Classics" }
+          - name: "Aquinas — A Summa of the Summa (guided selections)"
+            resource: { title: "A Summa of the Summa", author: "Thomas Aquinas / Peter Kreeft (ed.)", edition: "Ignatius", isbn: "9780898703009", public_domain: true }
+      - name: Philosophy — Modern
+        prereqs: [Philosophy — Medieval]
+        units:
+          - name: "Descartes — Meditations on First Philosophy"
+            resource: { title: "Meditations on First Philosophy", author: "René Descartes", translator: "Cottingham", edition: "Cambridge Texts, 2nd ed.", isbn: "9781107665736", public_domain: true }
+          - name: "Hobbes — Leviathan"
+            resource: { title: "Leviathan", author: "Thomas Hobbes", translator: "Tuck (ed.)", edition: "Cambridge Texts", public_domain: true }
+          - name: "Spinoza — Ethics"
+            resource: { title: "Ethics", author: "Baruch Spinoza", translator: "Edwin Curley", edition: "Penguin", isbn: "9780140435719", public_domain: true }
+          - name: "Locke — An Essay Concerning Human Understanding"
+            resource: { title: "An Essay Concerning Human Understanding", author: "John Locke", translator: "Nidditch (ed.)", edition: "Clarendon/Oxford", isbn: "9780198245957", public_domain: true }
+          - name: "Leibniz — Philosophical Essays"
+            resource: { title: "Philosophical Essays", author: "G.W. Leibniz", translator: "Ariew & Garber", edition: "Hackett" }
+          - name: "Berkeley — Principles & Three Dialogues"
+            resource: { title: "Principles of Human Knowledge and Three Dialogues", author: "George Berkeley", edition: "Oxford World's Classics", public_domain: true }
+          - name: "Hume — An Enquiry Concerning Human Understanding"
+            resource: { title: "An Enquiry Concerning Human Understanding", author: "David Hume", translator: "Beauchamp (ed.)", edition: "Oxford Philosophical Texts", isbn: "9780198752486", public_domain: true }
+          - name: "Kant — Critique of Pure Reason"
+            resource: { title: "Critique of Pure Reason", author: "Immanuel Kant", translator: "Guyer & Wood", edition: "Cambridge Edition", isbn: "9780521657297", public_domain: true }
+          - name: "Kant — Groundwork of the Metaphysics of Morals"
+            resource: { title: "Groundwork of the Metaphysics of Morals", author: "Immanuel Kant", translator: "Mary Gregor", edition: "Cambridge Texts", isbn: "9780521626958", public_domain: true }
+      - name: Philosophy — 19th Century
+        prereqs: [Philosophy — Modern]
+        units:
+          - name: "Hegel — Phenomenology of Spirit"
+            resource: { title: "The Phenomenology of Spirit", author: "G.W.F. Hegel", translator: "Terry Pinkard", edition: "Cambridge Hegel Translations", isbn: "9780521855792", public_domain: true }
+          - name: "Kierkegaard — Fear and Trembling / Repetition"
+            resource: { title: "Fear and Trembling / Repetition", author: "Søren Kierkegaard", translator: "Hong & Hong", edition: "Kierkegaard's Writings, Princeton", isbn: "9780691020266", public_domain: true }
+          - name: "Nietzsche — Basic Writings"
+            resource: { title: "Basic Writings of Nietzsche", author: "Friedrich Nietzsche", translator: "Walter Kaufmann", edition: "Modern Library", isbn: "9780679783398", public_domain: true }
+      - name: Philosophy — 20th Century & Contemporary
+        prereqs: [Philosophy — 19th Century]
+        units:
+          - name: "The Frege Reader"
+            resource: { title: "The Frege Reader", author: "Gottlob Frege", translator: "Beaney (ed.)", edition: "Blackwell" }
+          - name: "Wittgenstein — Tractatus Logico-Philosophicus"
+            resource: { title: "Tractatus Logico-Philosophicus", author: "Ludwig Wittgenstein", translator: "Pears & McGuinness", edition: "Routledge Classics", isbn: "9780415254083", public_domain: true }
+          - name: "Wittgenstein — Philosophical Investigations"
+            resource: { title: "Philosophical Investigations", author: "Ludwig Wittgenstein", translator: "Anscombe/Hacker/Schulte", edition: "4th ed., Wiley-Blackwell", isbn: "9781405159289" }
+          - name: "Quine — From a Logical Point of View"
+            resource: { title: "From a Logical Point of View", author: "W.V.O. Quine", edition: "Harvard" }
+          - name: "Kripke — Naming and Necessity"
+            resource: { title: "Naming and Necessity", author: "Saul Kripke", edition: "Harvard", isbn: "9780674598461" }
+          - name: "Husserl — Cartesian Meditations"
+            resource: { title: "Cartesian Meditations", author: "Edmund Husserl" }
+          - name: "Heidegger — Being and Time"
+            resource: { title: "Being and Time", author: "Martin Heidegger", translator: "Stambaugh, rev. Schmidt", edition: "SUNY", isbn: "9781438432762" }
+          - name: "Sartre — Being and Nothingness"
+            resource: { title: "Being and Nothingness", author: "Jean-Paul Sartre", translator: "Hazel Barnes", edition: "Washington Square Press" }
+          - name: "Foucault — Discipline and Punish"
+            resource: { title: "Discipline and Punish", author: "Michel Foucault", edition: "Vintage" }
+
+  # ===========================================================================
+  - name: History
+    goal: Build a rigorous chronological command of world and Western history, anchored in primary sources and an understanding of how history is written.
+    modules:
+      - name: History — World Spine
+        units:
+          - name: "The History of the Ancient World"
+            resource: { title: "The History of the Ancient World", author: "Susan Wise Bauer", edition: "W.W. Norton" }
+          - name: "The History of the Medieval World"
+            resource: { title: "The History of the Medieval World", author: "Susan Wise Bauer", edition: "W.W. Norton" }
+          - name: "The History of the Renaissance World"
+            resource: { title: "The History of the Renaissance World", author: "Susan Wise Bauer", edition: "W.W. Norton" }
+          - name: "The Penguin History of the World"
+            resource: { title: "The Penguin History of the World", author: "J.M. Roberts & O.A. Westad", edition: "6th ed., Penguin" }
+      - name: History — Ancient Primary Sources
+        units:
+          - name: "Herodotus — The Histories (Landmark)"
+            resource: { title: "The Landmark Herodotus: The Histories", author: "Herodotus", translator: "Andrea Purvis; Strassler (ed.)", edition: "Pantheon/Anchor", public_domain: true }
+          - name: "Thucydides — The Peloponnesian War (Landmark)"
+            resource: { title: "The Landmark Thucydides", author: "Thucydides", translator: "Crawley; Strassler (ed.)", edition: "Free Press", isbn: "9780684827902", public_domain: true }
+          - name: "Plutarch — Lives (Vol. 1)"
+            resource: { title: "Lives, Vol. 1", author: "Plutarch", translator: "Dryden, rev. Clough", edition: "Modern Library", isbn: "9780375756764", public_domain: true }
+          - name: "Plutarch — Lives (Vol. 2)"
+            resource: { title: "Lives, Vol. 2", author: "Plutarch", translator: "Dryden, rev. Clough", edition: "Modern Library", isbn: "9780375756771", public_domain: true }
+          - name: "Tacitus — Annals & Histories"
+            resource: { title: "The Annals & The Histories", author: "Tacitus", edition: "Oxford World's Classics", public_domain: true }
+          - name: "Gibbon — Decline and Fall of the Roman Empire (abridged)"
+            resource: { title: "The History of the Decline and Fall of the Roman Empire", author: "Edward Gibbon", translator: "Womersley (ed., abr.)", edition: "Penguin", public_domain: true }
+      - name: History — Historiography
+        units:
+          - name: "The Historian's Craft"
+            resource: { title: "The Historian's Craft", author: "Marc Bloch", edition: "Vintage/Manchester UP" }
+          - name: "What Is History?"
+            resource: { title: "What Is History?", author: "E.H. Carr", edition: "Penguin, 2nd ed." }
+
+  # ===========================================================================
+  - name: Politics & Political Theory
+    goal: Trace the canon of political philosophy as a continuing argument, from Plato to Rawls, reading each thinker as a response to predecessors.
+    modules:
+      - name: Politics — Ancient & Medieval
+        units:
+          - name: "Plato — Republic & Laws"
+            resource: { title: "Republic and Laws", author: "Plato", edition: "Hackett / Cambridge", public_domain: true }
+          - name: "Aristotle — Politics (political reading)"
+            resource: { title: "Politics", author: "Aristotle", translator: "C.D.C. Reeve", edition: "Hackett", public_domain: true }
+          - name: "Cicero — On Duties (De Officiis)"
+            resource: { title: "On Duties", author: "Cicero", translator: "Griffin & Atkins", edition: "Cambridge Texts", isbn: "9780521348355", public_domain: true }
+          - name: "Cicero — On the Commonwealth"
+            resource: { title: "On the Commonwealth and On the Laws", author: "Cicero", edition: "Cambridge Texts", public_domain: true }
+          - name: "Augustine — City of God"
+            resource: { title: "City of God", author: "Augustine", translator: "Henry Bettenson", edition: "Penguin Classics", isbn: "9780140448948", public_domain: true }
+          - name: "Aquinas — Treatise on Law"
+            resource: { title: "Treatise on Law (Summa Theologiae)", author: "Thomas Aquinas", edition: "Hackett / Gateway", public_domain: true }
+      - name: Politics — Early Modern
+        prereqs: [Politics — Ancient & Medieval]
+        units:
+          - name: "Machiavelli — The Prince"
+            resource: { title: "The Prince", author: "Niccolò Machiavelli", translator: "Harvey Mansfield", edition: "Univ. of Chicago Press, 2nd ed.", isbn: "9780226500447", public_domain: true }
+          - name: "Machiavelli — Discourses on Livy"
+            resource: { title: "Discourses on Livy", author: "Niccolò Machiavelli", translator: "Mansfield & Tarcov", edition: "Univ. of Chicago Press", isbn: "9780226500362", public_domain: true }
+          - name: "Hobbes — Leviathan (political reading)"
+            resource: { title: "Leviathan", author: "Thomas Hobbes", translator: "Tuck (ed.)", edition: "Cambridge Texts", public_domain: true }
+          - name: "Locke — Two Treatises of Government"
+            resource: { title: "Two Treatises of Government", author: "John Locke", translator: "Laslett (ed.)", edition: "Cambridge Texts", public_domain: true }
+          - name: "Rousseau — The Social Contract"
+            resource: { title: "The Social Contract", author: "Jean-Jacques Rousseau", edition: "Cambridge Texts / Penguin", public_domain: true }
+          - name: "Montesquieu — The Spirit of the Laws"
+            resource: { title: "The Spirit of the Laws", author: "Montesquieu", translator: "Cohler/Miller/Stone", edition: "Cambridge Texts", public_domain: true }
+      - name: Politics — Modern
+        prereqs: [Politics — Early Modern]
+        units:
+          - name: "The Federalist Papers"
+            resource: { title: "The Federalist Papers", author: "Hamilton, Madison & Jay", edition: "Rossiter/Signet", public_domain: true }
+          - name: "Burke — Reflections on the Revolution in France"
+            resource: { title: "Reflections on the Revolution in France", author: "Edmund Burke", edition: "Oxford World's Classics", public_domain: true }
+          - name: "Mill — On Liberty & Representative Government"
+            resource: { title: "On Liberty and Other Essays", author: "John Stuart Mill", edition: "Oxford World's Classics", public_domain: true }
+          - name: "Marx — Communist Manifesto & Capital Vol. 1"
+            resource: { title: "Capital, Vol. 1", author: "Karl Marx", translator: "Ben Fowkes", edition: "Penguin", isbn: "9780140445688", public_domain: true }
+          - name: "Tocqueville — Democracy in America"
+            resource: { title: "Democracy in America", author: "Alexis de Tocqueville", translator: "Mansfield & Winthrop", edition: "Univ. of Chicago Press", isbn: "9780226805368", public_domain: true }
+      - name: Politics — Contemporary
+        prereqs: [Politics — Modern]
+        units:
+          - name: "Rawls — A Theory of Justice"
+            resource: { title: "A Theory of Justice", author: "John Rawls", edition: "Harvard, rev. ed.", isbn: "9780674000780" }
+          - name: "Nozick — Anarchy, State, and Utopia"
+            resource: { title: "Anarchy, State, and Utopia", author: "Robert Nozick", edition: "Basic Books" }
+          - name: "Arendt — The Human Condition"
+            resource: { title: "The Human Condition", author: "Hannah Arendt", edition: "Univ. of Chicago Press" }
+          - name: "Berlin — Two Concepts of Liberty (in Liberty)"
+            resource: { title: "Liberty", author: "Isaiah Berlin", translator: "Hardy (ed.)", edition: "Oxford" }
+
+  # ===========================================================================
+  - name: Geopolitics
+    goal: Master the classical and contemporary theories of geographic power and test them against the historical and current record.
+    modules:
+      - name: Geopolitics — Classical Foundations
+        units:
+          - name: "Mahan — The Influence of Sea Power upon History"
+            resource: { title: "The Influence of Sea Power upon History, 1660–1783", author: "Alfred Thayer Mahan", edition: "Dover", isbn: "9780486255095", public_domain: true }
+          - name: "Mackinder — Democratic Ideals and Reality"
+            resource: { title: "Democratic Ideals and Reality", author: "Halford Mackinder", edition: "NDU Press reprint", public_domain: true }
+          - name: "Spykman — America's Strategy in World Politics"
+            resource: { title: "America's Strategy in World Politics", author: "Nicholas Spykman", edition: "Routledge" }
+          - name: "Spykman — The Geography of the Peace"
+            resource: { title: "The Geography of the Peace", author: "Nicholas Spykman", edition: "Harcourt reprint" }
+      - name: Geopolitics — Strategy Bridge
+        units:
+          - name: "Clausewitz — On War (shared with Military)"
+            resource: { title: "On War", author: "Carl von Clausewitz", translator: "Howard & Paret", edition: "Princeton", isbn: "9780691018546", public_domain: true }
+          - name: "Makers of Modern Strategy (shared)"
+            resource: { title: "Makers of Modern Strategy from Machiavelli to the Nuclear Age", author: "Paret, Craig & Gilbert (eds.)", edition: "Princeton", isbn: "9780691027647" }
+          - name: "The New Makers of Modern Strategy"
+            resource: { title: "The New Makers of Modern Strategy", author: "Hal Brands (ed.)", edition: "Princeton", isbn: "9780691204383" }
+      - name: Geopolitics — Contemporary Analysts
+        units:
+          - name: "Kissinger — Diplomacy"
+            resource: { title: "Diplomacy", author: "Henry Kissinger", edition: "Touchstone", isbn: "9780671510992" }
+          - name: "Kissinger — World Order"
+            resource: { title: "World Order", author: "Henry Kissinger", edition: "Penguin" }
+          - name: "Brzezinski — The Grand Chessboard"
+            resource: { title: "The Grand Chessboard", author: "Zbigniew Brzezinski", edition: "Basic Books" }
+          - name: "Kaplan — The Revenge of Geography"
+            resource: { title: "The Revenge of Geography", author: "Robert D. Kaplan", edition: "Random House" }
+          - name: "Frankopan — The Silk Roads"
+            resource: { title: "The Silk Roads", author: "Peter Frankopan", edition: "Bloomsbury" }
+          - name: "Black — Geopolitics and the Quest for Dominance"
+            resource: { title: "Geopolitics and the Quest for Dominance", author: "Jeremy Black", edition: "Indiana UP" }
+
+  # ===========================================================================
+  - name: Economics
+    goal: Combine a modern formal grounding (micro/macro) with the primary-source history of economic thought and its great debates.
+    modules:
+      - name: Economics — Intuition & Principles
+        units:
+          - name: "The Worldly Philosophers"
+            resource: { title: "The Worldly Philosophers", author: "Robert Heilbroner", edition: "Touchstone, 7th ed." }
+          - name: "Principles of Economics (or free CORE Econ)"
+            resource: { title: "Principles of Economics", author: "N. Gregory Mankiw", edition: "Cengage (current)" }
+      - name: Economics — History of Economic Thought (primary sources)
+        units:
+          - name: "Smith — The Wealth of Nations"
+            resource: { title: "The Wealth of Nations", author: "Adam Smith", edition: "Penguin / Liberty Fund", public_domain: true }
+          - name: "Ricardo — Principles of Political Economy and Taxation"
+            resource: { title: "On the Principles of Political Economy and Taxation", author: "David Ricardo", edition: "Liberty Fund", public_domain: true }
+          - name: "Marshall — Principles of Economics"
+            resource: { title: "Principles of Economics", author: "Alfred Marshall", edition: "Palgrave/Cosimo", public_domain: true }
+          - name: "Keynes — The General Theory"
+            resource: { title: "The General Theory of Employment, Interest and Money", author: "John Maynard Keynes", edition: "Harcourt/Palgrave" }
+          - name: "Hayek — The Road to Serfdom"
+            resource: { title: "The Road to Serfdom", author: "Friedrich Hayek", edition: "Univ. of Chicago, Definitive Ed.", isbn: "9780226320557" }
+          - name: "Hayek — The Use of Knowledge in Society (1945)"
+            resource: { title: "The Use of Knowledge in Society", author: "Friedrich Hayek", public_domain: true }
+          - name: "Friedman — Capitalism and Freedom"
+            resource: { title: "Capitalism and Freedom", author: "Milton Friedman", edition: "Univ. of Chicago" }
+          - name: "Mises — Human Action"
+            resource: { title: "Human Action", author: "Ludwig von Mises", edition: "Liberty Fund / Mises Institute", public_domain: true }
+          - name: "The History of Economic Thought: A Reader"
+            resource: { title: "The History of Economic Thought: A Reader", author: "Medema & Samuels (eds.)", edition: "Routledge, 2nd ed.", isbn: "9780415568685" }
+      - name: Economics — Modern & Applied
+        units:
+          - name: "Samuelson — Economics"
+            resource: { title: "Economics", author: "Paul Samuelson & William Nordhaus", edition: "McGraw-Hill" }
+          - name: "Dixit & Nalebuff — Thinking Strategically"
+            resource: { title: "Thinking Strategically", author: "Avinash Dixit & Barry Nalebuff", edition: "Norton" }
+          - name: "Sen — Development as Freedom"
+            resource: { title: "Development as Freedom", author: "Amartya Sen", edition: "Anchor" }
+
+  # ===========================================================================
+  - name: Mathematics
+    goal: Build rigorous, proof-based mathematical maturity from foundations through analysis, algebra, and topology. Retention comes primarily from doing problems.
+    modules:
+      - name: Mathematics — Proofs
+        units:
+          - name: "How to Prove It: A Structured Approach"
+            resource: { title: "How to Prove It: A Structured Approach", author: "Daniel Velleman", edition: "Cambridge (current)" }
+          - name: "Book of Proof (free alternative)"
+            resource: { title: "Book of Proof", author: "Richard Hammack", public_domain: true }
+      - name: Mathematics — Calculus
+        prereqs: [Mathematics — Proofs]
+        units:
+          - name: "Spivak — Calculus"
+            resource: { title: "Calculus", author: "Michael Spivak", edition: "4th ed., Publish or Perish", isbn: "9780914098911" }
+      - name: Mathematics — Linear Algebra
+        prereqs: [Mathematics — Proofs]
+        units:
+          - name: "Axler — Linear Algebra Done Right"
+            resource: { title: "Linear Algebra Done Right", author: "Sheldon Axler", edition: "4th ed., Springer (open access)", isbn: "9783031410253", public_domain: true }
+          - name: "Strang — Introduction to Linear Algebra (computational)"
+            resource: { title: "Introduction to Linear Algebra", author: "Gilbert Strang", edition: "Wellesley-Cambridge (current)" }
+      - name: Mathematics — Multivariable & ODEs
+        prereqs: [Mathematics — Calculus]
+        units:
+          - name: "Tenenbaum & Pollard — Ordinary Differential Equations"
+            resource: { title: "Ordinary Differential Equations", author: "Tenenbaum & Pollard", edition: "Dover", isbn: "9780486649405" }
+      - name: Mathematics — Real Analysis
+        prereqs: [Mathematics — Calculus]
+        units:
+          - name: "Rudin — Principles of Mathematical Analysis"
+            resource: { title: "Principles of Mathematical Analysis", author: "Walter Rudin", edition: "3rd ed., McGraw-Hill", isbn: "9780070542358" }
+      - name: Mathematics — Abstract Algebra
+        prereqs: [Mathematics — Proofs, Mathematics — Linear Algebra]
+        units:
+          - name: "Pinter — A Book of Abstract Algebra"
+            resource: { title: "A Book of Abstract Algebra", author: "Charles Pinter", edition: "2nd ed., Dover", isbn: "9780486474175" }
+          - name: "Dummit & Foote — Abstract Algebra"
+            resource: { title: "Abstract Algebra", author: "Dummit & Foote", edition: "3rd ed., Wiley", isbn: "9780471433347" }
+      - name: Mathematics — Topology
+        prereqs: [Mathematics — Real Analysis]
+        units:
+          - name: "Munkres — Topology"
+            resource: { title: "Topology", author: "James Munkres", edition: "2nd ed., Pearson", isbn: "9780131816299" }
+      - name: Mathematics — Complex Analysis
+        prereqs: [Mathematics — Real Analysis]
+        units:
+          - name: "Ahlfors — Complex Analysis"
+            resource: { title: "Complex Analysis", author: "Lars Ahlfors", edition: "3rd ed., McGraw-Hill" }
+
+  # ===========================================================================
+  - name: Physics
+    goal: A serious self-study physics sequence from classical mechanics to quantum and relativity, learned by solving problems with the math running alongside.
+    modules:
+      - name: Physics — Intro Mechanics
+        prereqs: [Mathematics — Calculus]
+        units:
+          - name: "Kleppner & Kolenkow — An Introduction to Mechanics"
+            resource: { title: "An Introduction to Mechanics", author: "Kleppner & Kolenkow", edition: "2nd ed., Cambridge" }
+      - name: Physics — Classical Mechanics
+        prereqs: [Physics — Intro Mechanics]
+        units:
+          - name: "Taylor — Classical Mechanics"
+            resource: { title: "Classical Mechanics", author: "John R. Taylor", edition: "University Science Books", isbn: "9781891389221" }
+      - name: Physics — Electromagnetism
+        prereqs: [Physics — Classical Mechanics, Mathematics — Multivariable & ODEs]
+        units:
+          - name: "Griffiths — Introduction to Electrodynamics"
+            resource: { title: "Introduction to Electrodynamics", author: "David J. Griffiths", edition: "Cambridge (5th)" }
+      - name: Physics — Thermal & Statistical
+        prereqs: [Physics — Classical Mechanics]
+        units:
+          - name: "Schroeder — An Introduction to Thermal Physics"
+            resource: { title: "An Introduction to Thermal Physics", author: "Daniel Schroeder", edition: "Oxford/Pearson" }
+      - name: Physics — Quantum Mechanics
+        prereqs: [Physics — Classical Mechanics, Physics — Electromagnetism]
+        units:
+          - name: "Griffiths — Introduction to Quantum Mechanics"
+            resource: { title: "Introduction to Quantum Mechanics", author: "David J. Griffiths", edition: "3rd ed., Cambridge" }
+          - name: "Shankar — Principles of Quantum Mechanics"
+            resource: { title: "Principles of Quantum Mechanics", author: "R. Shankar", edition: "2nd ed., Springer", isbn: "9780306447907" }
+      - name: Physics — Relativity
+        prereqs: [Physics — Classical Mechanics]
+        units:
+          - name: "Hartle — Gravity: An Introduction to General Relativity"
+            resource: { title: "Gravity: An Introduction to Einstein's General Relativity", author: "James Hartle", edition: "Cambridge" }
+      - name: Physics — Math Methods (parallel)
+        units:
+          - name: "Zill — Advanced Engineering Mathematics"
+            resource: { title: "Advanced Engineering Mathematics", author: "Dennis Zill", edition: "Jones & Bartlett (current)" }
+      - name: Physics — Graduate Core (optional)
+        prereqs: [Physics — Quantum Mechanics]
+        units:
+          - name: "Goldstein — Classical Mechanics"
+            resource: { title: "Classical Mechanics", author: "Herbert Goldstein", edition: "3rd ed., Pearson", isbn: "9780201657029" }
+          - name: "Jackson — Classical Electrodynamics"
+            resource: { title: "Classical Electrodynamics", author: "J.D. Jackson", edition: "3rd ed., Wiley", isbn: "9780471309321" }
+          - name: "Sakurai — Modern Quantum Mechanics"
+            resource: { title: "Modern Quantum Mechanics", author: "Sakurai & Napolitano", edition: "Cambridge" }
+          - name: "Zee — Quantum Field Theory in a Nutshell"
+            resource: { title: "Quantum Field Theory in a Nutshell", author: "A. Zee", edition: "2nd ed., Princeton" }
+          - name: "Peskin & Schroeder — An Introduction to QFT"
+            resource: { title: "An Introduction to Quantum Field Theory", author: "Peskin & Schroeder", edition: "Westview/CRC", isbn: "9780201503975" }
+
+  # ===========================================================================
+  - name: Rhetoric
+    goal: Master classical rhetorical theory and practice it through the progymnasmata and modern composition — the "rhetoric" stage of the trivium.
+    modules:
+      - name: Rhetoric — Classical Theory
+        units:
+          - name: "Aristotle — On Rhetoric"
+            resource: { title: "On Rhetoric", author: "Aristotle", translator: "George Kennedy", edition: "Oxford, 2nd ed.", isbn: "9780195305098", public_domain: true }
+          - name: "Cicero — De Oratore & De Inventione"
+            resource: { title: "De Oratore / De Inventione", author: "Cicero", edition: "Loeb Classical Library", public_domain: true }
+          - name: "Quintilian — Institutio Oratoria"
+            resource: { title: "Institutio Oratoria", author: "Quintilian", edition: "Loeb Classical Library", public_domain: true }
+          - name: "Rhetorica ad Herennium"
+            resource: { title: "Rhetorica ad Herennium", author: "[Cicero, attr.]", translator: "Caplan", edition: "Loeb", public_domain: true }
+      - name: Rhetoric — Practice & Modern
+        units:
+          - name: "Practice the progymnasmata (graded composition exercises, in writing)"
+          - name: "Corbett — Classical Rhetoric for the Modern Student"
+            resource: { title: "Classical Rhetoric for the Modern Student", author: "Edward P.J. Corbett & Robert Connors", edition: "4th ed., Oxford", isbn: "9780195115420" }
+          - name: "Strunk & White — The Elements of Style"
+            resource: { title: "The Elements of Style", author: "Strunk & White", edition: "4th ed., Pearson", isbn: "9780205309023", public_domain: true }
+          - name: "Booth — The Rhetoric of Fiction"
+            resource: { title: "The Rhetoric of Fiction", author: "Wayne Booth", edition: "Univ. of Chicago" }
+          - name: "Burke — A Rhetoric of Motives"
+            resource: { title: "A Rhetoric of Motives", author: "Kenneth Burke", edition: "Univ. of California" }
+
+  # ===========================================================================
+  - name: Business
+    goal: Working fluency in management, strategy, finance, accounting, and entrepreneurship via the canonical practitioner and textbook literature.
+    modules:
+      - name: Business — Overview
+        units:
+          - name: "The Personal MBA"
+            resource: { title: "The Personal MBA", author: "Josh Kaufman", edition: "Portfolio" }
+      - name: Business — Management & Organizations
+        units:
+          - name: "Drucker — The Effective Executive"
+            resource: { title: "The Effective Executive", author: "Peter Drucker", edition: "HarperBusiness" }
+          - name: "Drucker — The Essential Drucker"
+            resource: { title: "The Essential Drucker", author: "Peter Drucker", edition: "HarperBusiness" }
+          - name: "Collins — Good to Great"
+            resource: { title: "Good to Great", author: "Jim Collins", edition: "HarperBusiness" }
+          - name: "Collins & Porras — Built to Last"
+            resource: { title: "Built to Last", author: "Jim Collins & Jerry Porras", edition: "HarperBusiness" }
+          - name: "Buckingham & Coffman — First, Break All the Rules"
+            resource: { title: "First, Break All the Rules", author: "Buckingham & Coffman", edition: "Gallup Press" }
+          - name: "Rosenzweig — The Halo Effect"
+            resource: { title: "The Halo Effect", author: "Phil Rosenzweig", edition: "Free Press" }
+      - name: Business — Strategy
+        units:
+          - name: "Porter — Competitive Strategy"
+            resource: { title: "Competitive Strategy", author: "Michael Porter", edition: "Free Press" }
+          - name: "Porter — Competitive Advantage"
+            resource: { title: "Competitive Advantage", author: "Michael Porter", edition: "Free Press" }
+          - name: "Christensen — The Innovator's Dilemma"
+            resource: { title: "The Innovator's Dilemma", author: "Clayton Christensen", edition: "HBR Press" }
+          - name: "Rumelt — Good Strategy/Bad Strategy"
+            resource: { title: "Good Strategy/Bad Strategy", author: "Richard Rumelt", edition: "Crown Business" }
+          - name: "Kim & Mauborgne — Blue Ocean Strategy"
+            resource: { title: "Blue Ocean Strategy", author: "Kim & Mauborgne", edition: "HBR Press" }
+      - name: Business — Finance & Accounting
+        units:
+          - name: "Brealey, Myers & Allen — Principles of Corporate Finance"
+            resource: { title: "Principles of Corporate Finance", author: "Brealey, Myers & Allen", edition: "McGraw-Hill (current)" }
+          - name: "Graham — The Intelligent Investor"
+            resource: { title: "The Intelligent Investor", author: "Benjamin Graham", edition: "HarperBusiness, rev. ed.", isbn: "9780060555665" }
+          - name: "Berman & Knight — Financial Intelligence"
+            resource: { title: "Financial Intelligence", author: "Berman & Knight", edition: "HBR Press" }
+          - name: "Tracy — How to Read a Financial Report"
+            resource: { title: "How to Read a Financial Report", author: "John Tracy", edition: "Wiley" }
+          - name: "Piper — Accounting Made Simple"
+            resource: { title: "Accounting Made Simple", author: "Mike Piper", edition: "Simple Subjects" }
+          - name: "Ittelson — Financial Statements"
+            resource: { title: "Financial Statements", author: "Thomas Ittelson", edition: "Career Press" }
+      - name: Business — Marketing & Entrepreneurship
+        units:
+          - name: "Godin — This Is Marketing"
+            resource: { title: "This Is Marketing", author: "Seth Godin", edition: "Portfolio" }
+          - name: "Ries & Trout — The 22 Immutable Laws of Marketing"
+            resource: { title: "The 22 Immutable Laws of Marketing", author: "Ries & Trout", edition: "HarperBusiness" }
+          - name: "Eric Ries — The Lean Startup"
+            resource: { title: "The Lean Startup", author: "Eric Ries", edition: "Crown Business" }
+          - name: "Drucker — Innovation and Entrepreneurship"
+            resource: { title: "Innovation and Entrepreneurship", author: "Peter Drucker", edition: "HarperBusiness" }
+          - name: "Thiel — Zero to One"
+            resource: { title: "Zero to One", author: "Peter Thiel", edition: "Crown Business" }
+
+  # ===========================================================================
+  - name: Logic
+    goal: Develop logic as a trainable skill — informal and traditional, then formal/symbolic, then mathematical logic to Gödel.
+    modules:
+      - name: Logic — Informal & Traditional
+        units:
+          - name: "Copi — Introduction to Logic"
+            resource: { title: "Introduction to Logic", author: "Copi, Cohen & McMahon", edition: "Routledge (current)" }
+          - name: "Hurley — A Concise Introduction to Logic"
+            resource: { title: "A Concise Introduction to Logic", author: "Patrick Hurley", edition: "Cengage (current)" }
+      - name: Logic — Formal / Symbolic
+        prereqs: [Logic — Informal & Traditional]
+        units:
+          - name: "Magnus — forall x (free)"
+            resource: { title: "forall x: An Introduction to Formal Logic", author: "P.D. Magnus", edition: "Calgary remix", public_domain: true }
+          - name: "Sider — Logic for Philosophy"
+            resource: { title: "Logic for Philosophy", author: "Theodore Sider", edition: "Oxford", isbn: "9780199575589" }
+      - name: Logic — Mathematical Logic
+        prereqs: [Logic — Formal / Symbolic]
+        units:
+          - name: "Smith — Beginning Mathematical Logic (free study guide/roadmap)"
+            resource: { title: "Beginning Mathematical Logic: A Study Guide", author: "Peter Smith", edition: "Logic Matters", public_domain: true }
+          - name: "Enderton — A Mathematical Introduction to Logic"
+            resource: { title: "A Mathematical Introduction to Logic", author: "Herbert Enderton", edition: "2nd ed., Academic Press" }
+          - name: "Mendelson — Introduction to Mathematical Logic"
+            resource: { title: "Introduction to Mathematical Logic", author: "Elliott Mendelson", edition: "Chapman & Hall/CRC (current)" }
+
+  # ===========================================================================
+  - name: Languages
+    goal: Reading proficiency for scholarly access to theology, philosophy, and the classics. Vocabulary and paradigms are the daily spaced-repetition core.
+    modules:
+      - name: Languages — Koine (NT) Greek
+        units:
+          - name: "Mounce — Basics of Biblical Greek Grammar"
+            resource: { title: "Basics of Biblical Greek Grammar", author: "William Mounce", edition: "4th ed., Zondervan", isbn: "9780310537434" }
+          - name: "Mounce — Basics of Biblical Greek Workbook"
+            resource: { title: "Basics of Biblical Greek Workbook", author: "William Mounce", edition: "4th ed., Zondervan", isbn: "9780310537472" }
+          - name: "Wallace — Greek Grammar Beyond the Basics"
+            resource: { title: "Greek Grammar Beyond the Basics", author: "Daniel Wallace", edition: "Zondervan", isbn: "9780310218951" }
+          - name: "Greek New Testament (NA28)"
+            resource: { title: "Novum Testamentum Graece (Nestle-Aland 28th)", author: "Nestle-Aland", edition: "German Bible Society" }
+          - name: "Read the Greek New Testament daily (start with John / 1 John)"
+      - name: Languages — German (Reading)
+        units:
+          - name: "Wilson — German Quickly"
+            resource: { title: "German Quickly: A Grammar for Reading German", author: "April Wilson", edition: "Peter Lang" }
+          - name: "Sandberg — German for Reading"
+            resource: { title: "German for Reading", author: "Karl Sandberg & John Wendel", edition: "Prentice Hall/Routledge" }
+      - name: Languages — Latin
+        prereqs: [Languages — Koine (NT) Greek]
+        units:
+          - name: "Wheelock's Latin"
+            resource: { title: "Wheelock's Latin", author: "Frederic Wheelock", edition: "7th ed., HarperCollins", isbn: "9780061997228" }
+      - name: Languages — Biblical Hebrew
+        units:
+          - name: "Pratico & Van Pelt — Basics of Biblical Hebrew"
+            resource: { title: "Basics of Biblical Hebrew Grammar", author: "Pratico & Van Pelt", edition: "3rd ed., Zondervan", isbn: "9780310533559" }
+      - name: Languages — Classical / Attic Greek
+        units:
+          - name: "Hansen & Quinn — Greek: An Intensive Course"
+            resource: { title: "Greek: An Intensive Course", author: "Hansen & Quinn", edition: "2nd rev. ed., Fordham", isbn: "9780823216635" }
+          - name: "Athenaze — An Introduction to Ancient Greek"
+            resource: { title: "Athenaze: An Introduction to Ancient Greek", author: "Balme & Lawall", edition: "Oxford" }
+      - name: Languages — French
+        units:
+          - name: "French for reading (standard introductory grammar + reader)"
+
+  # ===========================================================================
+  - name: Christian Theology
+    goal: Rigorous study across the whole tradition — Catholic, Orthodox, Protestant, Anglican, and the shared patristic heritage — sequenced as a seminary would, keeping study and prayer together.
+    modules:
+      - name: Theology — Scripture
+        units:
+          - name: "A scholarly study Bible (NRSV)"
+            resource: { title: "The HarperCollins Study Bible (NRSV)", author: "HarperCollins", isbn: "9780060786854" }
+          - name: "Read the whole Bible attentively (ongoing)"
+      - name: Theology — Historical Surveys
+        units:
+          - name: "McGrath — Christian Theology: An Introduction"
+            resource: { title: "Christian Theology: An Introduction", author: "Alister McGrath", edition: "Wiley-Blackwell (current)" }
+          - name: "McGrath — Historical Theology"
+            resource: { title: "Historical Theology", author: "Alister McGrath", edition: "Wiley-Blackwell" }
+          - name: "Pelikan — The Christian Tradition (5 vols)"
+            resource: { title: "The Christian Tradition: A History of the Development of Doctrine", author: "Jaroslav Pelikan", edition: "Univ. of Chicago Press, 5 vols" }
+      - name: Theology — Patristics
+        prereqs: [Theology — Scripture]
+        units:
+          - name: "Ramsey — Beginning to Read the Church Fathers"
+            resource: { title: "Beginning to Read the Church Fathers", author: "Boniface Ramsey", edition: "Paulist/Liturgical" }
+          - name: "Wilken — The Spirit of Early Christian Thought"
+            resource: { title: "The Spirit of Early Christian Thought", author: "Robert Louis Wilken", edition: "Yale" }
+          - name: "Chadwick — The Early Church"
+            resource: { title: "The Early Church", author: "Henry Chadwick", edition: "Penguin History of the Church, Vol. 1" }
+          - name: "Schaff — Ante-Nicene & Nicene/Post-Nicene Fathers (38 vols, free)"
+            resource: { title: "Ante-Nicene Fathers / Nicene and Post-Nicene Fathers", author: "Philip Schaff (ed.)", edition: "CCEL / Hendrickson reprint", public_domain: true }
+          - name: "Athanasius — On the Incarnation"
+            resource: { title: "On the Incarnation", author: "Athanasius", translator: "John Behr", edition: "SVS Popular Patristics", isbn: "9780881414097", public_domain: true }
+          - name: "The Apostolic Fathers (Holmes)"
+            resource: { title: "The Apostolic Fathers: Greek Texts and English Translations", author: "Michael Holmes", edition: "3rd ed., Baker Academic", isbn: "9780801034688" }
+          - name: "Irenaeus — On the Apostolic Preaching"
+            resource: { title: "On the Apostolic Preaching", author: "Irenaeus", translator: "Behr", edition: "SVS Popular Patristics" }
+          - name: "Basil — On the Holy Spirit"
+            resource: { title: "On the Holy Spirit", author: "Basil the Great", edition: "SVS Popular Patristics" }
+          - name: "Gregory of Nyssa — On the Soul and the Resurrection"
+            resource: { title: "On the Soul and the Resurrection", author: "Gregory of Nyssa", edition: "SVS Popular Patristics" }
+          - name: "Gregory of Nazianzus — The Five Theological Orations"
+            resource: { title: "On God and Christ: The Five Theological Orations", author: "Gregory of Nazianzus", edition: "SVS Popular Patristics" }
+          - name: "John Chrysostom — Six Books on the Priesthood"
+            resource: { title: "Six Books on the Priesthood", author: "John Chrysostom", edition: "SVS Popular Patristics" }
+          - name: "John of Damascus — On the Orthodox Faith"
+            resource: { title: "On the Orthodox Faith", author: "John of Damascus", edition: "SVS Popular Patristics", public_domain: true }
+          - name: "Maximus the Confessor — On the Cosmic Mystery of Jesus Christ"
+            resource: { title: "On the Cosmic Mystery of Jesus Christ", author: "Maximus the Confessor", edition: "SVS Popular Patristics" }
+          - name: "Augustine — On Christian Doctrine"
+            resource: { title: "On Christian Doctrine", author: "Augustine", translator: "R.P.H. Green", edition: "Oxford", public_domain: true }
+      - name: Theology — Medieval
+        prereqs: [Theology — Patristics]
+        units:
+          - name: "Anselm — Proslogion & Cur Deus Homo (Major Works)"
+            resource: { title: "The Major Works", author: "Anselm", edition: "Oxford World's Classics" }
+          - name: "Bernard of Clairvaux — On Loving God / Selected Works"
+            resource: { title: "Selected Works", author: "Bernard of Clairvaux", edition: "Paulist, Classics of Western Spirituality" }
+          - name: "Bonaventure — The Soul's Journey into God"
+            resource: { title: "The Soul's Journey into God", author: "Bonaventure", edition: "Paulist, Classics of Western Spirituality" }
+          - name: "Aquinas — Summa Theologiae (guided selections)"
+            resource: { title: "A Summa of the Summa", author: "Thomas Aquinas / Peter Kreeft (ed.)", edition: "Ignatius", isbn: "9780898703009", public_domain: true }
+      - name: Theology — Reformation
+        prereqs: [Theology — Medieval]
+        units:
+          - name: "Luther — The Bondage of the Will"
+            resource: { title: "The Bondage of the Will", author: "Martin Luther", translator: "Packer & Johnston", edition: "Revell" }
+          - name: "Luther — The Freedom of a Christian & Ninety-Five Theses"
+            resource: { title: "Martin Luther's Basic Theological Writings", author: "Martin Luther", edition: "Fortress", public_domain: true }
+          - name: "Calvin — Institutes of the Christian Religion"
+            resource: { title: "Institutes of the Christian Religion", author: "John Calvin", translator: "Battles; McNeill (ed.)", edition: "Library of Christian Classics, WJK, 2 vols", isbn: "9780664220280", public_domain: true }
+          - name: "Hooker — Of the Laws of Ecclesiastical Polity"
+            resource: { title: "Of the Laws of Ecclesiastical Polity", author: "Richard Hooker", public_domain: true }
+          - name: "The Book of Common Prayer (1662)"
+            resource: { title: "The Book of Common Prayer (1662)", author: "Church of England", edition: "Cambridge/Oxford", public_domain: true }
+      - name: Theology — Systematic (Catholic)
+        prereqs: [Theology — Reformation]
+        units:
+          - name: "Catechism of the Catholic Church"
+            resource: { title: "Catechism of the Catholic Church", author: "Libreria Editrice Vaticana", edition: "2nd ed.", public_domain: true }
+          - name: "Newman — Essay on the Development of Christian Doctrine"
+            resource: { title: "An Essay on the Development of Christian Doctrine", author: "John Henry Newman", edition: "Notre Dame", public_domain: true }
+          - name: "Newman — Apologia Pro Vita Sua"
+            resource: { title: "Apologia Pro Vita Sua", author: "John Henry Newman", edition: "Penguin", public_domain: true }
+          - name: "de Lubac — Catholicism"
+            resource: { title: "Catholicism", author: "Henri de Lubac", edition: "Ignatius" }
+          - name: "Ratzinger — Introduction to Christianity"
+            resource: { title: "Introduction to Christianity", author: "Joseph Ratzinger", edition: "Ignatius", isbn: "9781586170295" }
+          - name: "von Balthasar — Love Alone Is Credible"
+            resource: { title: "Love Alone Is Credible", author: "Hans Urs von Balthasar", edition: "Ignatius" }
+          - name: "Rahner — Foundations of Christian Faith"
+            resource: { title: "Foundations of Christian Faith", author: "Karl Rahner", edition: "Crossroad" }
+      - name: Theology — Systematic (Eastern Orthodox)
+        prereqs: [Theology — Reformation]
+        units:
+          - name: "Lossky — The Mystical Theology of the Eastern Church"
+            resource: { title: "The Mystical Theology of the Eastern Church", author: "Vladimir Lossky", edition: "SVS Press", isbn: "9780913836316" }
+          - name: "Lossky — Orthodox Theology: An Introduction"
+            resource: { title: "Orthodox Theology: An Introduction", author: "Vladimir Lossky", edition: "SVS Press" }
+          - name: "Schmemann — For the Life of the World"
+            resource: { title: "For the Life of the World", author: "Alexander Schmemann", edition: "SVS Press", isbn: "9780913836088" }
+          - name: "Zizioulas — Being as Communion"
+            resource: { title: "Being as Communion", author: "John Zizioulas", edition: "SVS Press", isbn: "9780881410297" }
+          - name: "Ware — The Orthodox Church"
+            resource: { title: "The Orthodox Church", author: "Kallistos Ware", edition: "Penguin" }
+          - name: "Ware — The Orthodox Way"
+            resource: { title: "The Orthodox Way", author: "Kallistos Ware", edition: "SVS Press" }
+      - name: Theology — Systematic (Protestant / Reformed)
+        prereqs: [Theology — Reformation]
+        units:
+          - name: "Edwards — Religious Affections"
+            resource: { title: "Religious Affections", author: "Jonathan Edwards", edition: "Yale / Banner of Truth", public_domain: true }
+          - name: "Barth — Dogmatics in Outline"
+            resource: { title: "Dogmatics in Outline", author: "Karl Barth", edition: "Harper" }
+          - name: "Barth — Church Dogmatics (selections)"
+            resource: { title: "Church Dogmatics (selections)", author: "Karl Barth", edition: "T&T Clark/Hendrickson" }
+          - name: "Bonhoeffer — The Cost of Discipleship"
+            resource: { title: "The Cost of Discipleship", author: "Dietrich Bonhoeffer", edition: "Touchstone/SCM" }
+          - name: "Bonhoeffer — Letters and Papers from Prison"
+            resource: { title: "Letters and Papers from Prison", author: "Dietrich Bonhoeffer", edition: "Fortress (DBW Vol. 8)" }
+          - name: "Bavinck — Reformed Dogmatics"
+            resource: { title: "Reformed Dogmatics", author: "Herman Bavinck", edition: "Baker Academic, 4 vols" }
+      - name: Theology — Spiritual & Contemplative Classics
+        units:
+          - name: "The Sayings of the Desert Fathers"
+            resource: { title: "The Sayings of the Desert Fathers", author: "Benedicta Ward (trans.)", edition: "Cistercian/Penguin", isbn: "9780140447316", public_domain: true }
+          - name: "The Philokalia (Vol. 1)"
+            resource: { title: "The Philokalia, Vol. 1", author: "Palmer, Sherrard & Ware (trans.)", edition: "Faber & Faber", isbn: "9780571113774" }
+          - name: "Gregory Palamas — The Triads"
+            resource: { title: "The Triads", author: "Gregory Palamas", edition: "Paulist, Classics of Western Spirituality" }
+          - name: "The Cloud of Unknowing"
+            resource: { title: "The Cloud of Unknowing", author: "Anonymous", edition: "Penguin Classics", public_domain: true }
+          - name: "Thomas à Kempis — The Imitation of Christ"
+            resource: { title: "The Imitation of Christ", author: "Thomas à Kempis", edition: "Penguin", public_domain: true }
+          - name: "Teresa of Ávila — The Interior Castle"
+            resource: { title: "The Interior Castle", author: "Teresa of Ávila", translator: "Kavanaugh & Rodriguez", edition: "ICS Publications", public_domain: true }
+          - name: "John of the Cross — Dark Night of the Soul"
+            resource: { title: "Dark Night of the Soul", author: "John of the Cross", translator: "Kavanaugh & Rodriguez", edition: "ICS Publications", public_domain: true }
+          - name: "Brother Lawrence — The Practice of the Presence of God"
+            resource: { title: "The Practice of the Presence of God", author: "Brother Lawrence", edition: "CCEL", public_domain: true }
+          - name: "Julian of Norwich — Revelations of Divine Love"
+            resource: { title: "Revelations of Divine Love", author: "Julian of Norwich", edition: "Oxford World's Classics", public_domain: true }
+      - name: Theology — Apologetics
+        units:
+          - name: "Lewis — Mere Christianity"
+            resource: { title: "Mere Christianity", author: "C.S. Lewis", edition: "HarperOne" }
+          - name: "Lewis — The Problem of Pain"
+            resource: { title: "The Problem of Pain", author: "C.S. Lewis", edition: "HarperOne" }
+          - name: "Lewis — Miracles"
+            resource: { title: "Miracles", author: "C.S. Lewis", edition: "HarperOne" }
+          - name: "Chesterton — Orthodoxy"
+            resource: { title: "Orthodoxy", author: "G.K. Chesterton", edition: "Ignatius", public_domain: true }
+          - name: "Chesterton — The Everlasting Man"
+            resource: { title: "The Everlasting Man", author: "G.K. Chesterton", edition: "Ignatius" }
+
+  # ===========================================================================
+  - name: Statecraft
+    goal: The practitioner's craft of acquiring, holding, and exercising power — advice-to-rulers, diplomacy, grand strategy as practiced, intelligence, and statesman case-studies. Distinct from political theory and geopolitics.
+    modules:
+      - name: Statecraft — Classical Advice & Realpolitik
+        units:
+          - name: "Machiavelli — The Prince (practitioner reading)"
+            resource: { title: "The Prince", author: "Niccolò Machiavelli", translator: "Harvey Mansfield", edition: "Univ. of Chicago Press, 2nd ed.", isbn: "9780226500447", public_domain: true }
+          - name: "Machiavelli — The Art of War"
+            resource: { title: "The Art of War", author: "Niccolò Machiavelli", translator: "Christopher Lynch", edition: "Univ. of Chicago Press", isbn: "9780226500461", public_domain: true }
+          - name: "Kautilya — Arthashastra"
+            resource: { title: "King, Governance, and Law in Ancient India: Kautilya's Arthasastra", author: "Kautilya / Patrick Olivelle (trans.)", edition: "Oxford", isbn: "9780199891825" }
+          - name: "Kautilya — Arthashastra (accessible alt.)"
+            resource: { title: "The Arthashastra", author: "Kautilya / L.N. Rangarajan (trans.)", edition: "Penguin India", isbn: "9780140446036" }
+          - name: "Han Feizi — Basic Writings"
+            resource: { title: "Han Feizi: Basic Writings", author: "Han Feizi / Burton Watson (trans.)", edition: "Columbia University Press", isbn: "9780231129695" }
+          - name: "Cicero — On Duties (practitioner reading)"
+            resource: { title: "On Duties", author: "Cicero", translator: "Griffin & Atkins", edition: "Cambridge Texts", isbn: "9780521348355", public_domain: true }
+          - name: "Richelieu — Political Testament"
+            resource: { title: "The Political Testament of Cardinal Richelieu", author: "Cardinal Richelieu / Henry Bertram Hill (trans.)", edition: "Univ. of Wisconsin Press", isbn: "9780299025243" }
+      - name: Statecraft — Diplomacy as a Craft
+        units:
+          - name: "Callières — On the Manner of Negotiating with Princes"
+            resource: { title: "On the Manner of Negotiating with Princes", author: "François de Callières", translator: "A.F. Whyte", edition: "Houghton Mifflin", isbn: "9780618055128", public_domain: true }
+          - name: "Nicolson — Diplomacy"
+            resource: { title: "Diplomacy", author: "Harold Nicolson", edition: "Institute for the Study of Diplomacy", isbn: "9780934742245" }
+          - name: "Nicolson — The Evolution of Diplomatic Method"
+            resource: { title: "The Evolution of Diplomatic Method", author: "Harold Nicolson", edition: "C. Hurst", isbn: "9781849046039" }
+          - name: "Kissinger — A World Restored"
+            resource: { title: "A World Restored", author: "Henry Kissinger", edition: "Echo Point Books", isbn: "9781626549753" }
+          - name: "Kissinger — On China"
+            resource: { title: "On China", author: "Henry Kissinger", edition: "Penguin", isbn: "9780143121312" }
+          - name: "Kissinger — Leadership: Six Studies in World Strategy"
+            resource: { title: "Leadership: Six Studies in World Strategy", author: "Henry Kissinger", edition: "Penguin Press", isbn: "9780593489444" }
+          - name: "Berridge — Diplomacy: Theory and Practice"
+            resource: { title: "Diplomacy: Theory and Practice", author: "G.R. Berridge", edition: "6th ed., Palgrave Macmillan", isbn: "9783030859312" }
+          - name: "Berridge et al. — Diplomatic Theory from Machiavelli to Kissinger"
+            resource: { title: "Diplomatic Theory from Machiavelli to Kissinger", author: "Berridge, Keens-Soper & Otte", edition: "Palgrave", isbn: "9780333753651" }
+          - name: "Kennan — American Diplomacy"
+            resource: { title: "American Diplomacy", author: "George F. Kennan", edition: "Univ. of Chicago, expanded ed.", isbn: "9780226431482" }
+          - name: "Acheson — Present at the Creation"
+            resource: { title: "Present at the Creation: My Years in the State Department", author: "Dean Acheson", edition: "W.W. Norton", isbn: "9780393304121" }
+      - name: Statecraft — Grand Strategy as Practiced
+        units:
+          - name: "Gaddis — On Grand Strategy"
+            resource: { title: "On Grand Strategy", author: "John Lewis Gaddis", edition: "Penguin Press", isbn: "9781594203510" }
+          - name: "Freedman — Strategy: A History"
+            resource: { title: "Strategy: A History", author: "Lawrence Freedman", edition: "Oxford", isbn: "9780199325153" }
+          - name: "Luttwak — Strategy: The Logic of War and Peace"
+            resource: { title: "Strategy: The Logic of War and Peace", author: "Edward Luttwak", edition: "Belknap/Harvard, rev. ed.", isbn: "9780674007031" }
+          - name: "Luttwak — The Grand Strategy of the Roman Empire"
+            resource: { title: "The Grand Strategy of the Roman Empire", author: "Edward Luttwak", edition: "Johns Hopkins, rev. ed.", isbn: "9781421419459" }
+      - name: Statecraft — Intelligence & Executive Power
+        units:
+          - name: "Kahn — The Codebreakers"
+            resource: { title: "The Codebreakers", author: "David Kahn", edition: "Scribner, rev. ed.", isbn: "9780684831305" }
+          - name: "Herman — Intelligence Power in Peace and War"
+            resource: { title: "Intelligence Power in Peace and War", author: "Michael Herman", edition: "Cambridge/RIIA", isbn: "9780521566360" }
+          - name: "Caro — The Power Broker"
+            resource: { title: "The Power Broker: Robert Moses and the Fall of New York", author: "Robert Caro", edition: "Vintage", isbn: "9780394720241" }
+          - name: "Caro — The Years of Lyndon Johnson (4 vols)"
+            resource: { title: "The Years of Lyndon Johnson", author: "Robert Caro", edition: "Knopf/Vintage, 4 vols", isbn: "9780679729457" }
+          - name: "Caesar — The Complete Works (Landmark)"
+            resource: { title: "The Landmark Julius Caesar: The Complete Works", author: "Julius Caesar", translator: "Raaflaub; Strassler (ed.)", edition: "Pantheon", isbn: "9780307377869", public_domain: true }
+          - name: "Xenophon — Anabasis (Landmark)"
+            resource: { title: "The Landmark Xenophon's Anabasis", author: "Xenophon", translator: "David Thomas (ed.)", edition: "Pantheon", isbn: "9780307906854", public_domain: true }
+
+  # ===========================================================================
+  - name: Military & Combat
+    goal: All three dimensions of war — strategic theory, military history, and practical/physical competence — in the warrior-scholar tradition, with the physical strand paired to conditioning.
+    modules:
+      - name: Military — Theory & Strategy
+        units:
+          - name: "Sun Tzu — The Art of War (Griffith)"
+            resource: { title: "The Art of War", author: "Sun Tzu", translator: "Samuel B. Griffith", edition: "Oxford", isbn: "9780195014761", public_domain: true }
+          - name: "Sun Tzu — The Art of War (Sawyer, scholarly companion)"
+            resource: { title: "The Art of War", author: "Sun Tzu", translator: "Ralph D. Sawyer", edition: "Westview/Basic Books", isbn: "9780813319513", public_domain: true }
+          - name: "Clausewitz — On War (Howard & Paret)"
+            resource: { title: "On War", author: "Carl von Clausewitz", translator: "Howard & Paret", edition: "Princeton", isbn: "9780691018546", public_domain: true }
+          - name: "Jomini — The Art of War"
+            resource: { title: "The Art of War", author: "Antoine-Henri Jomini", translator: "Mendell & Craighill", edition: "various reprints", public_domain: true }
+          - name: "Vegetius — Epitome of Military Science"
+            resource: { title: "Epitome of Military Science (De Re Militari)", author: "Vegetius", translator: "N.P. Milner", edition: "Liverpool UP, 2nd rev. ed.", isbn: "9780853239109", public_domain: true }
+          - name: "Maurice — Strategikon"
+            resource: { title: "Maurice's Strategikon", author: "Maurice", translator: "George T. Dennis", edition: "Univ. of Pennsylvania Press", isbn: "9780812217728" }
+          - name: "Sawyer — The Seven Military Classics of Ancient China"
+            resource: { title: "The Seven Military Classics of Ancient China", author: "Ralph D. Sawyer", edition: "Westview/Basic Books", isbn: "9780465003044", public_domain: true }
+          - name: "Ardant du Picq — Battle Studies"
+            resource: { title: "Battle Studies", author: "Ardant du Picq", translator: "Greely & Cotton", public_domain: true }
+          - name: "Liddell Hart — Strategy"
+            resource: { title: "Strategy", author: "B.H. Liddell Hart", edition: "2nd rev. ed., Meridian/Plume", isbn: "9780452010710" }
+          - name: "Douhet — The Command of the Air"
+            resource: { title: "The Command of the Air", author: "Giulio Douhet", translator: "Dino Ferrari", edition: "Air University Press", isbn: "9780817354381", public_domain: true }
+          - name: "Mao — On Guerrilla Warfare"
+            resource: { title: "On Guerrilla Warfare", author: "Mao Zedong", translator: "Samuel B. Griffith", edition: "Dover reprint", isbn: "9780486443768", public_domain: true }
+          - name: "Boyd — Patterns of Conflict (free briefing)"
+            resource: { title: "A Discourse on Winning and Losing (Patterns of Conflict)", author: "John Boyd", public_domain: true }
+          - name: "Osinga — Science, Strategy and War (Boyd's theory)"
+            resource: { title: "Science, Strategy and War: The Strategic Theory of John Boyd", author: "Frans Osinga", edition: "Routledge", isbn: "9780415459525" }
+          - name: "Coram — Boyd"
+            resource: { title: "Boyd: The Fighter Pilot Who Changed the Art of War", author: "Robert Coram", edition: "Little, Brown", isbn: "9780316796880" }
+          - name: "Heuser — The Evolution of Strategy"
+            resource: { title: "The Evolution of Strategy: Thinking War from Antiquity to the Present", author: "Beatrice Heuser", edition: "Cambridge", isbn: "9780521155243" }
+          - name: "Gray — Modern Strategy"
+            resource: { title: "Modern Strategy", author: "Colin S. Gray", edition: "Oxford", isbn: "9780198782513" }
+          - name: "Strachan — The Direction of War"
+            resource: { title: "The Direction of War", author: "Hew Strachan", edition: "Cambridge", isbn: "9781107654235" }
+      - name: Military — History
+        units:
+          - name: "Keegan — The Face of Battle"
+            resource: { title: "The Face of Battle", author: "John Keegan", edition: "Penguin", isbn: "9780140048971" }
+          - name: "Keegan — A History of Warfare"
+            resource: { title: "A History of Warfare", author: "John Keegan", edition: "Vintage", isbn: "9780679730828" }
+          - name: "Hanson — The Western Way of War"
+            resource: { title: "The Western Way of War", author: "Victor Davis Hanson", edition: "UC Press, 2nd ed.", isbn: "9780520260092" }
+          - name: "Hanson — Carnage and Culture"
+            resource: { title: "Carnage and Culture", author: "Victor Davis Hanson", edition: "Anchor", isbn: "9780385720380" }
+          - name: "Delbrück — History of the Art of War (4 vols)"
+            resource: { title: "History of the Art of War", author: "Hans Delbrück", edition: "Univ. of Nebraska Press, 4 vols", isbn: "9780803265844" }
+          - name: "Howard — War in European History"
+            resource: { title: "War in European History", author: "Michael Howard", edition: "Oxford, updated ed.", isbn: "9780199546190" }
+          - name: "Weigley — The American Way of War"
+            resource: { title: "The American Way of War", author: "Russell Weigley", edition: "Indiana UP", isbn: "9780253280299" }
+          - name: "Parker — The Military Revolution"
+            resource: { title: "The Military Revolution: Military Innovation and the Rise of the West, 1500–1800", author: "Geoffrey Parker", edition: "Cambridge, 2nd ed.", isbn: "9780521479585" }
+          - name: "Rogers (ed.) — The Military Revolution Debate"
+            resource: { title: "The Military Revolution Debate", author: "Clifford J. Rogers (ed.)", edition: "Westview", isbn: "9780813320540" }
+          - name: "McNeill — The Pursuit of Power"
+            resource: { title: "The Pursuit of Power: Technology, Armed Force, and Society since A.D. 1000", author: "William H. McNeill", edition: "Univ. of Chicago", isbn: "9780226561585" }
+          - name: "Murray & Knox — The Dynamics of Military Revolution"
+            resource: { title: "The Dynamics of Military Revolution, 1300–2050", author: "Williamson Murray & MacGregor Knox (eds.)", edition: "Cambridge", isbn: "9780521800792" }
+          - name: "Grant — Personal Memoirs"
+            resource: { title: "Personal Memoirs of U.S. Grant", author: "Ulysses S. Grant", edition: "Penguin Classics", isbn: "9780140437010", public_domain: true }
+      - name: Military — Practical & Physical Skills
+        outcome: Hands-on competence and the warrior mindset; the physical strand is trained in person and paired with the Physical Conditioning track.
+        units:
+          - name: "Train Brazilian Jiu-Jitsu 2–4×/week (in person, resisting sparring)"
+          - name: "Train striking — boxing and/or Muay Thai (in person)"
+          - name: "Wrestling for takedowns (where available)"
+          - name: "Structured pistol & rifle marksmanship course + dry-fire practice (reputable instructor; follow all laws)"
+          - name: "Lamb — Green Eyes and Black Rifles"
+            resource: { title: "Green Eyes and Black Rifles", author: "Kyle E. Lamb", edition: "Trample & Hurdle", isbn: "9780981822303" }
+          - name: "Van Horne & Riley — Left of Bang"
+            resource: { title: "Left of Bang", author: "Patrick Van Horne & Jason A. Riley", edition: "Black Irish Entertainment", isbn: "9781936891306" }
+          - name: "de Becker — The Gift of Fear"
+            resource: { title: "The Gift of Fear", author: "Gavin de Becker", edition: "Dell", isbn: "9780440226192" }
+          - name: "Grossman — On Killing"
+            resource: { title: "On Killing", author: "Dave Grossman", edition: "Back Bay Books, rev. ed.", isbn: "9780316040938" }
+          - name: "Grossman — On Combat"
+            resource: { title: "On Combat", author: "Dave Grossman & Loren Christensen", edition: "Warrior Science Publications, 3rd ed.", isbn: "9780964920545" }
+          - name: "Pressfield — Gates of Fire"
+            resource: { title: "Gates of Fire", author: "Steven Pressfield", edition: "Bantam", isbn: "9780553580532" }
+          - name: "Pressfield — The Warrior Ethos"
+            resource: { title: "The Warrior Ethos", author: "Steven Pressfield", edition: "Black Irish Entertainment", isbn: "9781936891003" }
+          - name: "Willink — Extreme Ownership"
+            resource: { title: "Extreme Ownership", author: "Jocko Willink & Leif Babin", edition: "St. Martin's Press, rev. ed.", isbn: "9781250183866" }
+          - name: "Willink — Discipline Equals Freedom"
+            resource: { title: "Discipline Equals Freedom: Field Manual", author: "Jocko Willink", edition: "St. Martin's Press", isbn: "9781250156945" }
+          - name: "Sheridan — A Fighter's Heart"
+            resource: { title: "A Fighter's Heart", author: "Sam Sheridan", edition: "Atlantic Monthly Press", isbn: "9780802143433" }
+          - name: "Sheridan — The Fighter's Mind"
+            resource: { title: "The Fighter's Mind", author: "Sam Sheridan", edition: "Atlantic Monthly Press", isbn: "9780802145406" }
+
+  # ===========================================================================
+  - name: Engineering
+    goal: A rigorous general engineering-science foundation built on the math and physics tracks — mechanics, thermal-fluids, materials, and the electrical/signals/controls chain — with simulation and build-projects substituting for labs.
+    modules:
+      - name: Engineering — Statics
+        prereqs: [Physics — Intro Mechanics]
+        units:
+          - name: "Hibbeler — Engineering Mechanics: Statics"
+            resource: { title: "Engineering Mechanics: Statics", author: "R.C. Hibbeler", edition: "15th ed., Pearson", isbn: "9780134814971" }
+          - name: "Engineering Statics: Open and Interactive (free alternative)"
+            resource: { title: "Engineering Statics: Open and Interactive", author: "Baker & Haynes", edition: "Open textbook (CC BY-NC-SA)", public_domain: true }
+      - name: Engineering — Dynamics
+        prereqs: [Engineering — Statics]
+        units:
+          - name: "Hibbeler — Engineering Mechanics: Dynamics"
+            resource: { title: "Engineering Mechanics: Dynamics", author: "R.C. Hibbeler", edition: "15th ed., Pearson", isbn: "9780134814988" }
+      - name: Engineering — Mechanics of Materials
+        prereqs: [Engineering — Statics]
+        units:
+          - name: "Hibbeler — Mechanics of Materials"
+            resource: { title: "Mechanics of Materials", author: "R.C. Hibbeler", edition: "10th ed., Pearson", isbn: "9780134319650" }
+          - name: "Gere & Goodno — Mechanics of Materials (alt.)"
+            resource: { title: "Mechanics of Materials", author: "Gere & Goodno", edition: "9th ed., Cengage", isbn: "9781337093347" }
+      - name: Engineering — Thermodynamics
+        prereqs: [Physics — Thermal & Statistical]
+        units:
+          - name: "Çengel & Boles — Thermodynamics: An Engineering Approach"
+            resource: { title: "Thermodynamics: An Engineering Approach", author: "Çengel & Boles", edition: "10th ed., McGraw-Hill", isbn: "9781266664489" }
+      - name: Engineering — Fluid Mechanics
+        prereqs: [Engineering — Thermodynamics]
+        units:
+          - name: "Çengel & Cimbala — Fluid Mechanics: Fundamentals and Applications"
+            resource: { title: "Fluid Mechanics: Fundamentals and Applications", author: "Çengel & Cimbala", edition: "4th ed., McGraw-Hill", isbn: "9781259696534" }
+      - name: Engineering — Heat Transfer
+        prereqs: [Engineering — Thermodynamics, Engineering — Fluid Mechanics]
+        units:
+          - name: "Bergman & Incropera — Fundamentals of Heat and Mass Transfer"
+            resource: { title: "Fundamentals of Heat and Mass Transfer", author: "Bergman, Lavine, Incropera & DeWitt", edition: "8th ed., Wiley", isbn: "9781119722489" }
+      - name: Engineering — Materials Science
+        units:
+          - name: "Callister — Materials Science and Engineering: An Introduction"
+            resource: { title: "Materials Science and Engineering: An Introduction", author: "Callister & Rethwisch", edition: "10th ed., Wiley", isbn: "9781119405498" }
+      - name: Engineering — Circuits
+        prereqs: [Mathematics — Multivariable & ODEs]
+        units:
+          - name: "Nilsson & Riedel — Electric Circuits"
+            resource: { title: "Electric Circuits", author: "Nilsson & Riedel", edition: "11th ed., Pearson", isbn: "9780134746968" }
+          - name: "Hayt — Engineering Circuit Analysis (alt.)"
+            resource: { title: "Engineering Circuit Analysis", author: "Hayt, Kemmerly, Phillips & Durbin", edition: "9th ed., McGraw-Hill", isbn: "9780073545516" }
+      - name: Engineering — Microelectronics
+        prereqs: [Engineering — Circuits]
+        units:
+          - name: "Sedra & Smith — Microelectronic Circuits"
+            resource: { title: "Microelectronic Circuits", author: "Sedra, Smith, Carusone & Gaudet", edition: "8th ed., Oxford", isbn: "9780190853464" }
+      - name: Engineering — Signals & Systems
+        prereqs: [Engineering — Circuits]
+        units:
+          - name: "Oppenheim & Willsky — Signals and Systems"
+            resource: { title: "Signals and Systems", author: "Oppenheim, Willsky & Nawab", edition: "2nd ed., Prentice Hall", isbn: "9780138147570" }
+      - name: Engineering — Control Systems
+        prereqs: [Engineering — Signals & Systems]
+        units:
+          - name: "Nise — Control Systems Engineering"
+            resource: { title: "Control Systems Engineering", author: "Norman Nise", edition: "8th ed., Wiley", isbn: "9781119721406" }
+          - name: "Ogata — Modern Control Engineering (alt.)"
+            resource: { title: "Modern Control Engineering", author: "Katsuhiko Ogata", edition: "5th ed., Pearson", isbn: "9780136156734" }
+      - name: Engineering — Numerical Methods (parallel)
+        units:
+          - name: "Chapra & Canale — Numerical Methods for Engineers"
+            resource: { title: "Numerical Methods for Engineers", author: "Chapra & Canale", edition: "8th ed., McGraw-Hill", isbn: "9781260232073" }
+          - name: "Chapra & Clough — Applied Numerical Methods with Python"
+            resource: { title: "Applied Numerical Methods with Python for Engineers and Scientists", author: "Chapra & Clough", edition: "McGraw-Hill", isbn: "9781266651496" }
+
+  # ===========================================================================
+  # CAPACITY / META TRACKS
+  # ===========================================================================
+  - name: Physical Conditioning
+    goal: A periodized multi-year strength and conditioning base — the "sound mind in sound body" foundation — logged with the same session machinery as study.
+    modules:
+      - name: Physical — Novice Linear Progression
+        outcome: ~3–6 months of fast newbie gains on a barbell program until stalls signal readiness for periodization.
+        units:
+          - name: "Run a novice linear-progression program (3×5), logging every session"
+          - name: "Rippetoe — Starting Strength: Basic Barbell Training"
+            resource: { title: "Starting Strength: Basic Barbell Training", author: "Mark Rippetoe", edition: "3rd ed., Aasgaard", isbn: "9780982522752" }
+      - name: Physical — Intermediate Periodization
+        prereqs: [Physical — Novice Linear Progression]
+        units:
+          - name: "Transition to an intermediate periodized program (Texas Method / 5-3-1)"
+          - name: "Wendler — 5/3/1: The Simplest and Most Effective Training System"
+            resource: { title: "5/3/1: The Simplest and Most Effective Training System for Raw Strength", author: "Jim Wendler", edition: "2nd ed., Jim Wendler LLC" }
+      - name: Physical — Conditioning & Mobility (ongoing)
+        units:
+          - name: "Zone-2 cardio + intervals, scheduled weekly"
+          - name: "Daily mobility work"
+
+  # ===========================================================================
+  - name: Memory & Mnemonics
+    goal: Train the method of loci and number systems, then maintain encoded material long-term via spaced repetition. Palaces are first-class review objects.
+    modules:
+      - name: Memory — Method of Loci Foundations
+        units:
+          - name: "Foer — Moonwalking with Einstein"
+            resource: { title: "Moonwalking with Einstein: The Art and Science of Remembering Everything", author: "Joshua Foer", edition: "Penguin", isbn: "9780143120537" }
+          - name: "Kelly — Memory Craft"
+            resource: { title: "Memory Craft", author: "Lynne Kelly", edition: "Pegasus Books" }
+      - name: Memory — Systems & Application
+        prereqs: [Memory — Method of Loci Foundations]
+        units:
+          - name: "Learn the Major System and Person-Action-Object (PAO) for numbers/dates"
+          - name: "Build memory palaces for chronology, creeds/councils, vocabulary (reviewed on the FSRS schedule)"
+
+  # ===========================================================================
+  - name: Method & Meta-Learning
+    goal: The "how to study" layer that underwrites every track — reading well, taking smart notes, and practicing deliberately.
+    modules:
+      - name: Method — Reading, Notes & Deliberate Practice
+        units:
+          - name: "Adler & Van Doren — How to Read a Book"
+            resource: { title: "How to Read a Book", author: "Mortimer Adler & Charles Van Doren", edition: "Touchstone" }
+          - name: "Bauer — The Well-Educated Mind"
+            resource: { title: "The Well-Educated Mind", author: "Susan Wise Bauer", edition: "W.W. Norton" }
+          - name: "Ahrens — How to Take Smart Notes (Zettelkasten)"
+            resource: { title: "How to Take Smart Notes", author: "Sönke Ahrens", edition: "2nd ed." }
+          - name: "Ericsson & Pool — Peak: Secrets from the New Science of Expertise"
+            resource: { title: "Peak: Secrets from the New Science of Expertise", author: "Anders Ericsson & Robert Pool", edition: "Houghton Mifflin Harcourt" }
+
+# =============================================================================
+# PHASES — multi-year sequencing
+# =============================================================================
+# Each phase lists the modules that become ACTIVE in that phase (anchor modules
+# from the curriculum's Year 1-2 / 3-5 / 6-9+ guidance). Continuous threads
+# (language vocab SRS, physical training, memory, daily review, note synthesis)
+# run across all phases and are noted on their first appearance.
+# =============================================================================
+
+phases:
+  - name: "Years 1–2 / Foundations (Grammar stage)"
+    modules:
+      - Method — Reading, Notes & Deliberate Practice
+      - Logic — Informal & Traditional
+      - Rhetoric — Classical Theory
+      - Philosophy — Orientation Histories
+      - Philosophy — Ancient
+      - Politics — Ancient & Medieval
+      - History — World Spine
+      - Languages — Koine (NT) Greek
+      - Mathematics — Proofs
+      - Mathematics — Calculus
+      - Theology — Scripture
+      - Theology — Patristics
+      - Physical — Novice Linear Progression
+      - Memory — Method of Loci Foundations
+
+  - name: "Years 3–5 / Building (Logic stage)"
+    modules:
+      - Logic — Formal / Symbolic
+      - Rhetoric — Practice & Modern
+      - Philosophy — Medieval
+      - Philosophy — Modern
+      - Politics — Early Modern
+      - History — Ancient Primary Sources
+      - History — Historiography
+      - Economics — Intuition & Principles
+      - Economics — History of Economic Thought (primary sources)
+      - Languages — German (Reading)
+      - Languages — Latin
+      - Mathematics — Linear Algebra
+      - Mathematics — Multivariable & ODEs
+      - Mathematics — Real Analysis
+      - Physics — Intro Mechanics
+      - Physics — Classical Mechanics
+      - Physics — Electromagnetism
+      - Physics — Math Methods (parallel)
+      - Theology — Medieval
+      - Theology — Reformation
+      - Statecraft — Classical Advice & Realpolitik
+      - Statecraft — Diplomacy as a Craft
+      - Military — Theory & Strategy
+      - Military — History
+      - Military — Practical & Physical Skills
+      - Physical — Intermediate Periodization
+      - Physical — Conditioning & Mobility (ongoing)
+      - Memory — Systems & Application
+
+  - name: "Years 6–9+ / Mastery (Rhetoric stage)"
+    modules:
+      - Logic — Mathematical Logic
+      - Philosophy — 19th Century
+      - Philosophy — 20th Century & Contemporary
+      - Politics — Modern
+      - Politics — Contemporary
+      - Geopolitics — Classical Foundations
+      - Geopolitics — Strategy Bridge
+      - Geopolitics — Contemporary Analysts
+      - Economics — Modern & Applied
+      - Mathematics — Abstract Algebra
+      - Mathematics — Topology
+      - Mathematics — Complex Analysis
+      - Physics — Thermal & Statistical
+      - Physics — Quantum Mechanics
+      - Physics — Relativity
+      - Physics — Graduate Core (optional)
+      - Rhetoric — Practice & Modern
+      - Business — Overview
+      - Business — Management & Organizations
+      - Business — Strategy
+      - Business — Finance & Accounting
+      - Business — Marketing & Entrepreneurship
+      - Statecraft — Grand Strategy as Practiced
+      - Statecraft — Intelligence & Executive Power
+      - Engineering — Statics
+      - Engineering — Dynamics
+      - Engineering — Mechanics of Materials
+      - Engineering — Thermodynamics
+      - Engineering — Fluid Mechanics
+      - Engineering — Heat Transfer
+      - Engineering — Materials Science
+      - Engineering — Circuits
+      - Engineering — Microelectronics
+      - Engineering — Signals & Systems
+      - Engineering — Control Systems
+      - Engineering — Numerical Methods (parallel)
+      - Theology — Historical Surveys
+      - Theology — Systematic (Catholic)
+      - Theology — Systematic (Eastern Orthodox)
+      - Theology — Systematic (Protestant / Reformed)
+      - Theology — Spiritual & Contemplative Classics
+      - Theology — Apologetics
+      - Languages — Biblical Hebrew
+      - Languages — Classical / Attic Greek
+      - Languages — French

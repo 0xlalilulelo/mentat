@@ -1,0 +1,164 @@
+//! Mentat — a personal engine for self-directed learning and training.
+//!
+//! Architecture (PRD §9.2): the core domain layer (`db`, `domain`, `fsrs`,
+//! `seed`, `backup`) is UI- and platform-independent so a future native/mobile
+//! client could reuse it. Only `commands` and this file touch Tauri.
+
+mod backup;
+mod commands;
+mod db;
+mod domain;
+mod error;
+mod fsrs;
+mod seed;
+mod settings;
+mod state;
+mod util;
+mod vault;
+
+use state::{AppInner, AppState};
+use std::fs;
+use tauri::{Manager, WindowEvent};
+use vault::Vault;
+
+/// Resolve the vault folder. Its *location* is stored outside the vault (in the
+/// app config dir) because the location can't live in the DB that it contains.
+fn resolve_vault(app: &tauri::App) -> error::Result<Vault> {
+    let path = app.path();
+    let config_dir = path
+        .app_config_dir()
+        .map_err(|e| error::Error::Vault(format!("no app config dir: {e}")))?;
+    fs::create_dir_all(&config_dir)?;
+    let pointer = config_dir.join("vault_path.txt");
+
+    let vault_root = if pointer.exists() {
+        let raw = fs::read_to_string(&pointer)?;
+        std::path::PathBuf::from(raw.trim())
+    } else {
+        let default = path
+            .app_data_dir()
+            .map_err(|e| error::Error::Vault(format!("no app data dir: {e}")))?
+            .join("MentatVault");
+        fs::write(&pointer, default.to_string_lossy().as_bytes())?;
+        default
+    };
+
+    Ok(Vault::new(vault_root))
+}
+
+/// On first run (empty DB), import the bundled curriculum seed resource.
+fn seed_if_empty(app: &tauri::App, inner: &mut AppInner) {
+    if !matches!(db::track_count(&inner.conn), Ok(0)) {
+        return;
+    }
+    let resolved = app.path().resolve(
+        "resources/mentat-curriculum.json",
+        tauri::path::BaseDirectory::Resource,
+    );
+    match resolved.ok().and_then(|p| fs::read_to_string(p).ok()) {
+        Some(json) => match seed::import_seed(&mut inner.conn, &json) {
+            Ok(stats) => eprintln!(
+                "[mentat] seeded curriculum: {} tracks, {} modules, {} units, {} resources",
+                stats.tracks, stats.modules, stats.units, stats.resources
+            ),
+            Err(e) => eprintln!("[mentat] seed import failed: {e}"),
+        },
+        None => eprintln!("[mentat] no bundled seed resource found; import later via Settings"),
+    }
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            let vault = resolve_vault(app)?;
+            let mut inner = AppInner::open(vault)?;
+            seed_if_empty(app, &mut inner);
+            app.manage(AppState::new(inner));
+            Ok(())
+        })
+        .on_window_event(|window, event| {
+            // Best-effort "son" snapshot on close (PRD §6.9). Pruning keeps it
+            // bounded; errors are non-fatal to closing.
+            if let WindowEvent::CloseRequested { .. } = event {
+                if let Some(state) = window.try_state::<AppState>() {
+                    if let Ok(g) = state.lock() {
+                        let _ = backup::run_backup(&g.conn, &g.vault);
+                    }
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::plan::curriculum_stats,
+            commands::plan::list_tracks,
+            commands::plan::get_track_tree,
+            commands::plan::list_phases,
+            commands::plan::create_track,
+            commands::plan::update_track,
+            commands::plan::archive_track,
+            commands::plan::reorder_tracks,
+            commands::plan::create_module,
+            commands::plan::update_module,
+            commands::plan::delete_module,
+            commands::plan::reorder_modules,
+            commands::plan::create_unit,
+            commands::plan::update_unit,
+            commands::plan::delete_unit,
+            commands::plan::reorder_units,
+            commands::plan::create_phase,
+            commands::plan::update_phase,
+            commands::plan::delete_phase,
+            commands::plan::reorder_phases,
+            commands::plan::set_phase_modules,
+            commands::plan::set_module_prereqs,
+            commands::review::list_decks,
+            commands::review::review_queue,
+            commands::review::next_review_card,
+            commands::review::preview_card,
+            commands::review::grade_card,
+            commands::review::create_card,
+            commands::review::suspend_card,
+            commands::notes::list_notes,
+            commands::notes::get_note,
+            commands::notes::create_note,
+            commands::notes::save_note,
+            commands::notes::delete_note,
+            commands::notes::note_to_card,
+            commands::library::list_resources,
+            commands::library::get_resource,
+            commands::library::create_resource,
+            commands::library::update_resource,
+            commands::library::set_resource_status,
+            commands::library::set_resource_file,
+            commands::library::resource_file_path,
+            commands::library::delete_resource,
+            commands::library::list_highlights,
+            commands::library::create_highlight,
+            commands::library::delete_highlight,
+            commands::library::highlight_to_card,
+            commands::log::list_session_templates,
+            commands::log::create_session_template,
+            commands::log::update_session_template,
+            commands::log::delete_session_template,
+            commands::log::log_session,
+            commands::log::get_session,
+            commands::log::list_sessions,
+            commands::log::previous_performance,
+            commands::today::today_summary,
+            commands::progress::progress_stats,
+            commands::data::backup_now,
+            commands::data::list_backups,
+            commands::data::export_now,
+            commands::data::restore_backup,
+            commands::data::import_seed_from_path,
+            commands::data::curriculum_seeded,
+            commands::settings::get_settings,
+            commands::settings::update_settings,
+            commands::settings::vault_info,
+            commands::search::search,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running Mentat");
+}

@@ -1,0 +1,17 @@
+# dependencies
+/node_modules
+
+# frontend build output
+/dist
+
+# Rust / Tauri build output
+/src-tauri/target
+/src-tauri/gen
+
+# generated seed (rebuilt from docs/ by predev/prebuild)
+/src-tauri/resources/mentat-curriculum.json
+
+# misc
+*.log
+.DS_Store
+Thumbs.db

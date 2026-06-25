@@ -1,0 +1,171 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as api from "../api";
+import type { GradePreview, ReviewCard, ReviewQueue } from "../api/types";
+import { RATING_LABEL } from "../api/types";
+import { useToast } from "../components/toast";
+import { getErrorMessage } from "../lib/useAsync";
+import { Btn, Panel, Spinner } from "../components/ui";
+
+function fmtInterval(days: number): string {
+  if (days <= 0) return "<1d";
+  if (days < 30) return `${days}d`;
+  if (days < 365) return `${Math.round(days / 30)}mo`;
+  return `${(days / 365).toFixed(days < 730 ? 1 : 0)}y`;
+}
+
+export default function Review({ onDone }: { onDone: () => void }) {
+  const toast = useToast();
+  const [card, setCard] = useState<ReviewCard | null>(null);
+  const [previews, setPreviews] = useState<GradePreview[]>([]);
+  const [queue, setQueue] = useState<ReviewQueue | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [done, setDone] = useState(false);
+  const [completed, setCompleted] = useState(0);
+  const shownAt = useRef<number>(Date.now());
+
+  const loadNext = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [q, c] = await Promise.all([api.reviewQueue(), api.nextReviewCard()]);
+      setQueue(q);
+      if (!c) {
+        setCard(null);
+        setDone(true);
+      } else {
+        setCard(c);
+        setRevealed(false);
+        shownAt.current = Date.now();
+        try {
+          setPreviews(await api.previewCard(c.id));
+        } catch {
+          setPreviews([]);
+        }
+      }
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setLoading(false);
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    void loadNext();
+  }, [loadNext]);
+
+  const grade = useCallback(
+    async (rating: number) => {
+      if (!card) return;
+      const dur = Date.now() - shownAt.current;
+      try {
+        await api.gradeCard(card.id, rating, dur);
+        setCompleted((n) => n + 1);
+        await loadNext();
+      } catch (e) {
+        toast(getErrorMessage(e), true);
+      }
+    },
+    [card, loadNext, toast],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (done) return;
+      if (!revealed && (e.code === "Space" || e.code === "Enter")) {
+        e.preventDefault();
+        setRevealed(true);
+        return;
+      }
+      if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
+        e.preventDefault();
+        void grade(Number(e.key));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [revealed, done, grade]);
+
+  const remaining = queue ? queue.dueCount + queue.newCount : 0;
+  const total = completed + remaining;
+  const pct = total > 0 ? Math.round((completed / total) * 100) : 100;
+
+  if (loading && !card && !done) return <Spinner label="Loading review…" />;
+
+  if (done) {
+    return (
+      <div className="review-stage">
+        <div className="content-head">
+          <h1>Review complete</h1>
+        </div>
+        <Panel>
+          <div className="col" style={{ alignItems: "center", textAlign: "center", gap: 14 }}>
+            <div style={{ fontSize: 44 }}>✓</div>
+            <div style={{ fontSize: 18, fontWeight: 600 }}>
+              {completed} card{completed === 1 ? "" : "s"} reviewed
+            </div>
+            <div className="muted">The due queue is clear. Come back later as cards mature.</div>
+            <Btn variant="primary" onClick={onDone}>
+              Back to Today
+            </Btn>
+          </div>
+        </Panel>
+      </div>
+    );
+  }
+
+  if (!card) return <Spinner label="Loading review…" />;
+
+  const front = card.front ?? card.clozeText ?? "(no front)";
+  const back = card.back ?? card.clozeText ?? "";
+
+  const previewFor = (rating: number) => previews.find((p) => p.rating === rating);
+
+  return (
+    <div className="review-stage">
+      <div className="content-head">
+        <div>
+          <h1>Review</h1>
+          <div className="subtitle">
+            {card.deckName} · {remaining} left
+          </div>
+        </div>
+      </div>
+
+      <div className="progressbar">
+        <span style={{ width: `${pct}%` }} />
+      </div>
+
+      <div className="flashcard" onClick={() => !revealed && setRevealed(true)}>
+        <div className="front">{front}</div>
+        {revealed ? (
+          <>
+            <div className="divider" />
+            <div className="back">{back}</div>
+          </>
+        ) : (
+          <div className="muted" style={{ fontSize: 13 }}>
+            Press Space to reveal
+          </div>
+        )}
+      </div>
+
+      {revealed && (
+        <div className="grade-row">
+          {[1, 2, 3, 4].map((r) => {
+            const p = previewFor(r);
+            return (
+              <button
+                key={r}
+                className={`grade-btn ${r === 1 ? "grade-again" : ""} ${r >= 3 ? "grade-good" : ""}`}
+                onClick={() => void grade(r)}
+              >
+                <span className="g-label">{RATING_LABEL[r]}</span>
+                <span className="g-int">{p ? fmtInterval(p.intervalDays) : "—"}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
