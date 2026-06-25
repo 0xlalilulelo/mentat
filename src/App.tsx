@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
+import type { SearchHit } from "./api/types";
 import Today from "./screens/Today";
 import Review from "./screens/Review";
 import Curriculum from "./screens/Curriculum";
 import Library from "./screens/Library";
+import type { LibTab } from "./screens/Library";
 import Palaces from "./screens/Palaces";
 import Train from "./screens/Train";
 import Progress from "./screens/Progress";
 import Settings from "./screens/Settings";
+import { SearchOverlay } from "./components/SearchOverlay";
 
 type View =
   | "today"
@@ -40,6 +43,8 @@ export default function App() {
   const [view, setView] = useState<View>("today");
   const [dueBadge, setDueBadge] = useState<number>(0);
   const [vaultPath, setVaultPath] = useState<string>("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [libraryFocus, setLibraryFocus] = useState<{ tab: LibTab; id?: number } | undefined>();
 
   // Refresh the review badge on navigation; refresh vault path once.
   useEffect(() => {
@@ -56,6 +61,37 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  // Global search shortcut (Ctrl/Cmd-K).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const navTo = (v: View) => {
+    setView(v);
+    setLibraryFocus(undefined);
+  };
+
+  // Deep-link a search hit to the surface that owns it.
+  const onSearchNavigate = (hit: SearchHit) => {
+    if (hit.entityType === "note") {
+      setLibraryFocus({ tab: "notes", id: hit.entityId });
+      setView("library");
+    } else if (hit.entityType === "resource") {
+      setLibraryFocus({ tab: "reading", id: hit.entityId });
+      setView("library");
+    } else {
+      // Cards aren't individually openable; the review session is their home.
+      setView("review");
+    }
+  };
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -66,11 +102,16 @@ export default function App() {
             <div className="brand-sub">learning engine</div>
           </div>
         </div>
+        <button className="nav-search" onClick={() => setSearchOpen(true)}>
+          <span className="ico">⌕</span>
+          Search
+          <span className="nav-kbd">Ctrl K</span>
+        </button>
         {NAV.map((n) => (
           <button
             key={n.id}
             className={`nav-item ${view === n.id ? "active" : ""}`}
-            onClick={() => setView(n.id)}
+            onClick={() => navTo(n.id)}
           >
             <span className="ico">{n.icon}</span>
             {n.label}
@@ -84,12 +125,16 @@ export default function App() {
         {view === "today" && <Today onNavigate={setView} />}
         {view === "review" && <Review onDone={() => setView("today")} />}
         {view === "curriculum" && <Curriculum />}
-        {view === "library" && <Library />}
+        {view === "library" && <Library focus={libraryFocus} />}
         {view === "palaces" && <Palaces />}
         {view === "train" && <Train />}
         {view === "progress" && <Progress />}
         {view === "settings" && <Settings />}
       </main>
+
+      {searchOpen && (
+        <SearchOverlay onClose={() => setSearchOpen(false)} onNavigate={onSearchNavigate} />
+      )}
     </div>
   );
 }

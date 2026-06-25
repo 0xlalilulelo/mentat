@@ -36,6 +36,12 @@ pub fn get_i64(conn: &Connection, key: &str, default: i64) -> i64 {
         .unwrap_or(default)
 }
 
+/// Read a free-form string setting (e.g. the last restore-test timestamp), or
+/// `None` if it was never set.
+pub fn get_str(conn: &Connection, key: &str) -> Option<String> {
+    get_raw(conn, key).ok().flatten()
+}
+
 pub fn set_value(conn: &Connection, key: &str, value: &str) -> Result<()> {
     conn.execute(
         "INSERT INTO setting(key, value) VALUES(?1, ?2)

@@ -1,6 +1,6 @@
 import * as api from "../api";
 import type { View } from "../App";
-import type { ResurfacedHighlight } from "../api/types";
+import type { DurabilityStatus, ResurfacedHighlight } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty } from "../components/ui";
@@ -8,6 +8,7 @@ import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty } from "../components/ui"
 export default function Today({ onNavigate }: { onNavigate: (v: View) => void }) {
   const { data, error, loading, reload } = useAsync(() => api.todaySummary(), []);
   const resurfaced = useAsync<ResurfacedHighlight[]>(() => api.resurfacingToday(5), []);
+  const durability = useAsync<DurabilityStatus>(() => api.durabilityStatus(), []);
   const toast = useToast();
 
   if (loading) return <Spinner label="Reading today…" />;
@@ -43,6 +44,22 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
           </span>
         </div>
       )}
+
+      {durability.data &&
+        durability.data.snapshotCount > 0 &&
+        (durability.data.restoreTestDue || durability.data.offsiteDue) && (
+          <div className="durability-banner">
+            <span>
+              ⛉ Durability check due —{" "}
+              {durability.data.restoreTestDue ? "test that a backup restores" : ""}
+              {durability.data.restoreTestDue && durability.data.offsiteDue ? " and " : ""}
+              {durability.data.offsiteDue ? "refresh your off-site copy" : ""}.
+            </span>
+            <Btn variant="ghost" onClick={() => onNavigate("settings")}>
+              Open Settings
+            </Btn>
+          </div>
+        )}
 
       <div className="grid grid-4" style={{ marginBottom: 18 }}>
         <Stat

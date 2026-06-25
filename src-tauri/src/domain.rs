@@ -244,6 +244,39 @@ dto!(ReviewQueue {
     estimated_minutes: i64,
 });
 
+// ---- Image-occlusion cards (PRD §6.3 [P2]) --------------------------------
+
+// One masked rectangle over the source image, in normalized [0,1] coordinates
+// so rendering is resolution-independent. Doubles as the create-card input.
+dto!(OcclusionRegion {
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    label: Option<String>,
+});
+
+// Everything the Review screen needs to render an occlusion card: the source
+// image inlined as a `data:` URL (CSP already allows `img-src data:`) plus the
+// ordered regions to mask on the front and reveal on the back.
+dto!(OcclusionCard {
+    card_id: i64,
+    image_data_url: String,
+    regions: Vec<OcclusionRegion>,
+    label: Option<String>,
+});
+
+// A row in the occlusion-card manager (Library → Occlusion): enough to list and
+// delete without loading the image.
+dto!(OcclusionBrief {
+    card_id: i64,
+    deck_id: i64,
+    deck_name: String,
+    label: Option<String>,
+    region_count: i64,
+    created_at: String,
+});
+
 // ---- Library --------------------------------------------------------------
 
 dto!(Highlight {
@@ -362,6 +395,36 @@ dto!(SearchHit {
     entity_id: i64,
     title: String,
     snippet: String,
+});
+
+// ---- Durability discipline (PRD §6.9, §9.5, §11.5) ------------------------
+
+// The outcome of a tested restore: which snapshot was exercised and whether its
+// DB opens cleanly and passes an integrity check. "A backup you can't restore
+// isn't a backup" — this is the evidence for §11.5.
+dto!(RestoreTestResult {
+    snapshot_name: String,
+    snapshot_tier: String,
+    snapshot_created_at: String,
+    integrity_ok: bool,
+    tracks: i64,
+    cards: i64,
+    notes: i64,
+    tested_at: String,
+});
+
+// The 3-2-1 durability dashboard: when the restore path was last proven and when
+// the off-site copy was last refreshed, with "due" flags driving a periodic nudge.
+dto!(DurabilityStatus {
+    last_restore_test_at: Option<String>,
+    days_since_restore_test: Option<i64>,
+    restore_test_due: bool, // never tested, or older than the prompt window
+    last_offsite_copy_at: Option<String>,
+    days_since_offsite: Option<i64>,
+    offsite_due: bool,
+    snapshot_count: i64,
+    latest_snapshot_at: Option<String>,
+    prompt_after_days: i64, // the cadence the "due" flags use
 });
 
 // ---- Dashboard (cross-domain; PRD §6.7) -----------------------------------

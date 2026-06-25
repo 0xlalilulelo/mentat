@@ -6,6 +6,7 @@ import type {
   CurriculumStats,
   Dashboard,
   Deck,
+  DurabilityStatus,
   Graph,
   GradePreview,
   Highlight,
@@ -16,6 +17,9 @@ import type {
   ModuleContext,
   NoteDetail,
   Note,
+  OcclusionBrief,
+  OcclusionCard,
+  OcclusionRegion,
   OverloadPlan,
   Phase,
   ProgressStats,
@@ -23,6 +27,7 @@ import type {
   ReadingSource,
   Resource,
   ResurfacedHighlight,
+  RestoreTestResult,
   ReviewCard,
   ReviewQueue,
   SearchHit,
@@ -140,6 +145,22 @@ export const createCard = (input: {
 }) => invoke<number>("create_card", { input });
 export const suspendCard = (cardId: number, suspended: boolean) =>
   invoke<void>("suspend_card", { cardId, suspended });
+
+// ---- Image-occlusion cards (PRD §6.3 [P2]) --------------------------------
+export const createOcclusionCard = (input: {
+  deckId: number;
+  sourcePath: string;
+  regions: OcclusionRegion[];
+  label?: string;
+}) => invoke<number>("create_occlusion_card", { input });
+export const previewImage = (path: string) =>
+  invoke<string>("preview_image", { path });
+export const cardOcclusion = (cardId: number) =>
+  invoke<OcclusionCard>("card_occlusion", { cardId });
+export const listOcclusionCards = () =>
+  invoke<OcclusionBrief[]>("list_occlusion_cards");
+export const deleteOcclusionCard = (cardId: number) =>
+  invoke<void>("delete_occlusion_card", { cardId });
 
 // ---- Notes ----------------------------------------------------------------
 export const listNotes = () => invoke<Note[]>("list_notes");
@@ -326,6 +347,9 @@ export const restoreBackup = (snapshotPath: string) =>
 export const importSeedFromPath = (path: string) =>
   invoke<CurriculumStats>("import_seed_from_path", { path });
 export const curriculumSeeded = () => invoke<boolean>("curriculum_seeded");
+export const restoreTest = () => invoke<RestoreTestResult>("restore_test");
+export const recordOffsiteCopy = () => invoke<string>("record_offsite_copy");
+export const durabilityStatus = () => invoke<DurabilityStatus>("durability_status");
 
 // ---- Settings / Search ----------------------------------------------------
 export const getSettings = () => invoke<Settings>("get_settings");

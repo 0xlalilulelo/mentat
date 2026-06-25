@@ -5,6 +5,8 @@
 //! client could reuse it. Only `commands` and this file touch Tauri.
 
 mod backup;
+#[cfg(test)]
+mod bench;
 mod commands;
 mod db;
 mod domain;
@@ -130,6 +132,11 @@ pub fn run() {
             commands::review::grade_card,
             commands::review::create_card,
             commands::review::suspend_card,
+            commands::occlusion::create_occlusion_card,
+            commands::occlusion::preview_image,
+            commands::occlusion::card_occlusion,
+            commands::occlusion::list_occlusion_cards,
+            commands::occlusion::delete_occlusion_card,
             commands::notes::list_notes,
             commands::notes::get_note,
             commands::notes::create_note,
@@ -195,6 +202,9 @@ pub fn run() {
             commands::data::restore_backup,
             commands::data::import_seed_from_path,
             commands::data::curriculum_seeded,
+            commands::data::restore_test,
+            commands::data::record_offsite_copy,
+            commands::data::durability_status,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::vault_info,

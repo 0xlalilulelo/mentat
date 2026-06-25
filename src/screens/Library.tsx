@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import * as api from "../api";
 import type {
   Deck,
@@ -7,6 +9,8 @@ import type {
   ModuleBrief,
   Note,
   NoteDetail,
+  OcclusionBrief,
+  OcclusionRegion,
   ReadingExtract,
   ReadingSource,
   Resource,
@@ -22,14 +26,24 @@ import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../compone
 
 const ACQUIRE = ["to-acquire", "owned", "reading", "finished"];
 
-type LibTab = "reading" | "notes" | "incremental" | "themes";
+export type LibTab = "reading" | "notes" | "incremental" | "occlusion" | "themes";
 
-export default function Library() {
-  const [tab, setTab] = useState<LibTab>("reading");
+export default function Library({ focus }: { focus?: { tab: LibTab; id?: number } }) {
+  const [tab, setTab] = useState<LibTab>(focus?.tab ?? "reading");
+  // Deep-link target from global search (a note/resource id to preselect).
+  const [focusId, setFocusId] = useState<number | undefined>(focus?.id);
+  useEffect(() => {
+    if (focus) {
+      setTab(focus.tab);
+      setFocusId(focus.id);
+    }
+  }, [focus]);
+
   const tabs: { id: LibTab; label: string }[] = [
     { id: "reading", label: "Reading" },
     { id: "notes", label: "Notes" },
     { id: "incremental", label: "Incremental" },
+    { id: "occlusion", label: "Occlusion" },
     { id: "themes", label: "Themes" },
   ];
   return (
@@ -51,9 +65,10 @@ export default function Library() {
           ))}
         </div>
       </div>
-      {tab === "reading" && <Reading />}
-      {tab === "notes" && <Notes />}
+      {tab === "reading" && <Reading focusId={tab === "reading" ? focusId : undefined} />}
+      {tab === "notes" && <Notes focusId={tab === "notes" ? focusId : undefined} />}
       {tab === "incremental" && <Incremental />}
+      {tab === "occlusion" && <Occlusion />}
       {tab === "themes" && <Themes />}
     </>
   );
@@ -61,7 +76,7 @@ export default function Library() {
 
 // ---- Reading (resources + highlights) -------------------------------------
 
-function Reading() {
+function Reading({ focusId }: { focusId?: number }) {
   const toast = useToast();
   const tracks = useAsync(() => api.listTracks(), []);
   const [trackId, setTrackId] = useState<number | "all">("all");
@@ -69,7 +84,12 @@ function Reading() {
     () => api.listResources(trackId === "all" ? undefined : trackId),
     [trackId],
   );
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(focusId ?? null);
+
+  // Honour a deep-link target from global search.
+  useEffect(() => {
+    if (focusId != null) setSelected(focusId);
+  }, [focusId]);
 
   const setStatus = async (id: number, status: string) => {
     try {
@@ -315,7 +335,7 @@ function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged
 
 // ---- Notes (knowledge base) -----------------------------------------------
 
-function Notes() {
+function Notes({ focusId }: { focusId?: number }) {
   const toast = useToast();
   const notes = useAsync<Note[]>(() => api.listNotes(), []);
   const decks = useAsync<Deck[]>(() => api.listDecks(), []);
@@ -323,7 +343,12 @@ function Notes() {
   const allTags = useAsync<Tag[]>(() => api.listTags(), []);
   const [view, setView] = useState<"list" | "graph">("list");
   const [graph, setGraph] = useState<Graph | null>(null);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(focusId ?? null);
+
+  // Honour a deep-link target from global search.
+  useEffect(() => {
+    if (focusId != null) setSelected(focusId);
+  }, [focusId]);
   const [detail, setDetail] = useState<NoteDetail | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -854,6 +879,236 @@ function ExtractRow({
         {open ? "Close" : "→ Cloze"}
       </Btn>
     </div>
+  );
+}
+
+// ---- Image-occlusion cards (PRD §6.3 [P2]) --------------------------------
+
+function regionStyle(r: OcclusionRegion): CSSProperties {
+  return {
+    left: `${r.x * 100}%`,
+    top: `${r.y * 100}%`,
+    width: `${r.w * 100}%`,
+    height: `${r.h * 100}%`,
+  };
+}
+
+function Occlusion() {
+  const toast = useToast();
+  const decks = useAsync<Deck[]>(() => api.listDecks(), []);
+  const cards = useAsync<OcclusionBrief[]>(() => api.listOcclusionCards(), []);
+
+  const remove = async (cardId: number) => {
+    if (!window.confirm("Delete this occlusion card and its image?")) return;
+    try {
+      await api.deleteOcclusionCard(cardId);
+      void cards.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <div className="tracklist-cols">
+      <OcclusionCreator decks={decks.data ?? []} onCreated={() => void cards.reload()} />
+      <Panel title={`Occlusion cards · ${cards.data?.length ?? 0}`}>
+        {cards.loading && <Spinner />}
+        {cards.data && cards.data.length === 0 && (
+          <Empty>No occlusion cards yet. Attach an image and drag rectangles to mask.</Empty>
+        )}
+        <div className="list">
+          {(cards.data ?? []).map((c) => (
+            <div key={c.cardId} className="list-item" style={{ cursor: "default" }}>
+              <div className="grow">
+                <div className="title truncate">{c.label ?? `Occlusion #${c.cardId}`}</div>
+                <div className="sub">
+                  {c.deckName} · {c.regionCount} region{c.regionCount === 1 ? "" : "s"}
+                </div>
+              </div>
+              <Btn variant="danger" onClick={() => void remove(c.cardId)}>
+                ✕
+              </Btn>
+            </div>
+          ))}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+function OcclusionCreator({ decks, onCreated }: { decks: Deck[]; onCreated: () => void }) {
+  const toast = useToast();
+  const [sourcePath, setSourcePath] = useState<string | null>(null);
+  const [dataUrl, setDataUrl] = useState<string | null>(null);
+  const [regions, setRegions] = useState<OcclusionRegion[]>([]);
+  const [draft, setDraft] = useState<OcclusionRegion | null>(null);
+  const [deckId, setDeckId] = useState<number | "">("");
+  const [label, setLabel] = useState("");
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
+
+  const pick = async () => {
+    try {
+      const p = await openDialog({
+        multiple: false,
+        filters: [{ name: "Image", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+      });
+      if (typeof p === "string") {
+        const url = await api.previewImage(p);
+        setSourcePath(p);
+        setDataUrl(url);
+        setRegions([]);
+      }
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const norm = (clientX: number, clientY: number) => {
+    const el = stageRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    return {
+      x: Math.min(1, Math.max(0, (clientX - rect.left) / rect.width)),
+      y: Math.min(1, Math.max(0, (clientY - rect.top) / rect.height)),
+    };
+  };
+
+  const onDown = (e: ReactMouseEvent) => {
+    if (!dataUrl) return;
+    const s = norm(e.clientX, e.clientY);
+    dragStart.current = s;
+    setDraft({ x: s.x, y: s.y, w: 0, h: 0, label: null });
+  };
+  const onMove = (e: ReactMouseEvent) => {
+    if (!dragStart.current) return;
+    const c = norm(e.clientX, e.clientY);
+    const s = dragStart.current;
+    setDraft({
+      x: Math.min(s.x, c.x),
+      y: Math.min(s.y, c.y),
+      w: Math.abs(c.x - s.x),
+      h: Math.abs(c.y - s.y),
+      label: null,
+    });
+  };
+  const onUp = () => {
+    if (draft && draft.w > 0.015 && draft.h > 0.015) {
+      setRegions((rs) => [...rs, draft]);
+    }
+    setDraft(null);
+    dragStart.current = null;
+  };
+
+  const reset = () => {
+    setSourcePath(null);
+    setDataUrl(null);
+    setRegions([]);
+    setLabel("");
+  };
+
+  const submit = async () => {
+    if (deckId === "") {
+      toast("Pick a deck first", true);
+      return;
+    }
+    if (!sourcePath || regions.length === 0) {
+      toast("Choose an image and draw at least one region", true);
+      return;
+    }
+    try {
+      await api.createOcclusionCard({
+        deckId: Number(deckId),
+        sourcePath,
+        regions,
+        label: label.trim() || undefined,
+      });
+      toast("Occlusion card created");
+      reset();
+      onCreated();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <Panel
+      title="New occlusion card"
+      action={
+        <select
+          value={deckId}
+          onChange={(e) => setDeckId(e.target.value === "" ? "" : Number(e.target.value))}
+          style={{ width: 200 }}
+        >
+          <option value="">Deck…</option>
+          {decks.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+        </select>
+      }
+    >
+      <div className="row" style={{ marginBottom: 10 }}>
+        <Btn variant="primary" onClick={() => void pick()}>
+          {dataUrl ? "Change image…" : "Choose image…"}
+        </Btn>
+        <input
+          type="text"
+          placeholder="Label (optional, e.g. 'Cranial nerves')"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          style={{ flex: 1 }}
+        />
+      </div>
+
+      {!dataUrl ? (
+        <div className="muted" style={{ fontSize: 13 }}>
+          Attach a diagram, map, or anatomy image, then drag rectangles over the parts to mask. The
+          front hides them; the back reveals them — reviewed on the same FSRS schedule.
+        </div>
+      ) : (
+        <>
+          <div
+            className="occl-wrap occl-edit"
+            ref={stageRef}
+            onMouseDown={onDown}
+            onMouseMove={onMove}
+            onMouseUp={onUp}
+            onMouseLeave={onUp}
+          >
+            <img src={dataUrl} alt="occlusion source" className="occl-img" draggable={false} />
+            {regions.map((r, i) => (
+              <div key={i} className="occl-region masked" style={regionStyle(r)}>
+                <button
+                  className="occl-del"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setRegions((rs) => rs.filter((_, j) => j !== i));
+                  }}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {draft && <div className="occl-region drafting" style={regionStyle(draft)} />}
+          </div>
+          <div className="row" style={{ marginTop: 10, justifyContent: "space-between" }}>
+            <span className="muted" style={{ fontSize: 12 }}>
+              {regions.length} region{regions.length === 1 ? "" : "s"} · drag to add, ✕ to remove
+            </span>
+            <Btn
+              variant="primary"
+              disabled={regions.length === 0 || deckId === ""}
+              onClick={() => void submit()}
+            >
+              Create card
+            </Btn>
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }
 

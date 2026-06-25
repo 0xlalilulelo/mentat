@@ -9,6 +9,7 @@ pub mod library;
 pub mod log;
 pub mod mastery;
 pub mod notes;
+pub mod occlusion;
 pub mod palace;
 pub mod plan;
 pub mod progress;

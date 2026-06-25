@@ -263,6 +263,68 @@ pub fn restore_files(vault: &Vault, snapshot_dir: &Path) -> Result<()> {
     Ok(())
 }
 
+// ---- Tested restore (PRD §6.9, §9.5, §11.5) -------------------------------
+
+/// The outcome of exercising a restore, before the command layer stamps the
+/// tested-at time. Kept free of "now" so the core stays deterministic/testable.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreTest {
+    pub snapshot_name: String,
+    pub snapshot_tier: String,
+    pub snapshot_created_at: String,
+    pub integrity_ok: bool,
+    pub tracks: i64,
+    pub cards: i64,
+    pub notes: i64,
+}
+
+/// Exercise the most recent snapshot **without touching the live vault**: copy
+/// its DB to a temp file, open it, run `PRAGMA integrity_check`, and read row
+/// counts. Proves the newest backup is actually restorable (PRD §6.9 — "a backup
+/// you can't restore isn't a backup"). The command layer records the timestamp.
+pub fn restore_test(vault: &Vault) -> Result<RestoreTest> {
+    let latest = list_snapshots(vault)?
+        .into_iter()
+        .next()
+        .ok_or_else(|| Error::Backup("no snapshots to test — back up first".into()))?;
+    let src_db = Path::new(&latest.path).join("mentat.db");
+    if !src_db.exists() {
+        return Err(Error::Backup(format!(
+            "snapshot has no mentat.db: {}",
+            latest.path
+        )));
+    }
+
+    // Copy to a throwaway sibling so we never lock or mutate the snapshot itself.
+    let tmp = vault.root.join(".restore-test.db");
+    let _ = fs::remove_file(&tmp);
+    fs::copy(&src_db, &tmp)?;
+    let probed = (|| -> Result<(bool, i64, i64, i64)> {
+        let conn = Connection::open(&tmp)?;
+        let integrity: String = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let count = |sql: &str| -> Result<i64> { Ok(conn.query_row(sql, [], |r| r.get(0))?) };
+        Ok((
+            integrity == "ok",
+            count("SELECT COUNT(*) FROM track")?,
+            count("SELECT COUNT(*) FROM card")?,
+            count("SELECT COUNT(*) FROM note")?,
+        ))
+    })();
+    let _ = fs::remove_file(&tmp);
+    let (integrity_ok, tracks, cards, notes) = probed?;
+
+    Ok(RestoreTest {
+        snapshot_name: latest.name,
+        snapshot_tier: latest.tier,
+        snapshot_created_at: latest.created_at,
+        integrity_ok,
+        tracks,
+        cards,
+        notes,
+    })
+}
+
 // ---- Export to open formats ----------------------------------------------
 
 /// Export everything to `exports/export-<ts>/`: a structured JSON dump, copies
@@ -342,7 +404,7 @@ fn dump_query(conn: &Connection, sql: &str) -> Result<Vec<serde_json::Value>> {
 
 fn dump_structured(conn: &Connection) -> Result<serde_json::Value> {
     let mut root = serde_json::Map::new();
-    let tables: [(&str, &str); 16] = [
+    let tables: [(&str, &str); 17] = [
         ("tracks", "SELECT * FROM track ORDER BY sort_order"),
         (
             "modules",
@@ -365,6 +427,7 @@ fn dump_structured(conn: &Connection) -> Result<serde_json::Value> {
         ("tags", "SELECT * FROM tag ORDER BY name"),
         ("entityTags", "SELECT * FROM entity_tag"),
         ("memoryPalaces", "SELECT * FROM memory_palace ORDER BY id"),
+        ("attachments", "SELECT * FROM attachment ORDER BY id"),
     ];
     for (key, sql) in tables {
         root.insert(
@@ -457,6 +520,31 @@ mod tests {
         );
 
         drop(conn2);
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    #[test]
+    fn restore_test_verifies_latest_snapshot() {
+        let vault = temp_vault("restoretest");
+        let mut conn = db::open(&vault.db_path()).unwrap();
+        seed::import_seed(&mut conn, MINI).unwrap();
+        run_backup(&conn, &vault).unwrap();
+
+        let report = restore_test(&vault).unwrap();
+        assert!(report.integrity_ok, "snapshot DB must pass integrity_check");
+        assert_eq!(report.tracks, 1, "tested snapshot reports its track count");
+
+        drop(conn);
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    #[test]
+    fn restore_test_errors_without_snapshots() {
+        let vault = temp_vault("norestore");
+        assert!(
+            restore_test(&vault).is_err(),
+            "testing a restore with no snapshots is an error, not a false pass"
+        );
         let _ = fs::remove_dir_all(&vault.root);
     }
 

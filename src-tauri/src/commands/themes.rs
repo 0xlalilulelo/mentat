@@ -240,3 +240,85 @@ pub fn draft_synthesis_note(state: State<AppState>, tag_id: i64) -> Result<Note>
 
     note_by_id(conn, note_id)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::migrations::migrate;
+
+    /// §11(4) "knowledge compounds": a single tag spanning a note, a highlight,
+    /// and a card gathers all three into one workspace, and the rendered seed
+    /// turns them into a linked synthesis — the loop that stops knowledge
+    /// evaporating after each book.
+    #[test]
+    fn tag_gathers_cross_domain_fragments_into_a_synthesis_seed() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        let now = "2026-06-25T00:00:00Z";
+
+        conn.execute("INSERT INTO tag(id,name) VALUES (1,'sovereignty')", [])
+            .unwrap();
+        conn.execute(
+            "INSERT INTO note(id,title,file_path,note_type,created_at,updated_at)
+             VALUES (1,'On the state','1.md','permanent',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO resource(id,title,author,public_domain,acquire_status,sort_order,created_at,updated_at)
+             VALUES (1,'Leviathan','Hobbes',1,'owned',0,?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO highlight(id,resource_id,quote,note,processed,created_at)
+             VALUES (1,1,'covenant without the sword',NULL,0,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO deck(id,name,created_at,updated_at) VALUES (1,'D',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO card(id,deck_id,card_type,front,back,due,created_at,updated_at)
+             VALUES (1,1,'basic','What is the state of nature?','war of all',?1,?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        for (etype, eid) in [("note", 1), ("highlight", 1), ("card", 1)] {
+            conn.execute(
+                "INSERT INTO entity_tag(tag_id,entity_type,entity_id) VALUES (1,?1,?2)",
+                params![etype, eid],
+            )
+            .unwrap();
+        }
+
+        let ws = ThemeWorkspace {
+            tag: tag_by_id(&conn, 1).unwrap(),
+            notes: notes_for_tag(&conn, 1).unwrap(),
+            highlights: highlights_for_tag(&conn, 1).unwrap(),
+            cards: cards_for_tag(&conn, 1).unwrap(),
+            resources: resources_for_tag(&conn, 1).unwrap(),
+        };
+        assert_eq!(ws.notes.len(), 1);
+        assert_eq!(ws.highlights.len(), 1);
+        assert_eq!(ws.cards.len(), 1);
+
+        let draft = render_draft(&ws);
+        assert!(draft.contains("# Synthesis: sovereignty"));
+        assert!(
+            draft.contains("[[On the state]]"),
+            "the tagged note becomes a wikilink in the synthesis seed"
+        );
+        assert!(
+            draft.contains("covenant without the sword"),
+            "the tagged highlight is carried into the seed"
+        );
+        assert!(
+            draft.contains("3 fragment"),
+            "the seed reflects the cross-domain fragment count"
+        );
+    }
+}

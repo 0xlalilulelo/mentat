@@ -212,6 +212,20 @@ pub fn save_note(state: State<AppState>, input: SaveNoteInput) -> Result<Note> {
     note_by_id(&g.conn, input.id)
 }
 
+/// Delete a note and *all* its link edges. Outgoing edges (`from_note_id`)
+/// cascade via the FK, but inbound note→note edges (`to_entity_id`) do not, so
+/// without this they would dangle — the data-integrity gap the Phase 3 graph
+/// review surfaced (PRD §8 durability). Kept as a free function so it can be
+/// unit-tested without the Tauri state.
+pub(crate) fn delete_note_db(conn: &Connection, id: i64) -> Result<()> {
+    conn.execute(
+        "DELETE FROM link WHERE to_entity_type='note' AND to_entity_id=?1",
+        params![id],
+    )?;
+    conn.execute("DELETE FROM note WHERE id=?1", params![id])?;
+    Ok(())
+}
+
 #[tauri::command]
 pub fn delete_note(state: State<AppState>, id: i64) -> Result<()> {
     let g = state.lock()?;
@@ -219,8 +233,7 @@ pub fn delete_note(state: State<AppState>, id: i64) -> Result<()> {
     if is_safe_relative(&note.file_path) {
         let _ = fs::remove_file(g.vault.note_abs(&note.file_path));
     }
-    g.conn
-        .execute("DELETE FROM note WHERE id=?1", params![id])?;
+    delete_note_db(&g.conn, id)?;
     Ok(())
 }
 
@@ -293,6 +306,59 @@ pub fn unlink_note_entity(
         params![note_id, entity_type, entity_id],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::migrations::migrate;
+    use rusqlite::Connection;
+
+    fn ins_note(conn: &Connection, id: i64, title: &str) {
+        conn.execute(
+            "INSERT INTO note(id,title,file_path,note_type,created_at,updated_at)
+             VALUES (?1,?2,?3,'permanent','2026-06-25T00:00:00Z','2026-06-25T00:00:00Z')",
+            params![id, title, format!("{id}.md")],
+        )
+        .unwrap();
+    }
+    fn link(conn: &Connection, from: i64, to: i64) {
+        conn.execute(
+            "INSERT INTO link(from_note_id,to_entity_type,to_entity_id,link_type,created_at)
+             VALUES (?1,'note',?2,'wikilink','2026-06-25T00:00:00Z')",
+            params![from, to],
+        )
+        .unwrap();
+    }
+
+    /// Deleting a note leaves no dangling link edges in either direction — the
+    /// strongest disproof of the Phase 3 review's inbound-link gap.
+    #[test]
+    fn delete_note_leaves_no_dangling_links() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        ins_note(&conn, 1, "Hobbes");
+        ins_note(&conn, 2, "Locke");
+        link(&conn, 1, 2); // outgoing from the note we will delete
+        link(&conn, 2, 1); // inbound to the note we will delete
+
+        delete_note_db(&conn, 1).unwrap();
+
+        let to_one: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM link WHERE to_entity_type='note' AND to_entity_id=1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let from_one: i64 = conn
+            .query_row("SELECT COUNT(*) FROM link WHERE from_note_id=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(to_one, 0, "inbound link to deleted note must be removed");
+        assert_eq!(from_one, 0, "outgoing link from deleted note must cascade");
+    }
 }
 
 /// Spawn a scheduled card from a note without leaving the note (RemNote pattern).

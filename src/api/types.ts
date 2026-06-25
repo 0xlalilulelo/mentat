@@ -258,6 +258,57 @@ export interface SearchHit {
   snippet: string;
 }
 
+// ---- Image-occlusion cards (PRD §6.3 [P2]) --------------------------------
+
+export interface OcclusionRegion {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  label: string | null;
+}
+
+export interface OcclusionCard {
+  cardId: number;
+  imageDataUrl: string;
+  regions: OcclusionRegion[];
+  label: string | null;
+}
+
+export interface OcclusionBrief {
+  cardId: number;
+  deckId: number;
+  deckName: string;
+  label: string | null;
+  regionCount: number;
+  createdAt: string;
+}
+
+// ---- Durability discipline (PRD §6.9, §9.5, §11.5) ------------------------
+
+export interface RestoreTestResult {
+  snapshotName: string;
+  snapshotTier: string;
+  snapshotCreatedAt: string;
+  integrityOk: boolean;
+  tracks: number;
+  cards: number;
+  notes: number;
+  testedAt: string;
+}
+
+export interface DurabilityStatus {
+  lastRestoreTestAt: string | null;
+  daysSinceRestoreTest: number | null;
+  restoreTestDue: boolean;
+  lastOffsiteCopyAt: string | null;
+  daysSinceOffsite: number | null;
+  offsiteDue: boolean;
+  snapshotCount: number;
+  latestSnapshotAt: string | null;
+  promptAfterDays: number;
+}
+
 export interface Settings {
   requestRetention: number;
   maximumInterval: number;

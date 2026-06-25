@@ -4,7 +4,9 @@ import * as api from "../api";
 import type {
   CurriculumStats,
   Deck,
+  DurabilityStatus,
   ModuleBrief,
+  RestoreTestResult,
   Settings as SettingsT,
   SnapshotInfo,
   VaultInfo,
@@ -134,6 +136,8 @@ export default function Settings() {
         )}
       </Panel>
 
+      <Durability />
+
       {stats.data && stats.data.tracks === 0 && (
         <Panel title="Seed the curriculum">
           <p className="dim" style={{ marginTop: 0 }}>
@@ -162,6 +166,107 @@ export default function Settings() {
         </Panel>
       )}
     </>
+  );
+}
+
+function Durability() {
+  const toast = useToast();
+  const status = useAsync<DurabilityStatus>(() => api.durabilityStatus(), []);
+  const [busy, setBusy] = useState(false);
+  const [lastTest, setLastTest] = useState<RestoreTestResult | null>(null);
+
+  const testRestore = async () => {
+    setBusy(true);
+    try {
+      const r = await api.restoreTest();
+      setLastTest(r);
+      toast(
+        r.integrityOk
+          ? `Restore verified · ${r.tracks} tracks, ${r.cards} cards`
+          : "Restore test FAILED its integrity check",
+        !r.integrityOk,
+      );
+      void status.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const markOffsite = async () => {
+    try {
+      await api.recordOffsiteCopy();
+      toast("Off-site copy date recorded");
+      void status.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const ago = (days: number | null, at: string | null) =>
+    at == null ? "never" : days === 0 ? "today" : `${days}d ago`;
+
+  const s = status.data;
+  return (
+    <Panel title="Durability — tested restore & 3-2-1">
+      <p className="dim" style={{ marginTop: 0 }}>
+        A backup you can&apos;t restore isn&apos;t a backup. Test the restore path on a schedule, and
+        keep three copies on two media with one off-site (3-2-1).
+      </p>
+      {status.loading && <Spinner />}
+      {s && (
+        <>
+          <div className="grid grid-2" style={{ gap: 12 }}>
+            <div className={`durability-card ${s.restoreTestDue ? "due" : ""}`}>
+              <div className="muted" style={{ fontSize: 12 }}>LAST RESTORE TEST</div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>
+                {ago(s.daysSinceRestoreTest, s.lastRestoreTestAt)}
+              </div>
+              {s.restoreTestDue && (
+                <div className="due-flag">due — verify a snapshot actually restores</div>
+              )}
+              <Btn
+                variant="primary"
+                disabled={busy || s.snapshotCount === 0}
+                onClick={() => void testRestore()}
+                style={{ marginTop: 8 }}
+              >
+                {busy ? "Testing…" : "Test restore now"}
+              </Btn>
+              {s.snapshotCount === 0 && (
+                <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+                  No snapshots yet — back up first.
+                </div>
+              )}
+            </div>
+            <div className={`durability-card ${s.offsiteDue ? "due" : ""}`}>
+              <div className="muted" style={{ fontSize: 12 }}>OFF-SITE COPY</div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>
+                {ago(s.daysSinceOffsite, s.lastOffsiteCopyAt)}
+              </div>
+              {s.offsiteDue && (
+                <div className="due-flag">refresh your external / off-site drive</div>
+              )}
+              <Btn variant="subtle" onClick={() => void markOffsite()} style={{ marginTop: 8 }}>
+                I refreshed my off-site copy
+              </Btn>
+            </div>
+          </div>
+          {lastTest && (
+            <div className="row" style={{ marginTop: 12, gap: 8, alignItems: "center" }}>
+              <Pill tone={lastTest.integrityOk ? "accent" : undefined}>
+                {lastTest.integrityOk ? "integrity ok" : "integrity FAILED"}
+              </Pill>
+              <span className="muted" style={{ fontSize: 12 }}>
+                Tested {lastTest.snapshotTier} snapshot {lastTest.snapshotName} — {lastTest.tracks}{" "}
+                tracks, {lastTest.cards} cards, {lastTest.notes} notes
+              </span>
+            </div>
+          )}
+        </>
+      )}
+    </Panel>
   );
 }
 

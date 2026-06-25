@@ -1,10 +1,34 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
-import type { GradePreview, ReviewCard, ReviewQueue } from "../api/types";
+import type { GradePreview, OcclusionCard, ReviewCard, ReviewQueue } from "../api/types";
 import { RATING_LABEL } from "../api/types";
 import { useToast } from "../components/toast";
 import { getErrorMessage } from "../lib/useAsync";
 import { Btn, Panel, Spinner } from "../components/ui";
+
+// An image-occlusion card (PRD §6.3 [P2]): the source image with rectangles
+// masked on the front and revealed (outlined + labelled) on the back.
+function OcclusionView({ data, revealed }: { data: OcclusionCard; revealed: boolean }) {
+  return (
+    <div className="occl-wrap">
+      <img src={data.imageDataUrl} alt={data.label ?? "occlusion"} className="occl-img" />
+      {data.regions.map((r, i) => (
+        <div
+          key={i}
+          className={`occl-region ${revealed ? "revealed" : "masked"}`}
+          style={{
+            left: `${r.x * 100}%`,
+            top: `${r.y * 100}%`,
+            width: `${r.w * 100}%`,
+            height: `${r.h * 100}%`,
+          }}
+        >
+          {revealed && r.label ? <span className="occl-label">{r.label}</span> : null}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function fmtInterval(days: number): string {
   if (days <= 0) return "<1d";
@@ -22,6 +46,7 @@ const clozeReveal = (text: string) => text.replace(CLOZE, "$1");
 export default function Review({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const [card, setCard] = useState<ReviewCard | null>(null);
+  const [occl, setOccl] = useState<OcclusionCard | null>(null);
   const [previews, setPreviews] = useState<GradePreview[]>([]);
   const [queue, setQueue] = useState<ReviewQueue | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -46,7 +71,12 @@ export default function Review({ onDone }: { onDone: () => void }) {
       } else {
         setCard(c);
         setRevealed(false);
+        setOccl(null);
         shownAt.current = Date.now();
+        if (c.cardType === "occlusion") {
+          // Image + regions are loaded lazily so the review queue stays light.
+          api.cardOcclusion(c.id).then(setOccl).catch(() => setOccl(null));
+        }
         try {
           setPreviews(await api.previewCard(c.id));
         } catch {
@@ -135,6 +165,7 @@ export default function Review({ onDone }: { onDone: () => void }) {
 
   if (!card) return <Spinner label="Loading review…" />;
 
+  const isOcclusion = card.cardType === "occlusion";
   const isCloze = card.cardType === "cloze" && !!card.clozeText;
   const front = isCloze
     ? clozeOcclude(card.clozeText as string)
@@ -161,16 +192,34 @@ export default function Review({ onDone }: { onDone: () => void }) {
       </div>
 
       <div className="flashcard" onClick={() => !revealed && setRevealed(true)}>
-        <div className="front">{front}</div>
-        {revealed ? (
+        {isOcclusion ? (
           <>
-            <div className="divider" />
-            <div className="back">{back}</div>
+            {card.front && <div className="front" style={{ fontSize: 16 }}>{card.front}</div>}
+            {occl ? (
+              <OcclusionView data={occl} revealed={revealed} />
+            ) : (
+              <Spinner label="Loading image…" />
+            )}
+            {!revealed && (
+              <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
+                Recall the masked region{occl && occl.regions.length === 1 ? "" : "s"} · Space to reveal
+              </div>
+            )}
           </>
         ) : (
-          <div className="muted" style={{ fontSize: 13 }}>
-            Press Space to reveal
-          </div>
+          <>
+            <div className="front">{front}</div>
+            {revealed ? (
+              <>
+                <div className="divider" />
+                <div className="back">{back}</div>
+              </>
+            ) : (
+              <div className="muted" style={{ fontSize: 13 }}>
+                Press Space to reveal
+              </div>
+            )}
+          </>
         )}
       </div>
 

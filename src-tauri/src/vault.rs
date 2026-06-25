@@ -67,6 +67,12 @@ impl Vault {
         self.resources_dir().join(rel)
     }
 
+    /// Directory holding occlusion-card source images. It lives *under*
+    /// `resources/` so it is captured by every backup snapshot (PRD §6.3 [P2]).
+    pub fn images_dir(&self) -> PathBuf {
+        self.resources_dir().join("images")
+    }
+
     /// True if a usable database already exists in this vault.
     pub fn has_db(&self) -> bool {
         self.db_path().exists()
