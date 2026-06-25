@@ -25,7 +25,7 @@ fn map_note(row: &Row) -> rusqlite::Result<Note> {
 
 const NOTE_COLS: &str = "id, title, file_path, note_type, created_at, updated_at";
 
-fn note_by_id(conn: &Connection, id: i64) -> Result<Note> {
+pub(crate) fn note_by_id(conn: &Connection, id: i64) -> Result<Note> {
     conn.query_row(
         &format!("SELECT {NOTE_COLS} FROM note WHERE id=?1"),
         params![id],
@@ -55,7 +55,7 @@ fn parse_wikilinks(body: &str) -> Vec<String> {
 }
 
 /// Rebuild this note's outgoing wikilink edges from its body.
-fn reindex_links(conn: &Connection, note_id: i64, body: &str) -> Result<()> {
+pub(crate) fn reindex_links(conn: &Connection, note_id: i64, body: &str) -> Result<()> {
     conn.execute(
         "DELETE FROM link WHERE from_note_id=?1 AND to_entity_type='note' AND link_type='wikilink'",
         params![note_id],

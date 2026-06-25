@@ -1,31 +1,60 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as api from "../api";
-import type { Deck, Highlight, ModuleBrief, Note, NoteDetail, Resource, Track } from "../api/types";
+import type {
+  Deck,
+  Graph,
+  Highlight,
+  ModuleBrief,
+  Note,
+  NoteDetail,
+  ReadingExtract,
+  ReadingSource,
+  Resource,
+  Tag,
+  ThemeWorkspace,
+  Track,
+} from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
+import { TagEditor } from "../components/TagEditor";
+import { GraphView } from "../components/GraphView";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
 
 const ACQUIRE = ["to-acquire", "owned", "reading", "finished"];
 
+type LibTab = "reading" | "notes" | "incremental" | "themes";
+
 export default function Library() {
-  const [tab, setTab] = useState<"reading" | "notes">("reading");
+  const [tab, setTab] = useState<LibTab>("reading");
+  const tabs: { id: LibTab; label: string }[] = [
+    { id: "reading", label: "Reading" },
+    { id: "notes", label: "Notes" },
+    { id: "incremental", label: "Incremental" },
+    { id: "themes", label: "Themes" },
+  ];
   return (
     <>
       <div className="content-head">
         <div>
           <h1>Library</h1>
-          <div className="subtitle">Reading, highlights, and the knowledge base.</div>
+          <div className="subtitle">Reading, highlights, the knowledge base, and synthesis.</div>
         </div>
         <div className="row">
-          <Btn variant={tab === "reading" ? "primary" : "ghost"} onClick={() => setTab("reading")}>
-            Reading
-          </Btn>
-          <Btn variant={tab === "notes" ? "primary" : "ghost"} onClick={() => setTab("notes")}>
-            Notes
-          </Btn>
+          {tabs.map((t) => (
+            <Btn
+              key={t.id}
+              variant={tab === t.id ? "primary" : "ghost"}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </Btn>
+          ))}
         </div>
       </div>
-      {tab === "reading" ? <Reading /> : <Notes />}
+      {tab === "reading" && <Reading />}
+      {tab === "notes" && <Notes />}
+      {tab === "incremental" && <Incremental />}
+      {tab === "themes" && <Themes />}
     </>
   );
 }
@@ -268,6 +297,7 @@ function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged
                   .filter(Boolean)
                   .join(" · ")}
               </div>
+              <TagEditor entityType="highlight" entityId={h.id} />
             </div>
             <div className="col" style={{ gap: 4 }}>
               <Btn variant="ghost" onClick={() => void makeCard(h.id)}>→ Card</Btn>
@@ -290,6 +320,9 @@ function Notes() {
   const notes = useAsync<Note[]>(() => api.listNotes(), []);
   const decks = useAsync<Deck[]>(() => api.listDecks(), []);
   const modules = useAsync<ModuleBrief[]>(() => api.listModules(), []);
+  const allTags = useAsync<Tag[]>(() => api.listTags(), []);
+  const [view, setView] = useState<"list" | "graph">("list");
+  const [graph, setGraph] = useState<Graph | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [detail, setDetail] = useState<NoteDetail | null>(null);
   const [title, setTitle] = useState("");
@@ -297,6 +330,16 @@ function Notes() {
   const [deckId, setDeckId] = useState<number | "">("");
   const [moduleId, setModuleId] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (view !== "graph") return;
+    api
+      .noteGraph()
+      .then(setGraph)
+      .catch((e) => toast(getErrorMessage(e), true));
+  }, [view, toast]);
+
+  const tagNames = useMemo(() => (allTags.data ?? []).map((t) => t.name), [allTags.data]);
 
   useEffect(() => {
     if (selected === null) {
@@ -377,25 +420,59 @@ function Notes() {
     <div className="tracklist-cols">
       <Panel
         title="Notes"
-        action={<Btn variant="primary" onClick={() => void create()}>+ New</Btn>}
-      >
-        {notes.loading && <Spinner />}
-        {notes.data && notes.data.length === 0 && <Empty>No notes yet.</Empty>}
-        <div className="list">
-          {(notes.data ?? []).map((n) => (
-            <div
-              key={n.id}
-              className={`list-item ${selected === n.id ? "selected" : ""}`}
-              onClick={() => setSelected(n.id)}
+        action={
+          <div className="row">
+            <Btn
+              variant={view === "list" ? "subtle" : "ghost"}
+              onClick={() => setView("list")}
             >
-              <span className="dot" />
-              <div className="grow">
-                <div className="title truncate">{n.title ?? "Untitled"}</div>
-                <div className="sub">{n.noteType}</div>
-              </div>
+              List
+            </Btn>
+            <Btn
+              variant={view === "graph" ? "subtle" : "ghost"}
+              onClick={() => setView("graph")}
+            >
+              Graph
+            </Btn>
+            <Btn variant="primary" onClick={() => void create()}>
+              + New
+            </Btn>
+          </div>
+        }
+      >
+        {view === "graph" ? (
+          graph ? (
+            <GraphView
+              graph={graph}
+              layout="network"
+              selectedId={selected}
+              onSelect={(id) => setSelected(id)}
+              height={420}
+            />
+          ) : (
+            <Spinner />
+          )
+        ) : (
+          <>
+            {notes.loading && <Spinner />}
+            {notes.data && notes.data.length === 0 && <Empty>No notes yet.</Empty>}
+            <div className="list">
+              {(notes.data ?? []).map((n) => (
+                <div
+                  key={n.id}
+                  className={`list-item ${selected === n.id ? "selected" : ""}`}
+                  onClick={() => setSelected(n.id)}
+                >
+                  <span className="dot" />
+                  <div className="grow">
+                    <div className="title truncate">{n.title ?? "Untitled"}</div>
+                    <div className="sub">{n.noteType}</div>
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        )}
       </Panel>
 
       {selected === null ? (
@@ -453,6 +530,17 @@ function Notes() {
             </Btn>
           </div>
 
+          <div style={{ marginTop: 16 }}>
+            <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>TAGS</div>
+            <TagEditor
+              entityType="note"
+              entityId={selected}
+              reloadKey={selected}
+              suggestions={tagNames}
+              onChanged={() => void allTags.reload()}
+            />
+          </div>
+
           {detail && detail.backlinks.length > 0 && (
             <div style={{ marginTop: 16 }}>
               <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>BACKLINKS</div>
@@ -464,6 +552,445 @@ function Notes() {
             </div>
           )}
         </Panel>
+      )}
+    </div>
+  );
+}
+
+// ---- Incremental reading (PRD §6.5 [P3]) ----------------------------------
+
+function Incremental() {
+  const sources = useAsync<ReadingSource[]>(() => api.listReadingSources(), []);
+  const queue = useAsync<ReadingExtract[]>(() => api.readingQueue(20), []);
+  const decks = useAsync<Deck[]>(() => api.listDecks(), []);
+  const [selected, setSelected] = useState<number | null>(null);
+
+  const reloadAll = () => {
+    void sources.reload();
+    void queue.reload();
+  };
+
+  return (
+    <>
+      <ReadingQueue
+        extracts={queue.data ?? []}
+        decks={decks.data ?? []}
+        loading={queue.loading}
+        onConverted={reloadAll}
+      />
+      <div className="tracklist-cols">
+        <div className="col" style={{ gap: 18 }}>
+          <ImportText onImported={(id) => {
+            setSelected(id);
+            void sources.reload();
+          }} />
+          <Panel title={`Reading · ${sources.data?.length ?? 0}`}>
+            {sources.loading && <Spinner />}
+            {sources.data && sources.data.length === 0 && (
+              <Empty>Import a long text to start extracting from it.</Empty>
+            )}
+            <div className="list">
+              {(sources.data ?? []).map((s) => (
+                <div
+                  key={s.resourceId}
+                  className={`list-item ${selected === s.resourceId ? "selected" : ""}`}
+                  onClick={() => setSelected(s.resourceId)}
+                >
+                  <div className="grow">
+                    <div className="title truncate">{s.title}</div>
+                    <div className="sub">
+                      {s.extractsTotal} extract{s.extractsTotal === 1 ? "" : "s"}
+                      {s.extractsPending > 0 ? ` · ${s.extractsPending} pending` : ""}
+                    </div>
+                  </div>
+                  {!s.hasText && <Pill>catalog</Pill>}
+                </div>
+              ))}
+            </div>
+          </Panel>
+        </div>
+        {selected !== null ? (
+          <SourceReader resourceId={selected} onChanged={reloadAll} />
+        ) : (
+          <Panel>
+            <Empty>Select a reading source to read and extract from it.</Empty>
+          </Panel>
+        )}
+      </div>
+    </>
+  );
+}
+
+function ImportText({ onImported }: { onImported: (resourceId: number) => void }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [author, setAuthor] = useState("");
+  const [body, setBody] = useState("");
+
+  const submit = async () => {
+    if (!title.trim() || !body.trim()) {
+      toast("Title and text are required", true);
+      return;
+    }
+    try {
+      const r = await api.importReadingText({
+        title: title.trim(),
+        author: author.trim() || undefined,
+        body,
+      });
+      setTitle("");
+      setAuthor("");
+      setBody("");
+      setOpen(false);
+      onImported(r.id);
+      toast("Imported — extract passages as you read");
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <Panel
+      title="Import a long text"
+      action={
+        <Btn variant={open ? "ghost" : "primary"} onClick={() => setOpen(!open)}>
+          {open ? "Cancel" : "Import"}
+        </Btn>
+      }
+    >
+      {!open ? (
+        <div className="muted" style={{ fontSize: 13 }}>
+          Paste a long text; pull passages out as prioritized extracts over time, then turn the
+          ripe ones into cloze cards.
+        </div>
+      ) : (
+        <>
+          <div className="row">
+            <Field label="Title">
+              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </Field>
+            <Field label="Author (optional)">
+              <input type="text" value={author} onChange={(e) => setAuthor(e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Text">
+            <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={8} />
+          </Field>
+          <Btn variant="primary" onClick={() => void submit()}>
+            Import text
+          </Btn>
+        </>
+      )}
+    </Panel>
+  );
+}
+
+function SourceReader({ resourceId, onChanged }: { resourceId: number; onChanged: () => void }) {
+  const toast = useToast();
+  const text = useAsync<string>(() => api.getReadingText(resourceId), [resourceId]);
+  const extracts = useAsync<ReadingExtract[]>(
+    () => api.readingQueue(100).then((all) => all.filter((e) => e.resourceId === resourceId)),
+    [resourceId],
+  );
+  const [quote, setQuote] = useState("");
+  const [priority, setPriority] = useState(3);
+
+  const addExtract = async () => {
+    if (!quote.trim()) return;
+    try {
+      await api.createExtract({ resourceId, quote: quote.trim(), priority });
+      setQuote("");
+      void extracts.reload();
+      onChanged();
+      toast("Extract queued");
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <Panel title="Reading source">
+      {text.loading && <Spinner />}
+      {text.data !== null && text.data !== undefined && (
+        <div className="reading-text">
+          {text.data.trim() === "" ? (
+            <span className="muted">No imported text for this source.</span>
+          ) : (
+            text.data
+          )}
+        </div>
+      )}
+
+      <div className="muted" style={{ fontSize: 12, margin: "14px 0 6px" }}>
+        EXTRACT A PASSAGE
+      </div>
+      <Field label="Passage" hint="paste or type the passage to extract">
+        <textarea value={quote} onChange={(e) => setQuote(e.target.value)} rows={2} />
+      </Field>
+      <div className="row">
+        <Field label="Priority">
+          <select value={priority} onChange={(e) => setPriority(Number(e.target.value))} style={{ width: 120 }}>
+            {[5, 4, 3, 2, 1].map((p) => (
+              <option key={p} value={p}>
+                {p} {p === 5 ? "(top)" : p === 1 ? "(low)" : ""}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Btn variant="primary" onClick={() => void addExtract()} style={{ alignSelf: "flex-end", marginBottom: 12 }}>
+          Add extract
+        </Btn>
+      </div>
+
+      <div className="muted" style={{ fontSize: 12, margin: "8px 0 6px" }}>
+        PENDING EXTRACTS · {extracts.data?.length ?? 0}
+      </div>
+      {extracts.data && extracts.data.length === 0 && (
+        <Empty>No pending extracts. Convert them to cloze cards from the queue above.</Empty>
+      )}
+      <div className="list">
+        {(extracts.data ?? []).map((e) => (
+          <div key={e.id} className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
+            <Pill tone={e.priority >= 4 ? "active" : undefined}>P{e.priority}</Pill>
+            <div className="grow">
+              <div style={{ whiteSpace: "pre-wrap" }}>{e.quote}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function ReadingQueue({
+  extracts,
+  decks,
+  loading,
+  onConverted,
+}: {
+  extracts: ReadingExtract[];
+  decks: Deck[];
+  loading: boolean;
+  onConverted: () => void;
+}) {
+  return (
+    <Panel title={`Reading queue · ${extracts.length} pending (highest priority first)`}>
+      {loading && <Spinner />}
+      {!loading && extracts.length === 0 && (
+        <Empty>No pending extracts. Add some from a reading source below.</Empty>
+      )}
+      <div className="list">
+        {extracts.map((e) => (
+          <ExtractRow key={e.id} extract={e} decks={decks} onConverted={onConverted} />
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function ExtractRow({
+  extract,
+  decks,
+  onConverted,
+}: {
+  extract: ReadingExtract;
+  decks: Deck[];
+  onConverted: () => void;
+}) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [cloze, setCloze] = useState(extract.quote);
+  const [deckId, setDeckId] = useState<number | "">("");
+
+  const convert = async () => {
+    if (deckId === "") {
+      toast("Pick a deck first", true);
+      return;
+    }
+    if (!cloze.includes("{{")) {
+      toast("Wrap the answer in {{double braces}} to make a cloze", true);
+      return;
+    }
+    try {
+      await api.extractToCloze(extract.id, Number(deckId), cloze);
+      toast("Cloze card created");
+      onConverted();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <div className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
+      <Pill tone={extract.priority >= 4 ? "active" : undefined}>P{extract.priority}</Pill>
+      <div className="grow">
+        <div style={{ whiteSpace: "pre-wrap" }}>{extract.quote}</div>
+        <div className="muted" style={{ fontSize: 11 }}>{extract.resourceTitle}</div>
+        {open && (
+          <div style={{ marginTop: 8 }}>
+            <Field label="Cloze text" hint="wrap the deletion in {{double braces}}">
+              <textarea value={cloze} onChange={(e) => setCloze(e.target.value)} rows={2} />
+            </Field>
+            <div className="row">
+              <select
+                value={deckId}
+                onChange={(e) => setDeckId(e.target.value === "" ? "" : Number(e.target.value))}
+                style={{ width: 200 }}
+              >
+                <option value="">Deck…</option>
+                {decks.map((d) => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+              <Btn variant="primary" onClick={() => void convert()}>
+                Create cloze
+              </Btn>
+            </div>
+          </div>
+        )}
+      </div>
+      <Btn variant="ghost" onClick={() => setOpen(!open)}>
+        {open ? "Close" : "→ Cloze"}
+      </Btn>
+    </div>
+  );
+}
+
+// ---- Themes → synthesis (PRD §6.5 [P3], §11(4) knowledge compounds) -------
+
+function Themes() {
+  const toast = useToast();
+  const tags = useAsync<Tag[]>(() => api.listTags(), []);
+  const [tagId, setTagId] = useState<number | null>(null);
+  const ws = useAsync<ThemeWorkspace | null>(
+    () => (tagId === null ? Promise.resolve(null) : api.themeWorkspace(tagId)),
+    [tagId],
+  );
+  const [query, setQuery] = useState("");
+  const [hits, setHits] = useState<{ entityType: string; entityId: number; title: string }[]>([]);
+
+  useEffect(() => {
+    if (tagId === null && query.trim() === "") {
+      setHits([]);
+      return;
+    }
+    let live = true;
+    api
+      .search(query, tagId)
+      .then((h) => live && setHits(h))
+      .catch(() => live && setHits([]));
+    return () => {
+      live = false;
+    };
+  }, [query, tagId]);
+
+  const draft = async () => {
+    if (tagId === null) return;
+    try {
+      const note = await api.draftSynthesisNote(tagId);
+      toast(`Synthesis note "${note.title}" created — open it in Notes`);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const usedTags = (tags.data ?? []).filter((t) => t.usageCount > 0);
+
+  return (
+    <div className="tracklist-cols">
+      <Panel title={`Tags · ${tags.data?.length ?? 0}`}>
+        {tags.loading && <Spinner />}
+        {tags.data && tags.data.length === 0 && (
+          <Empty>No tags yet. Tag notes, highlights, and cards to build themes.</Empty>
+        )}
+        {tags.data && tags.data.length > 0 && usedTags.length === 0 && (
+          <Empty>Tags exist but nothing is tagged yet.</Empty>
+        )}
+        <div className="row row-wrap">
+          {usedTags.map((t) => (
+            <button
+              key={t.id}
+              className={`chip ${tagId === t.id ? "chip-on" : ""}`}
+              onClick={() => setTagId(t.id)}
+            >
+              #{t.name} · {t.usageCount}
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      {tagId === null ? (
+        <Panel>
+          <Empty>Pick a tag to gather everything carrying it into a synthesis workspace.</Empty>
+        </Panel>
+      ) : (
+        <Panel
+          title={ws.data ? `Theme: #${ws.data.tag.name}` : "Theme"}
+          action={
+            <Btn variant="primary" onClick={() => void draft()}>
+              Draft synthesis note
+            </Btn>
+          }
+        >
+          <Field label="Filter this theme (tag-scoped search)">
+            <input
+              type="search"
+              placeholder="search within tagged items…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </Field>
+          {query.trim() !== "" && (
+            <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+              {hits.length} match{hits.length === 1 ? "" : "es"}:{" "}
+              {hits.slice(0, 8).map((h) => `${h.title} [${h.entityType}]`).join(" · ") || "—"}
+            </div>
+          )}
+
+          {ws.loading && <Spinner />}
+          {ws.data && (
+            <>
+              <ThemeSection label="NOTES" items={ws.data.notes.map((f) => f.title)} />
+              <ThemeSection
+                label="HIGHLIGHTS"
+                items={ws.data.highlights.map((f) =>
+                  f.source ? `${f.title} — ${f.source}` : f.title,
+                )}
+              />
+              <ThemeSection
+                label="CARDS"
+                items={ws.data.cards.map((f) => (f.body ? `${f.title} — ${f.body}` : f.title))}
+              />
+              <ThemeSection label="RESOURCES" items={ws.data.resources.map((f) => f.title)} />
+              <div className="muted" style={{ fontSize: 12, marginTop: 10 }}>
+                "Draft synthesis note" seeds a permanent Note from these fragments — the loop that
+                makes knowledge compound across domains.
+              </div>
+            </>
+          )}
+        </Panel>
+      )}
+    </div>
+  );
+}
+
+function ThemeSection({ label, items }: { label: string; items: string[] }) {
+  return (
+    <div style={{ marginBottom: 14 }}>
+      <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>
+        {label} · {items.length}
+      </div>
+      {items.length === 0 ? (
+        <div className="muted" style={{ fontSize: 13 }}>—</div>
+      ) : (
+        <div className="list">
+          {items.slice(0, 30).map((s, i) => (
+            <div key={i} className="theme-frag truncate">
+              {s}
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

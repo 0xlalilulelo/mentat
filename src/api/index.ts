@@ -6,9 +6,11 @@ import type {
   CurriculumStats,
   Dashboard,
   Deck,
+  Graph,
   GradePreview,
   Highlight,
   MasteryAssessment,
+  MemoryPalace,
   Module,
   ModuleBrief,
   ModuleContext,
@@ -17,6 +19,8 @@ import type {
   OverloadPlan,
   Phase,
   ProgressStats,
+  ReadingExtract,
+  ReadingSource,
   Resource,
   ResurfacedHighlight,
   ReviewCard,
@@ -27,6 +31,8 @@ import type {
   SessionTemplate,
   Settings,
   SnapshotInfo,
+  Tag,
+  ThemeWorkspace,
   Track,
   TrackTree,
   TodaySummary,
@@ -119,7 +125,8 @@ export const updateDeck = (
 ) => invoke<Deck>("update_deck", { id, input });
 export const deleteDeck = (id: number) => invoke<void>("delete_deck", { id });
 export const reviewQueue = () => invoke<ReviewQueue>("review_queue");
-export const nextReviewCard = () => invoke<ReviewCard | null>("next_review_card");
+export const nextReviewCard = (excludeDeckId?: number | null) =>
+  invoke<ReviewCard | null>("next_review_card", { excludeDeckId: excludeDeckId ?? null });
 export const previewCard = (cardId: number) =>
   invoke<GradePreview[]>("preview_card", { cardId });
 export const gradeCard = (cardId: number, rating: number, durationMs?: number) =>
@@ -185,6 +192,73 @@ export const setHighlightProcessed = (id: number, processed: boolean) =>
   invoke<void>("set_highlight_processed", { id, processed });
 export const resurfacingToday = (limit?: number) =>
   invoke<ResurfacedHighlight[]>("resurfacing_today", { limit: limit ?? null });
+
+// ---- Incremental reading (PRD §6.5 [P3]) ----------------------------------
+export const importReadingText = (input: {
+  title: string;
+  author?: string;
+  body: string;
+  trackId?: number | null;
+}) => invoke<Resource>("import_reading_text", { input });
+export const getReadingText = (resourceId: number) =>
+  invoke<string>("get_reading_text", { resourceId });
+export const listReadingSources = () => invoke<ReadingSource[]>("list_reading_sources");
+export const createExtract = (input: {
+  resourceId: number;
+  quote: string;
+  note?: string;
+  location?: string;
+  priority?: number;
+}) => invoke<ReadingExtract>("create_extract", { input });
+export const setExtractPriority = (id: number, priority: number) =>
+  invoke<void>("set_extract_priority", { id, priority });
+export const readingQueue = (limit?: number) =>
+  invoke<ReadingExtract[]>("reading_queue", { limit: limit ?? null });
+export const extractToCloze = (highlightId: number, deckId: number, clozeText?: string) =>
+  invoke<number>("extract_to_cloze", { input: { highlightId, deckId, clozeText } });
+
+// ---- Tagging (PRD §5.1, §6.10) --------------------------------------------
+export const listTags = () => invoke<Tag[]>("list_tags");
+export const createTag = (name: string) => invoke<Tag>("create_tag", { name });
+export const renameTag = (id: number, name: string) =>
+  invoke<void>("rename_tag", { id, name });
+export const deleteTag = (id: number) => invoke<void>("delete_tag", { id });
+export const attachTag = (input: {
+  tagId?: number;
+  name?: string;
+  entityType: string;
+  entityId: number;
+}) => invoke<Tag>("attach_tag", { input });
+export const detachTag = (tagId: number, entityType: string, entityId: number) =>
+  invoke<void>("detach_tag", { tagId, entityType, entityId });
+export const tagsForEntity = (entityType: string, entityId: number) =>
+  invoke<Tag[]>("tags_for_entity", { entityType, entityId });
+
+// ---- Memory palaces (PRD §6.8 [P3]) ---------------------------------------
+export const listPalaces = () => invoke<MemoryPalace[]>("list_palaces");
+export const getPalace = (id: number) => invoke<MemoryPalace>("get_palace", { id });
+export const createPalace = (input: { name: string; route?: string }) =>
+  invoke<MemoryPalace>("create_palace", { input });
+export const updatePalace = (
+  id: number,
+  input: { name?: string; route?: string | null },
+) => invoke<MemoryPalace>("update_palace", { id, input });
+export const deletePalace = (id: number) => invoke<void>("delete_palace", { id });
+export const setPalaceLoci = (
+  id: number,
+  loci: { locus: string; item?: string | null; cardId?: number | null }[],
+) => invoke<MemoryPalace>("set_palace_loci", { id, loci });
+
+// ---- Graph views (PRD §6.2, §6.4) -----------------------------------------
+export const noteGraph = () => invoke<Graph>("note_graph");
+export const moduleGraph = (trackId?: number | null) =>
+  invoke<Graph>("module_graph", { trackId: trackId ?? null });
+
+// ---- Themed reviews → synthesis (PRD §6.5 [P3]) ---------------------------
+export const themeWorkspace = (tagId: number) =>
+  invoke<ThemeWorkspace>("theme_workspace", { tagId });
+export const draftSynthesisNote = (tagId: number) =>
+  invoke<Note>("draft_synthesis_note", { tagId });
 
 export interface ResourceInput {
   title: string;
@@ -258,4 +332,5 @@ export const getSettings = () => invoke<Settings>("get_settings");
 export const updateSettings = (input: Partial<Settings>) =>
   invoke<Settings>("update_settings", { input });
 export const vaultInfo = () => invoke<VaultInfo>("vault_info");
-export const search = (query: string) => invoke<SearchHit[]>("search", { query });
+export const search = (query: string, tagId?: number | null) =>
+  invoke<SearchHit[]>("search", { query, tagId: tagId ?? null });

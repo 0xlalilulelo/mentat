@@ -769,3 +769,111 @@ textarea {
 input.set-num {
   text-align: center;
 }
+
+/* ---- Phase 3: tags, graphs, palaces, incremental reading, themes -------- */
+
+/* Inline tag editor */
+.tag-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-x {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+  opacity: 0.7;
+}
+.tag-x:hover {
+  opacity: 1;
+}
+.tag-input {
+  width: 88px !important;
+  padding: 3px 8px !important;
+  font-size: 12px;
+  background: var(--bg-2);
+  border: 1px dashed var(--line-2);
+  border-radius: 999px;
+}
+
+/* Graph views (hand-rolled SVG) */
+.graph-scroll {
+  overflow: auto;
+  max-width: 100%;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+}
+.graph-node {
+  cursor: pointer;
+}
+.graph-node:hover text {
+  fill: var(--text);
+}
+
+/* Memory-palace loci editor */
+.palace-locus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.palace-locus:last-child {
+  border-bottom: none;
+}
+.palace-locus input {
+  width: auto;
+  flex: 1;
+}
+.locus-num {
+  width: 22px;
+  flex: none;
+  text-align: center;
+  color: var(--text-faint);
+  font-size: 12px;
+  font-family: var(--mono);
+}
+
+/* Incremental reading text pane */
+.reading-text {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  max-height: 320px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text-dim);
+}
+
+/* Theme workspace fragments */
+.theme-frag {
+  padding: 6px 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+.theme-frag:last-child {
+  border-bottom: none;
+}

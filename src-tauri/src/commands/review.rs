@@ -247,13 +247,39 @@ pub fn review_queue(state: State<AppState>) -> Result<ReviewQueue> {
     })
 }
 
+/// Pick the next card to review.
+///
+/// Interleaving (PRD §6.3 [P3]) is a per-session *ordering* choice, not a change
+/// to FSRS due math: when `exclude_deck_id` is given, prefer the soonest-due card
+/// from a **different** deck than the one just reviewed, so consecutive cards mix
+/// decks/skills; if that deck has nothing left, fall back to soonest-due overall.
+/// The Review screen passes the last card's deck only when interleaving is on.
 #[tauri::command]
-pub fn next_review_card(state: State<AppState>) -> Result<Option<ReviewCard>> {
+pub fn next_review_card(
+    state: State<AppState>,
+    exclude_deck_id: Option<i64>,
+) -> Result<Option<ReviewCard>> {
     let g = state.lock()?;
     let conn = &g.conn;
     let now = now_iso();
 
-    // 1) Due non-new cards first, soonest due wins.
+    // 1) Due non-new cards first, soonest due wins. With interleaving, first try a
+    //    different deck than the previous card, then fall back to plain soonest-due.
+    if let Some(skip) = exclude_deck_id {
+        let alt: Option<ReviewCard> = conn
+            .query_row(
+                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
+                 FROM card c JOIN deck d ON d.id=c.deck_id
+                 WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND c.deck_id!=?2
+                 ORDER BY c.due ASC LIMIT 1",
+                params![now, skip],
+                map_review_card,
+            )
+            .ok();
+        if alt.is_some() {
+            return Ok(alt);
+        }
+    }
     let due: Option<ReviewCard> = conn
         .query_row(
             "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state

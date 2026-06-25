@@ -411,3 +411,103 @@ dto!(OverloadPlan {
     deload: bool,        // the module is consolidating — back off instead of pushing
     suggestions: Vec<OverloadSuggestion>,
 });
+
+// ---- Tagging (cross-cutting; PRD §5.1, §6.10) -----------------------------
+
+dto!(Tag {
+    id: i64,
+    name: String,
+    usage_count: i64, // how many entities carry it (0 if unused)
+});
+
+// ---- Incremental reading (PRD §6.5 [P3]) ----------------------------------
+
+// One prioritized extract in the reading queue, with its source title. An
+// extract is a `highlight` whose `priority` is set; the queue is highest-priority
+// first. `card_id` is set once the extract has been turned into a cloze card.
+dto!(ReadingExtract {
+    id: i64,
+    resource_id: i64,
+    resource_title: String,
+    quote: String,
+    note: Option<String>,
+    location: Option<String>,
+    priority: i64,
+    card_id: Option<i64>,
+    processed: bool,
+    created_at: String,
+});
+
+// A long text imported for incremental reading: a Resource plus its extract tally.
+dto!(ReadingSource {
+    resource_id: i64,
+    title: String,
+    author: Option<String>,
+    has_text: bool,
+    extracts_total: i64,
+    extracts_pending: i64,
+});
+
+// ---- Memory palaces (PRD §5.1, §6.8 [P3]) ---------------------------------
+
+// One stop on the route. `item` is what is placed there; once it has a backing
+// card it reviews on the FSRS schedule. `card_state`/`due` mirror that card.
+dto!(PalaceLocus {
+    index: i64,
+    locus: String,
+    item: Option<String>,
+    card_id: Option<i64>,
+    card_state: Option<i64>,
+    due: Option<String>,
+});
+
+dto!(MemoryPalace {
+    id: i64,
+    name: String,
+    route: Option<String>,
+    deck_id: Option<i64>,
+    loci: Vec<PalaceLocus>,
+    due_count: i64,   // placed-item cards currently due
+    created_at: String,
+});
+
+// ---- Graph views (PRD §6.2 module DAG, §6.4 note network) -----------------
+
+dto!(GraphNode {
+    id: i64,
+    label: String,
+    group: String,  // track name (modules) or note_type (notes)
+    layer: i64,     // topological depth for the module DAG; 0 for notes
+    status: String, // module status / note type — drives colour
+});
+
+dto!(GraphEdge {
+    from: i64,
+    to: i64,
+    kind: String, // "prereq" | "wikilink" | "entity"
+});
+
+dto!(Graph {
+    nodes: Vec<GraphNode>,
+    edges: Vec<GraphEdge>,
+});
+
+// ---- Themed reviews → synthesis (PRD §6.5 [P3], §11(4)) -------------------
+
+// Everything carrying a given tag, gathered for a synthesis workspace. The
+// fragments seed a new permanent Note that closes the "knowledge compounds" loop.
+dto!(ThemeFragment {
+    entity_type: String, // note | highlight | card | resource
+    entity_id: i64,
+    title: String,
+    body: String,
+    source: Option<String>, // resource title for a highlight, etc.
+});
+
+dto!(ThemeWorkspace {
+    tag: Tag,
+    notes: Vec<ThemeFragment>,
+    highlights: Vec<ThemeFragment>,
+    cards: Vec<ThemeFragment>,
+    resources: Vec<ThemeFragment>,
+});

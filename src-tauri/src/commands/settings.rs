@@ -14,6 +14,7 @@ pub struct Settings {
     pub maximum_interval: i64,
     pub new_cards_per_day: i64,
     pub review_timebox_min: i64,
+    pub interleave_reviews: bool, // mix decks/skills within a session (PRD §6.3 [P3])
 }
 
 fn read_settings(conn: &rusqlite::Connection) -> Settings {
@@ -22,6 +23,7 @@ fn read_settings(conn: &rusqlite::Connection) -> Settings {
         maximum_interval: store::get_i64(conn, "maximum_interval", store::DEFAULT_MAX_INTERVAL),
         new_cards_per_day: store::get_i64(conn, "new_cards_per_day", store::DEFAULT_NEW_PER_DAY),
         review_timebox_min: store::get_i64(conn, "review_timebox_min", store::DEFAULT_TIMEBOX_MIN),
+        interleave_reviews: store::get_i64(conn, "interleave_reviews", 0) != 0,
     }
 }
 
@@ -42,6 +44,8 @@ pub struct SettingsUpdate {
     pub new_cards_per_day: Option<i64>,
     #[serde(default)]
     pub review_timebox_min: Option<i64>,
+    #[serde(default)]
+    pub interleave_reviews: Option<bool>,
 }
 
 #[tauri::command]
@@ -66,6 +70,9 @@ pub fn update_settings(state: State<AppState>, input: SettingsUpdate) -> Result<
     }
     if let Some(v) = input.review_timebox_min {
         store::set_value(&g.conn, "review_timebox_min", &v.clamp(1, 600).to_string())?;
+    }
+    if let Some(v) = input.interleave_reviews {
+        store::set_value(&g.conn, "interleave_reviews", if v { "1" } else { "0" })?;
     }
 
     if scheduling_changed {

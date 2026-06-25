@@ -61,6 +61,12 @@ impl Vault {
         self.notes_dir().join(rel)
     }
 
+    /// Resolve a resource-relative path (e.g. an imported incremental-reading
+    /// text body) under `resources/`, which is already part of every snapshot.
+    pub fn resource_abs(&self, rel: &str) -> PathBuf {
+        self.resources_dir().join(rel)
+    }
+
     /// True if a usable database already exists in this vault.
     pub fn has_db(&self) -> bool {
         self.db_path().exists()

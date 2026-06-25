@@ -4,13 +4,17 @@
 
 pub mod dashboard;
 pub mod data;
+pub mod graph;
 pub mod library;
 pub mod log;
 pub mod mastery;
 pub mod notes;
+pub mod palace;
 pub mod plan;
 pub mod progress;
 pub mod review;
 pub mod search;
 pub mod settings;
+pub mod tags;
+pub mod themes;
 pub mod today;

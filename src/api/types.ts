@@ -263,6 +263,7 @@ export interface Settings {
   maximumInterval: number;
   newCardsPerDay: number;
   reviewTimeboxMin: number;
+  interleaveReviews: boolean;
 }
 
 export interface VaultInfo {
@@ -398,6 +399,98 @@ export interface OverloadPlan {
   lastDate: string | null;
   deload: boolean;
   suggestions: OverloadSuggestion[];
+}
+
+// ---- Tagging (PRD §5.1, §6.10) --------------------------------------------
+
+export interface Tag {
+  id: number;
+  name: string;
+  usageCount: number;
+}
+
+// ---- Incremental reading (PRD §6.5 [P3]) ----------------------------------
+
+export interface ReadingExtract {
+  id: number;
+  resourceId: number;
+  resourceTitle: string;
+  quote: string;
+  note: string | null;
+  location: string | null;
+  priority: number;
+  cardId: number | null;
+  processed: boolean;
+  createdAt: string;
+}
+
+export interface ReadingSource {
+  resourceId: number;
+  title: string;
+  author: string | null;
+  hasText: boolean;
+  extractsTotal: number;
+  extractsPending: number;
+}
+
+// ---- Memory palaces (PRD §6.8 [P3]) ---------------------------------------
+
+export interface PalaceLocus {
+  index: number;
+  locus: string;
+  item: string | null;
+  cardId: number | null;
+  cardState: number | null;
+  due: string | null;
+}
+
+export interface MemoryPalace {
+  id: number;
+  name: string;
+  route: string | null;
+  deckId: number | null;
+  loci: PalaceLocus[];
+  dueCount: number;
+  createdAt: string;
+}
+
+// ---- Graph views (PRD §6.2, §6.4) -----------------------------------------
+
+export interface GraphNode {
+  id: number;
+  label: string;
+  group: string;
+  layer: number;
+  status: string;
+}
+
+export interface GraphEdge {
+  from: number;
+  to: number;
+  kind: string;
+}
+
+export interface Graph {
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+// ---- Themed reviews → synthesis (PRD §6.5 [P3], §11(4)) -------------------
+
+export interface ThemeFragment {
+  entityType: string;
+  entityId: number;
+  title: string;
+  body: string;
+  source: string | null;
+}
+
+export interface ThemeWorkspace {
+  tag: Tag;
+  notes: ThemeFragment[];
+  highlights: ThemeFragment[];
+  cards: ThemeFragment[];
+  resources: ThemeFragment[];
 }
 
 // Rating + card-state helpers shared across screens.

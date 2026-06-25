@@ -342,7 +342,7 @@ fn dump_query(conn: &Connection, sql: &str) -> Result<Vec<serde_json::Value>> {
 
 fn dump_structured(conn: &Connection) -> Result<serde_json::Value> {
     let mut root = serde_json::Map::new();
-    let tables: [(&str, &str); 12] = [
+    let tables: [(&str, &str); 16] = [
         ("tracks", "SELECT * FROM track ORDER BY sort_order"),
         (
             "modules",
@@ -358,9 +358,13 @@ fn dump_structured(conn: &Connection) -> Result<serde_json::Value> {
             "notes",
             "SELECT id,title,file_path,note_type,created_at,updated_at FROM note",
         ),
+        ("links", "SELECT * FROM link"),
         ("sessionTemplates", "SELECT * FROM session_template"),
         ("sessions", "SELECT * FROM session ORDER BY date"),
         ("highlights", "SELECT * FROM highlight"),
+        ("tags", "SELECT * FROM tag ORDER BY name"),
+        ("entityTags", "SELECT * FROM entity_tag"),
+        ("memoryPalaces", "SELECT * FROM memory_palace ORDER BY id"),
     ];
     for (key, sql) in tables {
         root.insert(

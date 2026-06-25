@@ -170,12 +170,14 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
   const [retention, setRetention] = useState(String(current.requestRetention));
   const [newPerDay, setNewPerDay] = useState(String(current.newCardsPerDay));
   const [timebox, setTimebox] = useState(String(current.reviewTimeboxMin));
+  const [interleave, setInterleave] = useState(current.interleaveReviews);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setRetention(String(current.requestRetention));
     setNewPerDay(String(current.newCardsPerDay));
     setTimebox(String(current.reviewTimeboxMin));
+    setInterleave(current.interleaveReviews);
   }, [current]);
 
   const save = async () => {
@@ -185,6 +187,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         requestRetention: Number(retention),
         newCardsPerDay: Number(newPerDay),
         reviewTimeboxMin: Number(timebox),
+        interleaveReviews: interleave,
       });
       toast("Settings saved");
       onSaved();
@@ -222,6 +225,20 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
           <input type="number" min="1" value={timebox} onChange={(e) => setTimebox(e.target.value)} />
         </Field>
       </div>
+      <label className="row" style={{ marginTop: 6, cursor: "pointer", gap: 8 }}>
+        <input
+          type="checkbox"
+          checked={interleave}
+          onChange={(e) => setInterleave(e.target.checked)}
+          style={{ width: "auto" }}
+        />
+        <span>
+          Interleave reviews
+          <span className="muted" style={{ fontSize: 12, marginLeft: 8 }}>
+            mix decks/skills within a session instead of strict soonest-due
+          </span>
+        </span>
+      </label>
     </Panel>
   );
 }

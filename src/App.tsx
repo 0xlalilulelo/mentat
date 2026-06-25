@@ -4,11 +4,20 @@ import Today from "./screens/Today";
 import Review from "./screens/Review";
 import Curriculum from "./screens/Curriculum";
 import Library from "./screens/Library";
+import Palaces from "./screens/Palaces";
 import Train from "./screens/Train";
 import Progress from "./screens/Progress";
 import Settings from "./screens/Settings";
 
-type View = "today" | "review" | "curriculum" | "library" | "train" | "progress" | "settings";
+type View =
+  | "today"
+  | "review"
+  | "curriculum"
+  | "library"
+  | "palaces"
+  | "train"
+  | "progress"
+  | "settings";
 
 interface NavDef {
   id: View;
@@ -21,6 +30,7 @@ const NAV: NavDef[] = [
   { id: "review", label: "Review", icon: "↻" },
   { id: "curriculum", label: "Curriculum", icon: "❏" },
   { id: "library", label: "Library", icon: "▤" },
+  { id: "palaces", label: "Palaces", icon: "◇" },
   { id: "train", label: "Train", icon: "▲" },
   { id: "progress", label: "Progress", icon: "▦" },
   { id: "settings", label: "Settings", icon: "⚙" },
@@ -75,6 +85,7 @@ export default function App() {
         {view === "review" && <Review onDone={() => setView("today")} />}
         {view === "curriculum" && <Curriculum />}
         {view === "library" && <Library />}
+        {view === "palaces" && <Palaces />}
         {view === "train" && <Train />}
         {view === "progress" && <Progress />}
         {view === "settings" && <Settings />}

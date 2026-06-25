@@ -13,6 +13,12 @@ function fmtInterval(days: number): string {
   return `${(days / 365).toFixed(days < 730 ? 1 : 0)}y`;
 }
 
+// Cloze deletions are marked with {{double braces}} (see incremental reading).
+// Occlude them on the front, reveal them on the back.
+const CLOZE = /\{\{(.+?)\}\}/g;
+const clozeOcclude = (text: string) => text.replace(CLOZE, "[…]");
+const clozeReveal = (text: string) => text.replace(CLOZE, "$1");
+
 export default function Review({ onDone }: { onDone: () => void }) {
   const toast = useToast();
   const [card, setCard] = useState<ReviewCard | null>(null);
@@ -23,11 +29,16 @@ export default function Review({ onDone }: { onDone: () => void }) {
   const [done, setDone] = useState(false);
   const [completed, setCompleted] = useState(0);
   const shownAt = useRef<number>(Date.now());
+  // Interleaving (PRD §6.3 [P3]): when on, ask for a card from a *different* deck
+  // than the last, so the session mixes skills. Off → strict soonest-due.
+  const interleave = useRef(false);
+  const lastDeckId = useRef<number | null>(null);
 
   const loadNext = useCallback(async () => {
     setLoading(true);
     try {
-      const [q, c] = await Promise.all([api.reviewQueue(), api.nextReviewCard()]);
+      const exclude = interleave.current ? lastDeckId.current : null;
+      const [q, c] = await Promise.all([api.reviewQueue(), api.nextReviewCard(exclude)]);
       setQueue(q);
       if (!c) {
         setCard(null);
@@ -50,7 +61,15 @@ export default function Review({ onDone }: { onDone: () => void }) {
   }, [toast]);
 
   useEffect(() => {
-    void loadNext();
+    // Resolve the interleave preference *before* the first card loads, so the
+    // first card honours interleaving too (loadNext reads interleave.current).
+    api
+      .getSettings()
+      .then((s) => {
+        interleave.current = s.interleaveReviews;
+      })
+      .catch(() => {})
+      .finally(() => void loadNext());
   }, [loadNext]);
 
   const grade = useCallback(
@@ -59,6 +78,7 @@ export default function Review({ onDone }: { onDone: () => void }) {
       const dur = Date.now() - shownAt.current;
       try {
         await api.gradeCard(card.id, rating, dur);
+        lastDeckId.current = card.deckId;
         setCompleted((n) => n + 1);
         await loadNext();
       } catch (e) {
@@ -115,8 +135,13 @@ export default function Review({ onDone }: { onDone: () => void }) {
 
   if (!card) return <Spinner label="Loading review…" />;
 
-  const front = card.front ?? card.clozeText ?? "(no front)";
-  const back = card.back ?? card.clozeText ?? "";
+  const isCloze = card.cardType === "cloze" && !!card.clozeText;
+  const front = isCloze
+    ? clozeOcclude(card.clozeText as string)
+    : card.front ?? card.clozeText ?? "(no front)";
+  const back = isCloze
+    ? clozeReveal(card.clozeText as string)
+    : card.back ?? card.clozeText ?? "";
 
   const previewFor = (rating: number) => previews.find((p) => p.rating === rating);
 

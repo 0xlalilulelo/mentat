@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../api";
 import type {
+  Graph,
   MasteryAssessment,
   ModuleBrief,
   ModuleContext,
@@ -11,6 +12,7 @@ import type {
 import { MASTERY_TIERS, STATE_LABEL } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
+import { GraphView } from "../components/GraphView";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
 
 const STATUSES = ["planned", "active", "consolidating", "done"];
@@ -29,7 +31,7 @@ function tierTone(tier: number): string | undefined {
 }
 
 export default function Curriculum() {
-  const [tab, setTab] = useState<"map" | "phases">("map");
+  const [tab, setTab] = useState<"map" | "graph" | "phases">("map");
   return (
     <>
       <div className="content-head">
@@ -41,13 +43,59 @@ export default function Curriculum() {
           <Btn variant={tab === "map" ? "primary" : "ghost"} onClick={() => setTab("map")}>
             Map
           </Btn>
+          <Btn variant={tab === "graph" ? "primary" : "ghost"} onClick={() => setTab("graph")}>
+            Graph
+          </Btn>
           <Btn variant={tab === "phases" ? "primary" : "ghost"} onClick={() => setTab("phases")}>
             Phases
           </Btn>
         </div>
       </div>
-      {tab === "map" ? <MapView /> : <PhasesView />}
+      {tab === "map" && <MapView />}
+      {tab === "graph" && <DependencyGraph />}
+      {tab === "phases" && <PhasesView />}
     </>
+  );
+}
+
+// ---- Dependency graph (PRD §6.2 [P3] — prereq DAG zoom-out) ----------------
+
+function DependencyGraph() {
+  const tracks = useAsync(() => api.listTracks(), []);
+  const [trackId, setTrackId] = useState<number | "all">("all");
+  const graph = useAsync<Graph>(
+    () => api.moduleGraph(trackId === "all" ? null : trackId),
+    [trackId],
+  );
+
+  return (
+    <Panel
+      title="Module dependency graph"
+      action={
+        <select
+          value={trackId}
+          onChange={(e) => setTrackId(e.target.value === "all" ? "all" : Number(e.target.value))}
+          style={{ width: 200 }}
+        >
+          <option value="all">All tracks</option>
+          {(tracks.data ?? []).map((t: Track) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+      }
+    >
+      <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
+        Columns are prerequisite depth — a module sits to the right of everything it depends on.
+        Colour shows status: <span style={{ color: "var(--good)" }}>active</span>,{" "}
+        <span style={{ color: "var(--warn)" }}>consolidating</span>,{" "}
+        <span style={{ color: "var(--accent)" }}>done</span>.
+      </div>
+      {graph.loading && <Spinner />}
+      {graph.error && <ErrorBanner message={graph.error} onRetry={graph.reload} />}
+      {graph.data && <GraphView graph={graph.data} layout="dag" />}
+    </Panel>
   );
 }
 
