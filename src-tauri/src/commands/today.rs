@@ -18,6 +18,37 @@ fn fmt(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
 
+/// Whole days since the last review/session (0 = active today). Returns 0 for a
+/// vault with no activity yet — a fresh start is not a "gap".
+pub(crate) fn days_since_active(conn: &Connection) -> Result<i64> {
+    let days: Option<i64> = conn.query_row(
+        "SELECT CAST(julianday(date('now','localtime')) - julianday(MAX(d)) AS INTEGER)
+         FROM (
+            SELECT date(reviewed_at,'localtime') d FROM review_log
+            UNION ALL
+            SELECT date(date,'localtime') d FROM session
+         )",
+        [],
+        |r| r.get(0),
+    )?;
+    Ok(days.unwrap_or(0).max(0))
+}
+
+/// Backlog protection (PRD §6.3): true when returning after a >2-day gap *and* a
+/// due backlog exists. Catch-up mode then pauses new cards so the gentle path is
+/// to clear the backlog first, not pile on fresh material.
+pub(crate) fn catch_up_active(conn: &Connection) -> Result<bool> {
+    if days_since_active(conn)? <= 2 {
+        return Ok(false);
+    }
+    let due: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM card WHERE suspended=0 AND state!=0 AND due<=?1",
+        rusqlite::params![now_iso()],
+        |r| r.get(0),
+    )?;
+    Ok(due > 0)
+}
+
 fn active_dates(conn: &Connection) -> Result<HashSet<String>> {
     let mut stmt = conn.prepare(
         "SELECT date(reviewed_at,'localtime') AS d FROM review_log
@@ -57,7 +88,14 @@ pub fn today_summary(state: State<AppState>) -> Result<TodaySummary> {
         |r| r.get(0),
     )?;
     let budget = settings::get_i64(conn, "new_cards_per_day", settings::DEFAULT_NEW_PER_DAY);
-    let new_available = new_cards.min((budget - introduced).max(0));
+    let catch_up = catch_up_active(conn)?;
+    // In catch-up mode, pause new cards and focus on clearing the due backlog.
+    let new_available = if catch_up {
+        0
+    } else {
+        new_cards.min((budget - introduced).max(0))
+    };
+    let days_since_active = days_since_active(conn)?;
     let estimated_minutes = ((due_count + new_available) * SECONDS_PER_CARD + 59) / 60;
 
     let reviews_today: i64 = conn.query_row(
@@ -121,6 +159,8 @@ pub fn today_summary(state: State<AppState>) -> Result<TodaySummary> {
         sessions_today,
         suggested_sessions,
         next_step,
+        days_since_active,
+        catch_up,
     })
 }
 

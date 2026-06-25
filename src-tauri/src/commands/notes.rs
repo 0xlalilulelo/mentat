@@ -235,6 +235,66 @@ pub struct NoteToCardInput {
     pub back: Option<String>,
 }
 
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkEntityInput {
+    pub note_id: i64,
+    pub entity_type: String, // resource|module|unit|session|card
+    pub entity_id: i64,
+    #[serde(default)]
+    pub link_type: Option<String>,
+}
+
+/// Link a Note to any entity (PRD §6.4 [P2]). Idempotent on the
+/// (note, type, id, link_type) tuple so re-linking is a no-op. A permanent/MoC
+/// note linked to a module counts as that module's synthesis artifact (§6.2.1).
+#[tauri::command]
+pub fn link_note_entity(state: State<AppState>, input: LinkEntityInput) -> Result<()> {
+    let g = state.lock()?;
+    let exists: i64 = g.conn.query_row(
+        "SELECT COUNT(*) FROM link
+         WHERE from_note_id=?1 AND to_entity_type=?2 AND to_entity_id=?3
+           AND IFNULL(link_type,'') = IFNULL(?4,'')",
+        params![
+            input.note_id,
+            input.entity_type,
+            input.entity_id,
+            input.link_type
+        ],
+        |r| r.get(0),
+    )?;
+    if exists == 0 {
+        g.conn.execute(
+            "INSERT INTO link(from_note_id, to_entity_type, to_entity_id, link_type, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![
+                input.note_id,
+                input.entity_type,
+                input.entity_id,
+                input.link_type,
+                now_iso()
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// Remove a Note→entity link (the inverse of `link_note_entity`).
+#[tauri::command]
+pub fn unlink_note_entity(
+    state: State<AppState>,
+    note_id: i64,
+    entity_type: String,
+    entity_id: i64,
+) -> Result<()> {
+    let g = state.lock()?;
+    g.conn.execute(
+        "DELETE FROM link WHERE from_note_id=?1 AND to_entity_type=?2 AND to_entity_id=?3",
+        params![note_id, entity_type, entity_id],
+    )?;
+    Ok(())
+}
+
 /// Spawn a scheduled card from a note without leaving the note (RemNote pattern).
 #[tauri::command]
 pub fn note_to_card(state: State<AppState>, input: NoteToCardInput) -> Result<i64> {

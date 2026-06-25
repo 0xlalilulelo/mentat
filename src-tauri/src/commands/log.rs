@@ -6,6 +6,7 @@
 
 use crate::domain::*;
 use crate::error::{Error, Result};
+use crate::metrics;
 use crate::state::AppState;
 use crate::util::now_iso;
 use rusqlite::{params, Connection, Row};
@@ -283,4 +284,107 @@ pub fn previous_performance(
             }))
         }
     }
+}
+
+// ---- Periodization: progressive-overload prompts (PRD §6.6) ---------------
+
+/// Format an `f64` without a trailing `.0`.
+fn trim_num(n: f64) -> String {
+    if (n.fract()).abs() < 1e-9 {
+        format!("{}", n as i64)
+    } else {
+        format!("{n:.1}")
+    }
+}
+
+/// Human-readable rendering of a stored metric (structured or free text).
+fn metric_text(metric_json: &Option<String>) -> String {
+    let Some(j) = metric_json else {
+        return String::new();
+    };
+    if let Some(m) = metrics::parse_metric(j) {
+        let base = format!("{}×{}", trim_num(m.weight), trim_num(m.reps));
+        return match m.rpe {
+            Some(r) => format!("{base} @{}", trim_num(r)),
+            None => base,
+        };
+    }
+    serde_json::from_str::<serde_json::Value>(j)
+        .ok()
+        .and_then(|v| v.get("text").and_then(|t| t.as_str().map(str::to_string)))
+        .unwrap_or_default()
+}
+
+/// Build one exercise's overload suggestion. Numeric sets get a concrete next
+/// target (a small load bump, or a back-off when deloading); free-text steps get
+/// a "beat last time" nudge.
+fn suggest(entry: &SetEntry, deload: bool) -> OverloadSuggestion {
+    let previous = metric_text(&entry.metric_json);
+    let parsed = entry.metric_json.as_deref().and_then(metrics::parse_metric);
+    let suggestion = match parsed {
+        Some(m) if deload => {
+            // ~10% back-off, rounded to the nearest 2.5, same reps.
+            let w = ((m.weight * 0.9) / 2.5).round() * 2.5;
+            format!("deload → {}×{}", trim_num(w), trim_num(m.reps))
+        }
+        Some(m) => format!(
+            "try {}×{} (+2.5)",
+            trim_num(m.weight + 2.5),
+            trim_num(m.reps)
+        ),
+        None if previous.is_empty() => "log a number to get a target".to_string(),
+        None => format!("beat: {previous}"),
+    };
+    OverloadSuggestion {
+        exercise: entry.exercise_or_step.clone(),
+        previous,
+        suggestion,
+    }
+}
+
+/// Progressive-overload prompts for a routine: compares against the previous
+/// session and suggests the next target per exercise. When the routine's module
+/// is `consolidating`, it returns deload (back-off) targets instead (PRD §6.6 —
+/// planned deload/consolidation weeks).
+#[tauri::command]
+pub fn overload_suggestion(state: State<AppState>, template_id: i64) -> Result<OverloadPlan> {
+    let g = state.lock()?;
+    let conn = &g.conn;
+
+    let deload: bool = conn
+        .query_row(
+            "SELECT m.status FROM session_template st JOIN module m ON m.id=st.module_id
+             WHERE st.id=?1",
+            params![template_id],
+            |r| r.get::<_, String>(0),
+        )
+        .ok()
+        .map(|s| s == "consolidating")
+        .unwrap_or(false);
+
+    let last = conn
+        .query_row(
+            &format!(
+                "SELECT {SESSION_COLS} FROM session WHERE template_id=?1 ORDER BY date DESC, id DESC LIMIT 1"
+            ),
+            params![template_id],
+            map_session,
+        )
+        .ok();
+
+    let (last_date, suggestions) = match last {
+        None => (None, Vec::new()),
+        Some(session) => {
+            let entries = entries_for(conn, session.id)?;
+            let suggestions = entries.iter().map(|e| suggest(e, deload)).collect();
+            (Some(session.date), suggestions)
+        }
+    };
+
+    Ok(OverloadPlan {
+        template_name: template_name(conn, Some(template_id)),
+        last_date,
+        deload,
+        suggestions,
+    })
 }

@@ -55,9 +55,19 @@ export interface Resource {
   filePath: string | null;
   trackId: number | null;
   notes: string | null;
+  resurfaceEveryDays: number | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ModuleBrief {
+  id: number;
+  name: string;
+  trackId: number;
+  trackName: string;
+  status: string;
+  masteryLevel: number;
 }
 
 export interface ModuleNode {
@@ -216,6 +226,8 @@ export interface TodaySummary {
   sessionsToday: number;
   suggestedSessions: TodaySession[];
   nextStep: NextStep | null;
+  daysSinceActive: number;
+  catchUp: boolean;
 }
 
 export interface StateCount {
@@ -271,6 +283,121 @@ export interface BackupReport {
   dailyKept: number;
   weeklyKept: number;
   monthlyKept: number;
+}
+
+// ---- Mastery (computed Dreyfus tiers; PRD §6.2.1) -------------------------
+
+export interface MasterySignals {
+  unitsTotal: number;
+  unitsDone: number;
+  unitsStarted: number;
+  cardsTotal: number;
+  cardsInReview: number;
+  medianStabilityDays: number;
+  medianRetrievability: number;
+  sessionsLogged: number;
+  hasSynthesis: boolean;
+  isPhysical: boolean;
+  physicalGainRatio: number;
+}
+
+export interface MasteryAssessment {
+  moduleId: number;
+  storedTier: number;
+  computedTier: number;
+  tierName: string;
+  rule: string;
+  nextHint: string;
+  signals: MasterySignals;
+}
+
+// ---- Cross-entity context from a Module (PRD §6.10) -----------------------
+
+export interface ContextResource {
+  id: number;
+  title: string;
+  acquireStatus: string;
+}
+
+export interface ContextNote {
+  id: number;
+  title: string | null;
+  noteType: string;
+}
+
+export interface ContextSession {
+  id: number;
+  date: string;
+  note: string | null;
+  selfRating: number | null;
+}
+
+export interface ContextCard {
+  id: number;
+  front: string | null;
+  state: number;
+  due: string;
+}
+
+export interface ModuleContext {
+  module: Module;
+  resources: ContextResource[];
+  notes: ContextNote[];
+  sessions: ContextSession[];
+  cards: ContextCard[];
+}
+
+// ---- Library resurfacing (PRD §6.5) ---------------------------------------
+
+export interface ResurfacedHighlight {
+  highlight: Highlight;
+  resourceTitle: string;
+}
+
+// ---- Dashboard (cross-domain; PRD §6.7) -----------------------------------
+
+export interface TrackTile {
+  trackId: number;
+  trackName: string;
+  modulesTotal: number;
+  modulesActive: number;
+  modulesDone: number;
+  avgMastery: number;
+  cardsTotal: number;
+  cardsMature: number;
+  dueCount: number;
+  sessionsTotal: number;
+}
+
+export interface SeriesPoint {
+  date: string;
+  value: number;
+}
+
+export interface ProgressionSeries {
+  cardsMastered: SeriesPoint[];
+  accuracyTrend: SeriesPoint[];
+  estOneRm: SeriesPoint[];
+}
+
+export interface Dashboard {
+  tiles: TrackTile[];
+  series: ProgressionSeries;
+}
+
+// ---- Periodization / progressive overload (PRD §6.6) ----------------------
+
+export interface OverloadSuggestion {
+  exercise: string;
+  previous: string;
+  suggestion: string;
+}
+
+export interface OverloadPlan {
+  templateName: string | null;
+  lastDate: string | null;
+  deload: boolean;
+  suggestions: OverloadSuggestion[];
 }
 
 // Rating + card-state helpers shared across screens.

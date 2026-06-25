@@ -74,9 +74,21 @@ dto!(Resource {
     file_path: Option<String>,
     track_id: Option<i64>,
     notes: Option<String>,
+    resurface_every_days: Option<i64>, // per-source resurfacing cadence (PRD §6.5)
     sort_order: i64,
     created_at: String,
     updated_at: String,
+});
+
+// Flat module listing with its track name — for the Phase editor's membership
+// picker and for resolving module ids to labels (PRD §6.2).
+dto!(ModuleBrief {
+    id: i64,
+    name: String,
+    track_id: i64,
+    track_name: String,
+    status: String,
+    mastery_level: i64,
 });
 
 // Composite views for the Curriculum/Map screen.
@@ -99,6 +111,70 @@ dto!(CurriculumStats {
     phases: i64,
     cards: i64,
     decks: i64,
+});
+
+// ---- Mastery (computed Dreyfus tiers; PRD §6.2.1) -------------------------
+
+// The signals the advancement rule is computed from — surfaced so the UI can
+// explain *why* a module sits at its tier and what would advance it.
+dto!(MasterySignals {
+    units_total: i64,
+    units_done: i64,
+    units_started: i64,
+    cards_total: i64,
+    cards_in_review: i64,
+    median_stability_days: f64,
+    median_retrievability: f64,
+    sessions_logged: i64,
+    has_synthesis: bool,
+    is_physical: bool,
+    physical_gain_ratio: f64, // latest vs earliest estimated 1RM; 1.0 = flat/none
+});
+
+dto!(MasteryAssessment {
+    module_id: i64,
+    stored_tier: i64,   // the persisted mastery_level (may be a manual override)
+    computed_tier: i64, // the tier the rule currently supports
+    tier_name: String,
+    rule: String,      // the basis for the computed tier
+    next_hint: String, // what would advance it
+    signals: MasterySignals,
+});
+
+// ---- Cross-entity context from a Module (PRD §6.10) -----------------------
+
+dto!(ContextResource {
+    id: i64,
+    title: String,
+    acquire_status: String,
+});
+
+dto!(ContextNote {
+    id: i64,
+    title: Option<String>,
+    note_type: String,
+});
+
+dto!(ContextSession {
+    id: i64,
+    date: String,
+    note: Option<String>,
+    self_rating: Option<i64>,
+});
+
+dto!(ContextCard {
+    id: i64,
+    front: Option<String>,
+    state: i64,
+    due: String,
+});
+
+dto!(ModuleContext {
+    module: Module,
+    resources: Vec<ContextResource>,
+    notes: Vec<ContextNote>,
+    sessions: Vec<ContextSession>,
+    cards: Vec<ContextCard>,
 });
 
 // ---- Knowledge ------------------------------------------------------------
@@ -181,6 +257,12 @@ dto!(Highlight {
     created_at: String,
 });
 
+// A highlight chosen for daily resurfacing, with its source title (PRD §6.5).
+dto!(ResurfacedHighlight {
+    highlight: Highlight,
+    resource_title: String,
+});
+
 // ---- Logging --------------------------------------------------------------
 
 dto!(SessionTemplate {
@@ -248,6 +330,8 @@ dto!(TodaySummary {
     sessions_today: i64,
     suggested_sessions: Vec<TodaySession>,
     next_step: Option<NextStep>,
+    days_since_active: i64, // full days since the last review/session (0 = today)
+    catch_up: bool,         // returning after a >2-day gap with a backlog (PRD §6.3)
 });
 
 // ---- Progress -------------------------------------------------------------
@@ -278,4 +362,52 @@ dto!(SearchHit {
     entity_id: i64,
     title: String,
     snippet: String,
+});
+
+// ---- Dashboard (cross-domain; PRD §6.7) -----------------------------------
+
+// One per-Track tile, drillable into detail on the Progress screen.
+dto!(TrackTile {
+    track_id: i64,
+    track_name: String,
+    modules_total: i64,
+    modules_active: i64,
+    modules_done: i64,
+    avg_mastery: f64, // mean stored mastery_level across the track's modules
+    cards_total: i64,
+    cards_mature: i64, // review-state cards with stability past the mature mark
+    due_count: i64,
+    sessions_total: i64,
+});
+
+dto!(SeriesPoint {
+    date: String,
+    value: f64,
+});
+
+// The three progression line charts (PRD §6.7).
+dto!(ProgressionSeries {
+    cards_mastered: Vec<SeriesPoint>,  // cumulative mature-card corpus by intro date
+    accuracy_trend: Vec<SeriesPoint>,  // weekly retention on mature cards
+    est_one_rm: Vec<SeriesPoint>,      // best estimated 1RM per active day
+});
+
+dto!(Dashboard {
+    tiles: Vec<TrackTile>,
+    series: ProgressionSeries,
+});
+
+// ---- Periodization / progressive overload (PRD §6.6) ----------------------
+
+dto!(OverloadSuggestion {
+    exercise: String,
+    previous: String,   // the previous metric, as text
+    suggestion: String, // the gentle next target
+});
+
+dto!(OverloadPlan {
+    template_name: Option<String>,
+    last_date: Option<String>,
+    deload: bool,        // the module is consolidating — back off instead of pushing
+    suggestions: Vec<OverloadSuggestion>,
 });

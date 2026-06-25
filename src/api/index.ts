@@ -4,15 +4,21 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   BackupReport,
   CurriculumStats,
+  Dashboard,
   Deck,
   GradePreview,
   Highlight,
+  MasteryAssessment,
   Module,
+  ModuleBrief,
+  ModuleContext,
   NoteDetail,
   Note,
+  OverloadPlan,
   Phase,
   ProgressStats,
   Resource,
+  ResurfacedHighlight,
   ReviewCard,
   ReviewQueue,
   SearchHit,
@@ -33,6 +39,7 @@ export const curriculumStats = () => invoke<CurriculumStats>("curriculum_stats")
 export const listTracks = () => invoke<Track[]>("list_tracks");
 export const getTrackTree = (trackId: number) =>
   invoke<TrackTree>("get_track_tree", { trackId });
+export const listModules = () => invoke<ModuleBrief[]>("list_modules");
 export const listPhases = () => invoke<Phase[]>("list_phases");
 export const createPhase = (input: { name: string; startDate?: string; endDate?: string }) =>
   invoke<Phase>("create_phase", { input });
@@ -46,6 +53,24 @@ export const setPhaseModules = (phaseId: number, moduleIds: number[]) =>
   invoke<Phase>("set_phase_modules", { phaseId, moduleIds });
 export const setModulePrereqs = (moduleId: number, prereqModuleIds: number[]) =>
   invoke<void>("set_module_prereqs", { moduleId, prereqModuleIds });
+
+// ---- Mastery + cross-entity context (PRD §6.2.1, §6.10) -------------------
+export const moduleMastery = (moduleId: number) =>
+  invoke<MasteryAssessment>("module_mastery", { moduleId });
+export const trackMastery = (trackId: number) =>
+  invoke<MasteryAssessment[]>("track_mastery", { trackId });
+export const applyComputedMastery = (moduleId: number) =>
+  invoke<Module>("apply_computed_mastery", { moduleId });
+export const moduleContext = (moduleId: number) =>
+  invoke<ModuleContext>("module_context", { moduleId });
+export const linkNoteEntity = (input: {
+  noteId: number;
+  entityType: string;
+  entityId: number;
+  linkType?: string;
+}) => invoke<void>("link_note_entity", { input });
+export const unlinkNoteEntity = (noteId: number, entityType: string, entityId: number) =>
+  invoke<void>("unlink_note_entity", { noteId, entityType, entityId });
 
 export const createTrack = (input: { name: string; description?: string; goal?: string }) =>
   invoke<Track>("create_track", { input });
@@ -77,6 +102,22 @@ export const reorderUnits = (ids: number[]) => invoke<void>("reorder_units", { i
 
 // ---- Review ---------------------------------------------------------------
 export const listDecks = () => invoke<Deck[]>("list_decks");
+export const createDeck = (input: {
+  name: string;
+  trackId?: number | null;
+  moduleId?: number | null;
+  newPerDay?: number | null;
+}) => invoke<Deck>("create_deck", { input });
+export const updateDeck = (
+  id: number,
+  input: {
+    name?: string;
+    newPerDay?: number | null;
+    trackId?: number | null;
+    moduleId?: number | null;
+  },
+) => invoke<Deck>("update_deck", { id, input });
+export const deleteDeck = (id: number) => invoke<void>("delete_deck", { id });
 export const reviewQueue = () => invoke<ReviewQueue>("review_queue");
 export const nextReviewCard = () => invoke<ReviewCard | null>("next_review_card");
 export const previewCard = (cardId: number) =>
@@ -138,6 +179,12 @@ export const createHighlight = (input: {
 export const deleteHighlight = (id: number) => invoke<void>("delete_highlight", { id });
 export const highlightToCard = (highlightId: number, deckId: number) =>
   invoke<number>("highlight_to_card", { input: { highlightId, deckId } });
+export const setResourceResurface = (id: number, everyDays: number | null) =>
+  invoke<void>("set_resource_resurface", { id, everyDays });
+export const setHighlightProcessed = (id: number, processed: boolean) =>
+  invoke<void>("set_highlight_processed", { id, processed });
+export const resurfacingToday = (limit?: number) =>
+  invoke<ResurfacedHighlight[]>("resurfacing_today", { limit: limit ?? null });
 
 export interface ResourceInput {
   title: string;
@@ -166,6 +213,8 @@ export const listSessions = (limit?: number) =>
   invoke<Session[]>("list_sessions", { limit: limit ?? null });
 export const previousPerformance = (templateId: number) =>
   invoke<SessionDetail | null>("previous_performance", { templateId });
+export const overloadSuggestion = (templateId: number) =>
+  invoke<OverloadPlan>("overload_suggestion", { templateId });
 
 export interface TemplateInput {
   name: string;
@@ -192,6 +241,7 @@ export interface SessionInput {
 // ---- Today / Progress -----------------------------------------------------
 export const todaySummary = () => invoke<TodaySummary>("today_summary");
 export const progressStats = () => invoke<ProgressStats>("progress_stats");
+export const dashboard = () => invoke<Dashboard>("dashboard");
 
 // ---- Data: backup / export / import ---------------------------------------
 export const backupNow = () => invoke<BackupReport>("backup_now");

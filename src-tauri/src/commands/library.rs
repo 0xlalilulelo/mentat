@@ -10,7 +10,8 @@ use serde::Deserialize;
 use tauri::State;
 
 const RESOURCE_COLS: &str = "id, title, author, edition, translator, isbn, public_domain, \
-    acquire_status, file_path, track_id, notes, sort_order, created_at, updated_at";
+    acquire_status, file_path, track_id, notes, resurface_every_days, sort_order, created_at, \
+    updated_at";
 
 fn map_resource(row: &Row) -> rusqlite::Result<Resource> {
     Ok(Resource {
@@ -25,6 +26,7 @@ fn map_resource(row: &Row) -> rusqlite::Result<Resource> {
         file_path: row.get("file_path")?,
         track_id: row.get("track_id")?,
         notes: row.get("notes")?,
+        resurface_every_days: row.get("resurface_every_days")?,
         sort_order: row.get("sort_order")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
@@ -231,6 +233,87 @@ pub fn create_highlight(state: State<AppState>, input: HighlightInput) -> Result
             map_highlight,
         )
         .map_err(Into::into)
+}
+
+/// Per-source resurfacing frequency in days (PRD §6.5 [P2]). `None` clears the
+/// override, falling back to the daily default.
+#[tauri::command]
+pub fn set_resource_resurface(
+    state: State<AppState>,
+    id: i64,
+    every_days: Option<i64>,
+) -> Result<()> {
+    let g = state.lock()?;
+    let clamped = every_days.map(|d| d.clamp(1, 3650));
+    g.conn.execute(
+        "UPDATE resource SET resurface_every_days=?2, updated_at=?3 WHERE id=?1",
+        params![id, clamped, now_iso()],
+    )?;
+    Ok(())
+}
+
+/// Mark a highlight processed (handled) or not — the "random unprocessed
+/// highlights" half of daily resurfacing draws only from unprocessed ones.
+#[tauri::command]
+pub fn set_highlight_processed(state: State<AppState>, id: i64, processed: bool) -> Result<()> {
+    let g = state.lock()?;
+    g.conn.execute(
+        "UPDATE highlight SET processed=?2 WHERE id=?1",
+        params![id, processed],
+    )?;
+    Ok(())
+}
+
+/// The "random unprocessed highlights" half of the two-half daily resurfacing
+/// (PRD §6.5). Draws unprocessed highlights whose per-source frequency has come
+/// due, rotating by least-recently-surfaced then random. Surfaced highlights are
+/// stamped so they don't immediately recur and so per-source cadence is honored.
+#[tauri::command]
+pub fn resurfacing_today(
+    state: State<AppState>,
+    limit: Option<i64>,
+) -> Result<Vec<ResurfacedHighlight>> {
+    let g = state.lock()?;
+    let conn = &g.conn;
+    let lim = limit.unwrap_or(5).clamp(1, 50);
+
+    let mut stmt = conn.prepare(
+        "SELECT h.id, h.resource_id, h.location, h.quote, h.note, h.card_id, h.processed,
+                h.created_at, r.title
+         FROM highlight h JOIN resource r ON r.id=h.resource_id
+         WHERE h.processed=0
+           AND (h.last_surfaced_at IS NULL
+                OR julianday('now') - julianday(h.last_surfaced_at)
+                   >= COALESCE(r.resurface_every_days, 1))
+         ORDER BY (h.last_surfaced_at IS NOT NULL), h.last_surfaced_at, RANDOM()
+         LIMIT ?1",
+    )?;
+    let picked = stmt
+        .query_map(params![lim], |row| {
+            Ok(ResurfacedHighlight {
+                highlight: Highlight {
+                    id: row.get(0)?,
+                    resource_id: row.get(1)?,
+                    location: row.get(2)?,
+                    quote: row.get(3)?,
+                    note: row.get(4)?,
+                    card_id: row.get(5)?,
+                    processed: row.get(6)?,
+                    created_at: row.get(7)?,
+                },
+                resource_title: row.get(8)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    let now = now_iso();
+    for rh in &picked {
+        conn.execute(
+            "UPDATE highlight SET last_surfaced_at=?2 WHERE id=?1",
+            params![rh.highlight.id, now],
+        )?;
+    }
+    Ok(picked)
 }
 
 #[tauri::command]

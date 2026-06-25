@@ -48,12 +48,12 @@ pub struct Preview {
 
 impl FsrsEngine {
     pub fn new(request_retention: f64, maximum_interval: i32) -> Self {
-        let mut p = Parameters::default();
-        p.request_retention = request_retention;
-        p.maximum_interval = maximum_interval;
-        Self {
-            fsrs: FSRS::new(p),
-        }
+        let p = Parameters {
+            request_retention,
+            maximum_interval,
+            ..Parameters::default()
+        };
+        Self { fsrs: FSRS::new(p) }
     }
 
     fn to_fsrs(c: &StoredCard, now: DateTime<Utc>) -> FsrsCard {

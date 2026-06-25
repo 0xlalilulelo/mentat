@@ -1,7 +1,14 @@
 import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import * as api from "../api";
-import type { CurriculumStats, Settings as SettingsT, SnapshotInfo, VaultInfo } from "../api/types";
+import type {
+  CurriculumStats,
+  Deck,
+  ModuleBrief,
+  Settings as SettingsT,
+  SnapshotInfo,
+  VaultInfo,
+} from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../components/ui";
@@ -50,6 +57,8 @@ export default function Settings() {
       {settings.data && (
         <Scheduling current={settings.data} onSaved={() => void settings.reload()} />
       )}
+
+      <Decks />
 
       <Panel
         title="Backups (3-2-1 · grandfather-father-son)"
@@ -214,5 +223,121 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         </Field>
       </div>
     </Panel>
+  );
+}
+
+function Decks() {
+  const toast = useToast();
+  const decks = useAsync<Deck[]>(() => api.listDecks(), []);
+  const modules = useAsync<ModuleBrief[]>(() => api.listModules(), []);
+  const [newName, setNewName] = useState("");
+
+  const create = async () => {
+    if (!newName.trim()) return;
+    try {
+      await api.createDeck({ name: newName.trim() });
+      setNewName("");
+      await decks.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <Panel
+      title="Decks — per-deck new-card frequency"
+      action={
+        <div className="row">
+          <input
+            type="text"
+            placeholder="New deck name"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            style={{ width: 180 }}
+          />
+          <Btn variant="primary" onClick={() => void create()}>Add</Btn>
+        </div>
+      }
+    >
+      {decks.loading && <Spinner />}
+      {decks.data && decks.data.length === 0 && <Empty>No decks.</Empty>}
+      <div className="list">
+        {(decks.data ?? []).map((d) => (
+          <DeckRow key={d.id} deck={d} modules={modules.data ?? []} onChanged={() => void decks.reload()} />
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function DeckRow({
+  deck,
+  modules,
+  onChanged,
+}: {
+  deck: Deck;
+  modules: ModuleBrief[];
+  onChanged: () => void;
+}) {
+  const toast = useToast();
+  const [name, setName] = useState(deck.name);
+  const [npd, setNpd] = useState(deck.newPerDay?.toString() ?? "");
+
+  useEffect(() => {
+    setName(deck.name);
+    setNpd(deck.newPerDay?.toString() ?? "");
+  }, [deck.name, deck.newPerDay]);
+
+  const save = async (patch: { name?: string; newPerDay?: number | null; moduleId?: number | null }) => {
+    try {
+      await api.updateDeck(deck.id, patch);
+      onChanged();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const remove = async () => {
+    try {
+      await api.deleteDeck(deck.id);
+      onChanged();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  return (
+    <div className="list-item" style={{ cursor: "default" }}>
+      <input
+        type="text"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        onBlur={() => name.trim() && name !== deck.name && void save({ name: name.trim() })}
+        style={{ width: 180 }}
+      />
+      <input
+        type="number"
+        min="0"
+        placeholder="global"
+        title="new cards/day · blank shares the global budget"
+        value={npd}
+        onChange={(e) => setNpd(e.target.value)}
+        onBlur={() => void save({ newPerDay: npd.trim() === "" ? null : Number(npd) })}
+        style={{ width: 90 }}
+      />
+      <select
+        value={deck.moduleId ?? ""}
+        onChange={(e) => void save({ moduleId: e.target.value === "" ? null : Number(e.target.value) })}
+        style={{ width: 220 }}
+      >
+        <option value="">— no module —</option>
+        {modules.map((m) => (
+          <option key={m.id} value={m.id}>
+            {m.trackName} · {m.name}
+          </option>
+        ))}
+      </select>
+      <Btn variant="danger" onClick={() => void remove()}>Delete</Btn>
+    </div>
   );
 }

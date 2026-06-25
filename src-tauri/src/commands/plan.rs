@@ -23,7 +23,7 @@ fn map_track(row: &Row) -> rusqlite::Result<Track> {
     })
 }
 
-fn map_module(row: &Row) -> rusqlite::Result<Module> {
+pub(crate) fn map_module(row: &Row) -> rusqlite::Result<Module> {
     Ok(Module {
         id: row.get("id")?,
         track_id: row.get("track_id")?,
@@ -52,7 +52,7 @@ fn map_unit(row: &Row) -> rusqlite::Result<Unit> {
 
 const TRACK_COLS: &str =
     "id, name, description, goal, sort_order, archived, created_at, updated_at";
-const MODULE_COLS: &str =
+pub(crate) const MODULE_COLS: &str =
     "id, track_id, name, outcome, sort_order, mastery_level, status, created_at, updated_at";
 const UNIT_COLS: &str =
     "id, module_id, name, resource_id, sort_order, status, created_at, updated_at";
@@ -66,7 +66,7 @@ fn track_by_id(conn: &Connection, id: i64) -> Result<Track> {
     .map_err(|_| Error::NotFound(format!("track {id}")))
 }
 
-fn module_by_id(conn: &Connection, id: i64) -> Result<Module> {
+pub(crate) fn module_by_id(conn: &Connection, id: i64) -> Result<Module> {
     conn.query_row(
         &format!("SELECT {MODULE_COLS} FROM module WHERE id=?1"),
         params![id],
@@ -143,6 +143,31 @@ pub fn get_track_tree(state: State<AppState>, track_id: i64) -> Result<TrackTree
     })
 }
 
+/// The flat columns of a `phase` row, before its module ids are attached.
+type PhaseRow = (i64, String, Option<String>, Option<String>, i64);
+
+/// Every module across all tracks, with its track name — feeds the Phase editor.
+#[tauri::command]
+pub fn list_modules(state: State<AppState>) -> Result<Vec<ModuleBrief>> {
+    let g = state.lock()?;
+    let mut stmt = g.conn.prepare(
+        "SELECT m.id, m.name, m.track_id, t.name, m.status, m.mastery_level
+         FROM module m JOIN track t ON t.id=m.track_id
+         ORDER BY t.sort_order, m.sort_order",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(ModuleBrief {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            track_id: r.get(2)?,
+            track_name: r.get(3)?,
+            status: r.get(4)?,
+            mastery_level: r.get(5)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
 #[tauri::command]
 pub fn list_phases(state: State<AppState>) -> Result<Vec<Phase>> {
     let g = state.lock()?;
@@ -150,7 +175,7 @@ pub fn list_phases(state: State<AppState>) -> Result<Vec<Phase>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, start_date, end_date, sort_order FROM phase ORDER BY sort_order",
     )?;
-    let base: Vec<(i64, String, Option<String>, Option<String>, i64)> = stmt
+    let base: Vec<PhaseRow> = stmt
         .query_map([], |r| {
             Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
         })?
@@ -405,13 +430,7 @@ pub fn reorder_units(state: State<AppState>, ids: Vec<i64>) -> Result<()> {
 // ---- Phase edits ----------------------------------------------------------
 
 fn phase_by_id(conn: &Connection, id: i64) -> Result<Phase> {
-    let (pid, name, start_date, end_date, sort_order): (
-        i64,
-        String,
-        Option<String>,
-        Option<String>,
-        i64,
-    ) = conn
+    let (pid, name, start_date, end_date, sort_order): PhaseRow = conn
         .query_row(
             "SELECT id, name, start_date, end_date, sort_order FROM phase WHERE id=?1",
             params![id],

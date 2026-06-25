@@ -10,6 +10,8 @@ mod db;
 mod domain;
 mod error;
 mod fsrs;
+mod mastery;
+mod metrics;
 mod seed;
 mod settings;
 mod state;
@@ -94,6 +96,7 @@ pub fn run() {
             commands::plan::curriculum_stats,
             commands::plan::list_tracks,
             commands::plan::get_track_tree,
+            commands::plan::list_modules,
             commands::plan::list_phases,
             commands::plan::create_track,
             commands::plan::update_track,
@@ -113,7 +116,14 @@ pub fn run() {
             commands::plan::reorder_phases,
             commands::plan::set_phase_modules,
             commands::plan::set_module_prereqs,
+            commands::mastery::module_mastery,
+            commands::mastery::track_mastery,
+            commands::mastery::apply_computed_mastery,
+            commands::mastery::module_context,
             commands::review::list_decks,
+            commands::review::create_deck,
+            commands::review::update_deck,
+            commands::review::delete_deck,
             commands::review::review_queue,
             commands::review::next_review_card,
             commands::review::preview_card,
@@ -126,6 +136,8 @@ pub fn run() {
             commands::notes::save_note,
             commands::notes::delete_note,
             commands::notes::note_to_card,
+            commands::notes::link_note_entity,
+            commands::notes::unlink_note_entity,
             commands::library::list_resources,
             commands::library::get_resource,
             commands::library::create_resource,
@@ -138,6 +150,9 @@ pub fn run() {
             commands::library::create_highlight,
             commands::library::delete_highlight,
             commands::library::highlight_to_card,
+            commands::library::set_resource_resurface,
+            commands::library::set_highlight_processed,
+            commands::library::resurfacing_today,
             commands::log::list_session_templates,
             commands::log::create_session_template,
             commands::log::update_session_template,
@@ -146,8 +161,10 @@ pub fn run() {
             commands::log::get_session,
             commands::log::list_sessions,
             commands::log::previous_performance,
+            commands::log::overload_suggestion,
             commands::today::today_summary,
             commands::progress::progress_stats,
+            commands::dashboard::dashboard,
             commands::data::backup_now,
             commands::data::list_backups,
             commands::data::export_now,

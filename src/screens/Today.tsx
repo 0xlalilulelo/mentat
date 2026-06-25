@@ -1,10 +1,14 @@
 import * as api from "../api";
 import type { View } from "../App";
-import { useAsync } from "../lib/useAsync";
+import type { ResurfacedHighlight } from "../api/types";
+import { useAsync, getErrorMessage } from "../lib/useAsync";
+import { useToast } from "../components/toast";
 import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty } from "../components/ui";
 
 export default function Today({ onNavigate }: { onNavigate: (v: View) => void }) {
   const { data, error, loading, reload } = useAsync(() => api.todaySummary(), []);
+  const resurfaced = useAsync<ResurfacedHighlight[]>(() => api.resurfacingToday(5), []);
+  const toast = useToast();
 
   if (loading) return <Spinner label="Reading today…" />;
   if (error) return <ErrorBanner message={error} onRetry={reload} />;
@@ -12,6 +16,15 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
 
   const reviewCount = data.dueCount + data.newAvailable;
   const consistency = Math.round(data.consistencyRate * 100);
+
+  const handled = async (id: number) => {
+    try {
+      await api.setHighlightProcessed(id, true);
+      void resurfaced.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
 
   return (
     <>
@@ -21,6 +34,15 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
           <div className="subtitle">One clear thing at a time.</div>
         </div>
       </div>
+
+      {data.catchUp && (
+        <div className="catchup-banner">
+          <span>
+            ◷ Catch-up mode — you've been away {data.daysSinceActive} days. New cards are paused;
+            clear the due backlog gently, a little at a time.
+          </span>
+        </div>
+      )}
 
       <div className="grid grid-4" style={{ marginBottom: 18 }}>
         <Stat
@@ -65,6 +87,35 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
               </Btn>
             </div>
           )}
+        </div>
+      </Panel>
+
+      {/* Two-half resurfacing (PRD §6.5): scheduled cards above, random highlights here. */}
+      <Panel
+        title="Resurfaced highlights"
+        action={
+          <Btn variant="ghost" onClick={() => onNavigate("library")}>
+            Library
+          </Btn>
+        }
+      >
+        {resurfaced.loading && <Spinner />}
+        {resurfaced.data && resurfaced.data.length === 0 && (
+          <Empty>No highlights to resurface. Capture some in Library → Reading.</Empty>
+        )}
+        <div className="list">
+          {(resurfaced.data ?? []).map((rh) => (
+            <div key={rh.highlight.id} className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
+              <div className="grow">
+                <div style={{ whiteSpace: "pre-wrap" }}>{rh.highlight.quote}</div>
+                {rh.highlight.note && <div className="sub muted">{rh.highlight.note}</div>}
+                <div className="muted" style={{ fontSize: 11 }}>{rh.resourceTitle}</div>
+              </div>
+              <Btn variant="ghost" onClick={() => void handled(rh.highlight.id)}>
+                Got it
+              </Btn>
+            </div>
+          ))}
         </div>
       </Panel>
 

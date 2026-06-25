@@ -644,3 +644,128 @@ textarea {
 .mastery-seg.on {
   background: var(--accent);
 }
+
+/* ---- Phase 2: mastery box, context, tiles, chips, banners --------------- */
+
+.mastery-box {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+
+.context-toggle {
+  margin-top: 10px;
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  font-size: 12px;
+  padding: 4px 0;
+  text-align: left;
+}
+.context-toggle:hover {
+  color: var(--text);
+}
+.context-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  background: var(--bg-2);
+  border-radius: var(--radius-sm);
+}
+.context-col {
+  min-width: 0;
+}
+.context-col .sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 1px 0;
+}
+
+/* Cross-domain dashboard tiles */
+.tile {
+  text-align: left;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tile:hover {
+  border-color: var(--line-2);
+}
+.tile-open {
+  border-color: var(--accent);
+  background: linear-gradient(160deg, var(--accent-soft), transparent);
+}
+.tile-title {
+  font-weight: 600;
+  font-size: 15px;
+}
+.tile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.tile-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+
+/* Toggle chips (phase membership) */
+.chip {
+  background: var(--bg-3);
+  border: 1px solid var(--line-2);
+  color: var(--text-dim);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.chip:hover {
+  border-color: var(--text-faint);
+}
+.chip-on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+
+/* Catch-up / deload banner */
+.catchup-banner {
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  color: var(--warn);
+  border-radius: var(--radius-sm);
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+/* Structured set logging (Train) */
+.set-head {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding-bottom: 2px;
+}
+.set-num {
+  width: 70px;
+  flex: none;
+}
+input.set-num {
+  text-align: center;
+}

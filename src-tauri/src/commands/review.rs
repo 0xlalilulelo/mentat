@@ -51,6 +51,11 @@ fn introduced_today(conn: &Connection) -> Result<i64> {
 }
 
 fn new_budget_remaining(conn: &Connection) -> Result<i64> {
+    // Backlog protection (PRD §6.3): suppress new cards entirely while catching
+    // up after a gap, so the due backlog clears before fresh material is added.
+    if crate::commands::today::catch_up_active(conn)? {
+        return Ok(0);
+    }
     let budget = settings::get_i64(conn, "new_cards_per_day", settings::DEFAULT_NEW_PER_DAY);
     Ok((budget - introduced_today(conn)?).max(0))
 }
@@ -104,6 +109,107 @@ pub fn list_decks(state: State<AppState>) -> Result<Vec<Deck>> {
         .prepare("SELECT id, name, track_id, module_id, new_per_day FROM deck ORDER BY name")?;
     let rows = stmt.query_map([], map_deck)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+fn deck_by_id(conn: &Connection, id: i64) -> Result<Deck> {
+    conn.query_row(
+        "SELECT id, name, track_id, module_id, new_per_day FROM deck WHERE id=?1",
+        params![id],
+        map_deck,
+    )
+    .map_err(|_| Error::NotFound(format!("deck {id}")))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckInput {
+    pub name: String,
+    #[serde(default)]
+    pub track_id: Option<i64>,
+    #[serde(default)]
+    pub module_id: Option<i64>,
+    #[serde(default)]
+    pub new_per_day: Option<i64>,
+}
+
+/// Create a deck (PRD §6.3 — decks scoped to Track/Module). A module-scoped deck
+/// is what lets per-module mastery card-signals (§6.2.1) accrue.
+#[tauri::command]
+pub fn create_deck(state: State<AppState>, input: DeckInput) -> Result<Deck> {
+    let g = state.lock()?;
+    let now = now_iso();
+    g.conn.execute(
+        "INSERT INTO deck(name, track_id, module_id, new_per_day, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?5)",
+        params![
+            input.name,
+            input.track_id,
+            input.module_id,
+            input.new_per_day,
+            now
+        ],
+    )?;
+    deck_by_id(&g.conn, g.conn.last_insert_rowid())
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeckUpdate {
+    #[serde(default)]
+    pub name: Option<String>,
+    // double-Option: outer None = leave, inner None = clear (fall back to global).
+    #[serde(default)]
+    pub new_per_day: Option<Option<i64>>,
+    #[serde(default)]
+    pub track_id: Option<Option<i64>>,
+    #[serde(default)]
+    pub module_id: Option<Option<i64>>,
+}
+
+/// Edit a deck's name, per-deck new-card sub-limit, and Track/Module scope
+/// (PRD §6.3 [P2] — per-deck frequency tuning).
+#[tauri::command]
+pub fn update_deck(state: State<AppState>, id: i64, input: DeckUpdate) -> Result<Deck> {
+    let g = state.lock()?;
+    let current = deck_by_id(&g.conn, id)?;
+    let name = input.name.unwrap_or(current.name);
+    let new_per_day = match input.new_per_day {
+        Some(v) => v.map(|n| n.clamp(0, 1000)),
+        None => current.new_per_day,
+    };
+    let track_id = match input.track_id {
+        Some(v) => v,
+        None => current.track_id,
+    };
+    let module_id = match input.module_id {
+        Some(v) => v,
+        None => current.module_id,
+    };
+    g.conn.execute(
+        "UPDATE deck SET name=?2, new_per_day=?3, track_id=?4, module_id=?5, updated_at=?6 WHERE id=?1",
+        params![id, name, new_per_day, track_id, module_id, now_iso()],
+    )?;
+    deck_by_id(&g.conn, id)
+}
+
+/// Delete an empty deck. Refuses if it still holds cards, since the FK cascade
+/// would silently destroy review history (PRD §8 durability).
+#[tauri::command]
+pub fn delete_deck(state: State<AppState>, id: i64) -> Result<()> {
+    let g = state.lock()?;
+    let card_count: i64 = g.conn.query_row(
+        "SELECT COUNT(*) FROM card WHERE deck_id=?1",
+        params![id],
+        |r| r.get(0),
+    )?;
+    if card_count > 0 {
+        return Err(Error::Invalid(format!(
+            "deck {id} still has {card_count} card(s); move or delete them first"
+        )));
+    }
+    g.conn
+        .execute("DELETE FROM deck WHERE id=?1", params![id])?;
+    Ok(())
 }
 
 #[tauri::command]

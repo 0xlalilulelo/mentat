@@ -1,29 +1,56 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import type { EntryInput } from "../api";
-import type { Session, SessionTemplate } from "../api/types";
+import type { OverloadPlan, Session, SessionTemplate } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
-import { Btn, Empty, Field, Panel, Spinner } from "../components/ui";
+import { Btn, Empty, Field, Panel, Pill, Spinner } from "../components/ui";
 
 const DOMAINS = ["study", "physical", "memory", "reading"];
 
 interface Row {
   exercise: string;
-  metric: string;
+  weight: string;
+  reps: string;
+  rpe: string;
+  text: string;
 }
 
-function metricToText(metricJson: string | null): string {
-  if (!metricJson) return "";
+const BLANK: Row = { exercise: "", weight: "", reps: "", rpe: "", text: "" };
+
+function metricToRow(exercise: string, metricJson: string | null): Row {
+  if (!metricJson) return { ...BLANK, exercise };
   try {
     const o = JSON.parse(metricJson) as Record<string, unknown>;
-    if (typeof o.text === "string") return o.text;
-    return Object.entries(o)
-      .map(([k, v]) => `${k}:${v}`)
-      .join(" ");
+    if (typeof o.weight === "number" || typeof o.reps === "number") {
+      return {
+        exercise,
+        weight: o.weight != null ? String(o.weight) : "",
+        reps: o.reps != null ? String(o.reps) : "",
+        rpe: o.rpe != null ? String(o.rpe) : "",
+        text: "",
+      };
+    }
+    if (typeof o.text === "string") return { ...BLANK, exercise, text: o.text };
   } catch {
-    return metricJson;
+    return { ...BLANK, exercise, text: metricJson };
   }
+  return { ...BLANK, exercise };
+}
+
+function rowToMetricJson(r: Row): string | undefined {
+  const w = r.weight.trim();
+  const reps = r.reps.trim();
+  if (w !== "" && reps !== "") {
+    const m: { weight: number; reps: number; rpe?: number } = {
+      weight: Number(w),
+      reps: Number(reps),
+    };
+    if (r.rpe.trim() !== "") m.rpe = Number(r.rpe);
+    return JSON.stringify(m);
+  }
+  if (r.text.trim() !== "") return JSON.stringify({ text: r.text.trim() });
+  return undefined;
 }
 
 export default function Train() {
@@ -82,16 +109,12 @@ export default function Train() {
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
               />
-              <select value={newDomain} onChange={(e) => setNewDomain(e.target.value)} style={{ width: 130 }}>
+              <select value={newDomain} onChange={(e) => setNewDomain(e.target.value)} style={{ width: 120 }}>
                 {DOMAINS.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
+                  <option key={d} value={d}>{d}</option>
                 ))}
               </select>
-              <Btn variant="primary" onClick={() => void createTemplate()}>
-                Add
-              </Btn>
+              <Btn variant="primary" onClick={() => void createTemplate()}>Add</Btn>
             </div>
           </Panel>
 
@@ -136,41 +159,51 @@ function Logger({
   onLogged: () => void;
 }) {
   const toast = useToast();
-  const [rows, setRows] = useState<Row[]>([{ exercise: "", metric: "" }]);
+  const [rows, setRows] = useState<Row[]>([{ ...BLANK }]);
   const [duration, setDuration] = useState("");
   const [rating, setRating] = useState("3");
   const [note, setNote] = useState("");
-  const [prev, setPrev] = useState<Row[] | null>(null);
+  const [overload, setOverload] = useState<OverloadPlan | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const loadOverload = (id: number) => {
+    api
+      .overloadSuggestion(id)
+      .then(setOverload)
+      .catch(() => setOverload(null));
+  };
 
   useEffect(() => {
     if (!template) return;
-    setRows([{ exercise: "", metric: "" }]);
+    setRows([{ ...BLANK }]);
     setNote("");
-    api
-      .previousPerformance(template.id)
-      .then((p) => {
-        if (p) setPrev(p.entries.map((e) => ({ exercise: e.exerciseOrStep, metric: metricToText(e.metricJson) })));
-        else setPrev(null);
-      })
-      .catch(() => setPrev(null));
+    loadOverload(template.id);
   }, [template]);
 
   if (!template) return null;
 
   const setRow = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
-  const addRow = () => setRows((rs) => [...rs, { exercise: "", metric: "" }]);
+  const addRow = () => setRows((rs) => [...rs, { ...BLANK }]);
   const removeRow = (i: number) => setRows((rs) => rs.filter((_, idx) => idx !== i));
-  const usePrev = () => prev && prev.length > 0 && setRows(prev.map((r) => ({ ...r })));
+
+  const copyPrevious = async () => {
+    try {
+      const prev = await api.previousPerformance(template.id);
+      if (prev && prev.entries.length > 0) {
+        setRows(prev.entries.map((e) => metricToRow(e.exerciseOrStep, e.metricJson)));
+      } else {
+        toast("No previous session to copy");
+      }
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
 
   const save = async () => {
     const entries: EntryInput[] = rows
       .filter((r) => r.exercise.trim() !== "")
-      .map((r) => ({
-        exerciseOrStep: r.exercise.trim(),
-        metricJson: r.metric.trim() ? JSON.stringify({ text: r.metric.trim() }) : undefined,
-      }));
+      .map((r) => ({ exerciseOrStep: r.exercise.trim(), metricJson: rowToMetricJson(r) }));
     setBusy(true);
     try {
       await api.logSession({
@@ -182,12 +215,11 @@ function Logger({
         entries,
       });
       toast("Session logged");
-      setRows([{ exercise: "", metric: "" }]);
+      setRows([{ ...BLANK }]);
       setDuration("");
       setNote("");
       onLogged();
-      const p = await api.previousPerformance(template.id);
-      setPrev(p ? p.entries.map((e) => ({ exercise: e.exerciseOrStep, metric: metricToText(e.metricJson) })) : null);
+      loadOverload(template.id);
     } catch (e) {
       toast(getErrorMessage(e), true);
     } finally {
@@ -199,23 +231,31 @@ function Logger({
     <Panel
       title={`Log · ${template.name}`}
       action={
-        prev && prev.length > 0 ? (
-          <Btn variant="ghost" onClick={usePrev}>
-            Copy previous
-          </Btn>
-        ) : undefined
+        <div className="row">
+          {overload?.deload && <Pill tone="consolidating">deload week</Pill>}
+          <Btn variant="ghost" onClick={() => void copyPrevious()}>Copy previous</Btn>
+        </div>
       }
     >
-      {prev && prev.length > 0 && (
+      {overload?.deload && (
+        <div className="catchup-banner" style={{ marginBottom: 14 }}>
+          <span>
+            ◷ This module is consolidating — back off ~10% and prioritize quality over new PRs.
+          </span>
+        </div>
+      )}
+
+      {overload && overload.suggestions.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <div className="muted" style={{ fontSize: 12, marginBottom: 4 }}>
-            PREVIOUS PERFORMANCE — the bar to beat
+            PROGRESSIVE OVERLOAD — {overload.deload ? "deload targets" : "the bar to beat"}
           </div>
           <div className="list">
-            {prev.map((r, i) => (
+            {overload.suggestions.map((s, i) => (
               <div key={i} className="list-item" style={{ cursor: "default", padding: "6px 4px" }}>
-                <span className="grow truncate">{r.exercise}</span>
-                <span className="mono dim">{r.metric}</span>
+                <span className="grow truncate">{s.exercise}</span>
+                <span className="mono dim" style={{ marginRight: 10 }}>{s.previous || "—"}</span>
+                <Pill tone="accent">{s.suggestion}</Pill>
               </div>
             ))}
           </div>
@@ -223,28 +263,55 @@ function Logger({
       )}
 
       <div className="col">
+        <div className="row set-head muted">
+          <span className="grow">Exercise / step</span>
+          <span className="set-num">kg</span>
+          <span className="set-num">reps</span>
+          <span className="set-num">RPE</span>
+          <span className="grow">or note</span>
+          <span style={{ width: 36 }} />
+        </div>
         {rows.map((r, i) => (
           <div className="row" key={i}>
             <input
+              className="grow"
               type="text"
               placeholder="Exercise / step"
               value={r.exercise}
               onChange={(e) => setRow(i, { exercise: e.target.value })}
             />
             <input
-              type="text"
-              placeholder="e.g. 100×5 @8  ·  12 problems"
-              value={r.metric}
-              onChange={(e) => setRow(i, { metric: e.target.value })}
+              className="set-num"
+              type="number"
+              placeholder="kg"
+              value={r.weight}
+              onChange={(e) => setRow(i, { weight: e.target.value })}
             />
-            <Btn variant="ghost" onClick={() => removeRow(i)}>
-              ✕
-            </Btn>
+            <input
+              className="set-num"
+              type="number"
+              placeholder="reps"
+              value={r.reps}
+              onChange={(e) => setRow(i, { reps: e.target.value })}
+            />
+            <input
+              className="set-num"
+              type="number"
+              placeholder="RPE"
+              value={r.rpe}
+              onChange={(e) => setRow(i, { rpe: e.target.value })}
+            />
+            <input
+              className="grow"
+              type="text"
+              placeholder="e.g. 12 problems · 8 pages"
+              value={r.text}
+              onChange={(e) => setRow(i, { text: e.target.value })}
+            />
+            <Btn variant="ghost" onClick={() => removeRow(i)}>✕</Btn>
           </div>
         ))}
-        <Btn variant="subtle" onClick={addRow} style={{ alignSelf: "flex-start" }}>
-          + Row
-        </Btn>
+        <Btn variant="subtle" onClick={addRow} style={{ alignSelf: "flex-start" }}>+ Row</Btn>
       </div>
 
       <div className="grid grid-3" style={{ marginTop: 16 }}>
@@ -254,9 +321,7 @@ function Logger({
         <Field label="Self-rating (1–5)">
           <select value={rating} onChange={(e) => setRating(e.target.value)}>
             {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
+              <option key={n} value={n}>{n}</option>
             ))}
           </select>
         </Field>
@@ -266,9 +331,7 @@ function Logger({
         <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} style={{ fontFamily: "var(--font)" }} />
       </Field>
 
-      <Btn variant="primary" disabled={busy} onClick={() => void save()}>
-        Save session
-      </Btn>
+      <Btn variant="primary" disabled={busy} onClick={() => void save()}>Save session</Btn>
     </Panel>
   );
 }
