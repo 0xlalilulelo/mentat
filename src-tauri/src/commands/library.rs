@@ -161,8 +161,28 @@ pub fn set_resource_status(state: State<AppState>, id: i64, status: String) -> R
     Ok(())
 }
 
+/// Whether a `file_path` is acceptable to store: `None` clears the link;
+/// `Some(p)` must name an existing regular file. Documents are referenced in
+/// place (not copied into the vault) — see docs/curriculum-materials.md — so the
+/// boundary check is simply "does this path point at a file right now".
+fn is_attachable(file_path: &Option<String>) -> bool {
+    match file_path {
+        None => true,
+        Some(p) => !p.is_empty() && std::path::Path::new(p).is_file(),
+    }
+}
+
 #[tauri::command]
 pub fn set_resource_file(state: State<AppState>, id: i64, file_path: Option<String>) -> Result<()> {
+    // Validate at the boundary (PRD §8 / coding-style): reject a path that does
+    // not name an existing file, so the DB can't hold a directory or a dangling
+    // path that would only surface as an opaque OS error on Open/Reveal.
+    if !is_attachable(&file_path) {
+        return Err(Error::Invalid(format!(
+            "not an existing file: {}",
+            file_path.as_deref().unwrap_or("")
+        )));
+    }
     let g = state.lock()?;
     g.conn.execute(
         "UPDATE resource SET file_path=?2, updated_at=?3 WHERE id=?1",
@@ -617,4 +637,37 @@ pub fn extract_to_cloze(state: State<AppState>, input: ExtractToClozeInput) -> R
     )?;
     tx.commit()?;
     Ok(card_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attach_validation_accepts_clear_and_existing_file_only() {
+        // None clears the link — always acceptable.
+        assert!(is_attachable(&None));
+
+        // An empty path is never a valid file reference.
+        assert!(!is_attachable(&Some(String::new())));
+
+        // A real file on disk is attachable.
+        let mut file = std::env::temp_dir();
+        file.push(format!("mentat-attach-test-{}.txt", std::process::id()));
+        std::fs::write(&file, b"x").unwrap();
+        assert!(is_attachable(&Some(file.to_string_lossy().into_owned())));
+
+        // A directory is not a file → rejected.
+        let dir = std::env::temp_dir();
+        assert!(!is_attachable(&Some(dir.to_string_lossy().into_owned())));
+
+        // A path that doesn't exist → rejected.
+        let mut missing = std::env::temp_dir();
+        missing.push(format!("mentat-no-such-{}.bin", std::process::id()));
+        assert!(!is_attachable(&Some(
+            missing.to_string_lossy().into_owned()
+        )));
+
+        let _ = std::fs::remove_file(&file);
+    }
 }

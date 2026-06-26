@@ -5,8 +5,31 @@ import type { OverloadPlan, Session, SessionTemplate } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, Field, Panel, Pill, Spinner } from "../components/ui";
+import { Guide, type GuideStep } from "../components/Guide";
 
 const DOMAINS = ["study", "physical", "memory", "reading"];
+
+// Generic explainer of the unified log model (no subject knowledge — PRD §11.1).
+// Routines → live sessions → set/step entries, with previous-performance autofill
+// and progressive overload / deload.
+const TRAIN_GUIDE: GuideStep[] = [
+  {
+    title: "Make a routine",
+    body: "Name a repeatable session and pick its domain (study, physical, memory, reading). Every domain shares one structure — a physical routine logs sets, a study routine logs steps.",
+  },
+  {
+    title: "Log a live session",
+    body: "Select a routine, then fill one row per exercise or step. Use the kg / reps / RPE fields for physical sets, or the free-text field for study steps (e.g. “12 problems · 8 pages”). Add as many rows as you need.",
+  },
+  {
+    title: "Beat the previous numbers",
+    body: "“Copy previous” pulls your last session forward as a starting point. The Progressive Overload panel shows the bar to beat — a small load bump for numeric sets, or a deload back-off when the linked module is consolidating.",
+  },
+  {
+    title: "Rate, note, and save",
+    body: "Add a duration, a 1–5 self-rating, and an optional note, then save. The session feeds your streak and dashboard and sets the next overload target.",
+  },
+];
 
 interface Row {
   exercise: string;
@@ -81,6 +104,17 @@ export default function Train() {
           <div className="subtitle">One model for mind and body.</div>
         </div>
       </div>
+
+      {templates.data && (
+        <Guide
+          title="How training works"
+          intro="Train treats intellectual and physical work under one model: a routine is a reusable session definition; logging a session records what you actually did, with last time's numbers shown so you always know the bar to beat."
+          steps={TRAIN_GUIDE}
+          note="Numeric rows (weight × reps) drive the overload suggestion and the estimated-1RM chart; free-text steps get a “beat last time” nudge. A routine whose module is consolidating shows deload targets instead of pushes."
+          defaultOpen={templates.data.length === 0}
+          storageKey="guide.train"
+        />
+      )}
 
       <div className="tracklist-cols">
         <div>

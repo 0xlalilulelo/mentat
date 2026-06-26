@@ -11,6 +11,10 @@
 # generated seed (rebuilt from docs/ by predev/prebuild)
 /src-tauri/resources/mentat-curriculum.json
 
+# curriculum source materials — large binaries (books/PDFs, ~5 GB), referenced
+# by path from the vault, never committed (see docs/curriculum-materials.md)
+/curriculum book list/
+
 # misc
 *.log
 .DS_Store

@@ -5,6 +5,28 @@ import { STATE_LABEL } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
+import { Guide, type GuideStep } from "../components/Guide";
+
+// Generic engine explainer (no subject knowledge — PRD §11.1). Loci → placed
+// items → palace-deck cards on the FSRS schedule.
+const PALACE_GUIDE: GuideStep[] = [
+  {
+    title: "Create a palace and name its route",
+    body: "Pick a place you know by heart — your home, a walk, a building. Add it with the field above, then open it and describe the route (the order you walk it, e.g. front door → hallway → kitchen).",
+  },
+  {
+    title: "Add loci and place an item at each",
+    body: "A locus is one stop on the route. Add a locus for every stop, then place the item you want to recall there. Use ↑ ↓ to keep the stops in walking order; an empty locus is just a waypoint.",
+  },
+  {
+    title: "Save the route to schedule it",
+    body: "Saving turns each placed item into a review card in this palace's own deck. The locus becomes the prompt (front); the item becomes the answer (back).",
+  },
+  {
+    title: "Drill it in your normal Review",
+    body: "Placed items surface in the ordinary Review session on the FSRS schedule — there is no separate palace drill. Walk the route in your head, then grade how well each item came back.",
+  },
+];
 
 // One editable locus row. `uid` is a stable React key so reorder/remove don't
 // misalign input state with rows; `cardId` is preserved so saving keeps FSRS state.
@@ -47,6 +69,17 @@ export default function Palaces() {
           </div>
         </div>
       </div>
+
+      {palaces.data && (
+        <Guide
+          title="How memory palaces work"
+          intro="A memory palace is a route of familiar places (loci) with something placed at each one. Mentat turns every placed item into a spaced-repetition card, so the whole route is rehearsed on the same FSRS schedule as the rest of your reviews."
+          steps={PALACE_GUIDE}
+          note="Editing a saved route preserves each item's review history; clearing an item removes its card. The “N due” pill on a palace counts its placed items that are due now."
+          defaultOpen={palaces.data.length === 0}
+          storageKey="guide.palaces"
+        />
+      )}
 
       <div className="tracklist-cols">
         <Panel

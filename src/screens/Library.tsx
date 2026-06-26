@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 import * as api from "../api";
 import type {
   Deck,
@@ -243,6 +244,55 @@ function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged
     }
   };
 
+  // Attach / open / reveal the resource's document file. Files are referenced by
+  // path (not copied into the vault) — see docs/curriculum-materials.md.
+  const attachFile = async () => {
+    try {
+      const picked = await openDialog({
+        multiple: false,
+        directory: false,
+        filters: [
+          { name: "Documents", extensions: ["pdf", "epub", "mobi", "azw3", "djvu", "txt", "md"] },
+          { name: "All files", extensions: ["*"] },
+        ],
+      });
+      if (typeof picked !== "string") return; // cancelled
+      await api.setResourceFile(resource.id, picked);
+      toast("Document attached");
+      onChanged();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const openFile = async () => {
+    if (!resource.filePath) return;
+    try {
+      await openPath(resource.filePath);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const revealFile = async () => {
+    if (!resource.filePath) return;
+    try {
+      await revealItemInDir(resource.filePath);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const detachFile = async () => {
+    try {
+      await api.setResourceFile(resource.id, null);
+      toast("Document detached");
+      onChanged();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
   return (
     <Panel
       title={resource.title}
@@ -264,6 +314,25 @@ function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged
           .filter(Boolean)
           .join(" · ")}
       </div>
+
+      <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>DOCUMENT</div>
+      {resource.filePath ? (
+        <div className="row spread" style={{ marginBottom: 16 }}>
+          <span className="mono dim truncate" title={resource.filePath} style={{ flex: 1 }}>
+            {resource.filePath}
+          </span>
+          <div className="row">
+            <Btn variant="primary" onClick={() => void openFile()}>Open</Btn>
+            <Btn variant="subtle" onClick={() => void revealFile()}>Reveal</Btn>
+            <Btn variant="ghost" onClick={() => void detachFile()}>Detach</Btn>
+          </div>
+        </div>
+      ) : (
+        <div className="row" style={{ marginBottom: 16 }}>
+          <span className="muted" style={{ fontSize: 13 }}>No file linked.</span>
+          <Btn variant="subtle" onClick={() => void attachFile()}>Attach file…</Btn>
+        </div>
+      )}
 
       <div className="row" style={{ marginBottom: 16 }}>
         <Field label="Resurface every (days)" hint="blank = daily default">
