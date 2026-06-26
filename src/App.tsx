@@ -96,10 +96,9 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-mark" />
           <div>
             <div className="brand-name">MENTAT</div>
-            <div className="brand-sub">learning engine</div>
+            <div className="brand-sub">Scholarly Instrument</div>
           </div>
         </div>
         <button className="nav-search" onClick={() => setSearchOpen(true)}>

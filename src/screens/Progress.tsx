@@ -35,7 +35,9 @@ function buildHeat(counts: Record<string, number>): Cell[] {
 function heatColor(count: number): string {
   if (count <= 0) return "var(--bg-3)";
   const alpha = count < 3 ? 0.3 : count < 6 ? 0.5 : count < 12 ? 0.75 : 1;
-  return `rgba(129, 140, 245, ${alpha})`;
+  // Antique gold (#e4c376) ramped by intensity — the "Daily Intellectual Rigor"
+  // heatmap from the Scholarly Instrument mockups.
+  return `rgba(228, 195, 118, ${alpha})`;
 }
 
 export default function Progress() {

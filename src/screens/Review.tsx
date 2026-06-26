@@ -230,7 +230,7 @@ export default function Review({ onDone }: { onDone: () => void }) {
             return (
               <button
                 key={r}
-                className={`grade-btn ${r === 1 ? "grade-again" : ""} ${r >= 3 ? "grade-good" : ""}`}
+                className={`grade-btn ${r === 1 ? "grade-again" : ""} ${r === 3 ? "grade-good" : ""}`}
                 onClick={() => void grade(r)}
               >
                 <span className="g-label">{RATING_LABEL[r]}</span>
