@@ -39,7 +39,42 @@ const SCHEMA_V4: &str = "\
 ALTER TABLE card ADD COLUMN occlusion_json TEXT;
 CREATE INDEX IF NOT EXISTS idx_card_due_active ON card(due) WHERE suspended=0 AND state!=0;";
 
-const CURRENT_VERSION: i64 = 4;
+// v5 (PRD v1.2 — Path & Training Model): two nullable columns plus the cadence /
+// progression *data* for the seeded curriculum. `track.cadence` is the weekly
+// rhythm (which days a track is eligible); `module.progression_json` is the
+// session-generator rule (NULL = "just advance to the next Unit"). The data
+// UPDATEs match by the seed's exact names (em dashes included); on a fresh vault
+// they touch nothing (seed import runs after migration and writes the same values
+// from the YAML), on an existing v4 vault they backfill without disturbing any
+// status, FSRS state, or logged session. Additive + idempotent: the JSON values
+// contain no ';', so `apply_additive`'s statement split is safe, and re-running
+// the UPDATEs just re-writes the same values.
+const SCHEMA_V5: &str = "\
+ALTER TABLE track ADD COLUMN cadence TEXT;
+ALTER TABLE module ADD COLUMN progression_json TEXT;
+UPDATE track SET cadence='daily'       WHERE name='Languages';
+UPDATE track SET cadence='daily'       WHERE name='Mathematics';
+UPDATE track SET cadence='daily'       WHERE name='Memory & Mnemonics';
+UPDATE track SET cadence='5x_week'     WHERE name='Christian Theology';
+UPDATE track SET cadence='5x_week'     WHERE name='Philosophy';
+UPDATE track SET cadence='4x_week'     WHERE name='History';
+UPDATE track SET cadence='4x_week'     WHERE name='Politics & Political Theory';
+UPDATE track SET cadence='4x_week'     WHERE name='Physics';
+UPDATE track SET cadence='4x_week'     WHERE name='Engineering';
+UPDATE track SET cadence='3x_week'     WHERE name='Rhetoric';
+UPDATE track SET cadence='3x_week'     WHERE name='Logic';
+UPDATE track SET cadence='3x_week'     WHERE name='Economics';
+UPDATE track SET cadence='3x_week'     WHERE name='Statecraft';
+UPDATE track SET cadence='3x_week'     WHERE name='Military & Combat';
+UPDATE track SET cadence='3x_week'     WHERE name='Method & Meta-Learning';
+UPDATE track SET cadence='2x_week'     WHERE name='Geopolitics';
+UPDATE track SET cadence='2x_week'     WHERE name='Business';
+UPDATE track SET cadence='Mon,Wed,Fri' WHERE name='Physical Conditioning';
+UPDATE module SET progression_json='{\"type\":\"linear_progression\",\"increment_kg\":2.5,\"sets\":3,\"reps\":5,\"deload_pct\":10,\"deload_after_misses\":3}' WHERE name='Physical — Novice Linear Progression';
+UPDATE module SET progression_json='{\"type\":\"periodized\",\"model\":\"5/3/1\",\"cycle_weeks\":4,\"deload_week\":4}' WHERE name='Physical — Intermediate Periodization';
+UPDATE module SET progression_json='{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":\"next_grammar_unit\"}' WHERE name='Languages — Koine (NT) Greek';";
+
+const CURRENT_VERSION: i64 = 5;
 
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -63,6 +98,9 @@ pub fn migrate(conn: &Connection) -> Result<()> {
         apply_additive(conn, SCHEMA_V4)?;
         build_search_index(conn)?;
         cleanup_dangling_note_links(conn)?;
+    }
+    if version < 5 {
+        apply_additive(conn, SCHEMA_V5)?;
     }
 
     // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
@@ -210,6 +248,15 @@ mod tests {
             conn.prepare("SELECT entity_id FROM search_fts").is_ok(),
             "search_fts (FTS5) should exist after v4"
         );
+        // v5 additive columns (PRD v1.2 path & cadence).
+        assert!(
+            conn.prepare("SELECT cadence FROM track").is_ok(),
+            "track.cadence should exist after v5"
+        );
+        assert!(
+            conn.prepare("SELECT progression_json FROM module").is_ok(),
+            "module.progression_json should exist after v5"
+        );
 
         // Re-running migration is a no-op (idempotent), not an error.
         migrate(&conn).unwrap();
@@ -289,6 +336,69 @@ mod tests {
             )
             .unwrap();
         assert_eq!(z, 0, "delete trigger drops the note from the index");
+    }
+
+    /// A real v4 vault upgrading to v5: a seeded track + the three algorithmic
+    /// modules get their cadence / progression backfilled by name, while an
+    /// ordinary module is left with NULL progression (advance-to-next-Unit), and
+    /// no other data is disturbed.
+    #[test]
+    fn v4_to_v5_backfills_cadence_and_progression_by_name() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=OFF;").unwrap();
+        conn.execute_batch(SCHEMA_V1).unwrap();
+        apply_additive(&conn, SCHEMA_V2).unwrap();
+        apply_additive(&conn, SCHEMA_V3).unwrap();
+        apply_additive(&conn, SCHEMA_V4).unwrap();
+        conn.execute_batch("PRAGMA user_version=4;").unwrap();
+
+        let now = "2026-06-25T00:00:00Z";
+        conn.execute(
+            "INSERT INTO track(id,name,sort_order,archived,created_at,updated_at)
+             VALUES (1,'Physical Conditioning',0,0,?1,?1), (2,'Languages',1,0,?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO module(id,track_id,name,sort_order,mastery_level,status,created_at,updated_at)
+             VALUES
+               (10,1,'Physical — Novice Linear Progression',0,0,'active',?1,?1),
+               (11,2,'Languages — Koine (NT) Greek',0,0,'active',?1,?1),
+               (12,2,'Languages — Latin',1,0,'planned',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+
+        migrate(&conn).unwrap();
+
+        let cadence: String = conn
+            .query_row("SELECT cadence FROM track WHERE id=1", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(cadence, "Mon,Wed,Fri", "Physical cadence backfilled");
+
+        let prog: String = conn
+            .query_row("SELECT progression_json FROM module WHERE id=10", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(
+            prog.contains("linear_progression") && prog.contains("\"increment_kg\":2.5"),
+            "novice LP rule backfilled: {prog}"
+        );
+        let vocab: String = conn
+            .query_row("SELECT progression_json FROM module WHERE id=11", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(vocab.contains("vocab_batch"), "Greek vocab rule backfilled");
+
+        // An ordinary module keeps NULL progression (advance-to-next-Unit).
+        let latin: Option<String> = conn
+            .query_row("SELECT progression_json FROM module WHERE id=12", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(latin.is_none(), "non-algorithmic module stays NULL");
     }
 
     /// The v4 cleanup removes inbound note→note links whose target was already

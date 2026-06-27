@@ -14,6 +14,7 @@ mod error;
 mod fsrs;
 mod mastery;
 mod metrics;
+mod path;
 mod seed;
 mod settings;
 mod state;
@@ -194,6 +195,7 @@ pub fn run() {
             commands::log::previous_performance,
             commands::log::overload_suggestion,
             commands::today::today_summary,
+            commands::today::forward_plan,
             commands::progress::progress_stats,
             commands::dashboard::dashboard,
             commands::data::backup_now,

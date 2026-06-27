@@ -164,6 +164,15 @@ pub fn today_summary(state: State<AppState>) -> Result<TodaySummary> {
     })
 }
 
+/// The predetermined-path forward engine (PRD v1.2 §6.1): the per-track steps for
+/// every track scheduled today by its cadence. Pairs with `today_summary`, which
+/// still supplies the due-review batch and streak.
+#[tauri::command]
+pub fn forward_plan(state: State<AppState>) -> Result<ForwardPlan> {
+    let g = state.lock()?;
+    crate::path::forward_plan(&g.conn, Local::now().date_naive())
+}
+
 fn next_step(conn: &Connection) -> Result<Option<NextStep>> {
     // Prefer the next non-done unit inside an active module; else any non-done
     // unit in curriculum order.

@@ -7,6 +7,7 @@ export interface Track {
   goal: string | null;
   sortOrder: number;
   archived: boolean;
+  cadence: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -19,6 +20,7 @@ export interface Module {
   sortOrder: number;
   masteryLevel: number;
   status: string;
+  progressionJson: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -228,6 +230,40 @@ export interface TodaySummary {
   nextStep: NextStep | null;
   daysSinceActive: number;
   catchUp: boolean;
+}
+
+// ---- Path & cadence forward engine (PRD v1.2 §6.1, §6.2.2, §6.6) ----------
+
+export interface GeneratedStep {
+  exerciseOrStep: string;
+  target: string | null;
+  metricJson: string | null;
+  note: string | null;
+}
+
+export interface GeneratedSession {
+  kind: string;
+  title: string;
+  steps: GeneratedStep[];
+  note: string | null;
+}
+
+export interface ForwardItem {
+  trackId: number;
+  trackName: string;
+  cadence: string | null;
+  moduleId: number | null;
+  moduleName: string | null;
+  nextUnitId: number | null;
+  nextUnitLabel: string | null;
+  templateId: number | null;
+  generated: GeneratedSession | null;
+}
+
+export interface ForwardPlan {
+  date: string;
+  weekday: string;
+  scheduled: ForwardItem[];
 }
 
 export interface StateCount {

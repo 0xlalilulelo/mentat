@@ -7,6 +7,7 @@ import type {
   Dashboard,
   Deck,
   DurabilityStatus,
+  ForwardPlan,
   Graph,
   GradePreview,
   Highlight,
@@ -335,6 +336,7 @@ export interface SessionInput {
 
 // ---- Today / Progress -----------------------------------------------------
 export const todaySummary = () => invoke<TodaySummary>("today_summary");
+export const forwardPlan = () => invoke<ForwardPlan>("forward_plan");
 export const progressStats = () => invoke<ProgressStats>("progress_stats");
 export const dashboard = () => invoke<Dashboard>("dashboard");
 

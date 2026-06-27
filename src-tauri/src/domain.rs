@@ -26,6 +26,7 @@ dto!(Track {
     goal: Option<String>,
     sort_order: i64,
     archived: bool,
+    cadence: Option<String>, // weekly rhythm (PRD v1.2 §6.2.2); None = treat as daily
     created_at: String,
     updated_at: String,
 });
@@ -38,6 +39,7 @@ dto!(Module {
     sort_order: i64,
     mastery_level: i64,
     status: String,
+    progression_json: Option<String>, // session-generator rule (PRD v1.2 §6.6); None = advance to next Unit
     created_at: String,
     updated_at: String,
 });
@@ -458,6 +460,47 @@ dto!(ProgressionSeries {
 dto!(Dashboard {
     tiles: Vec<TrackTile>,
     series: ProgressionSeries,
+});
+
+// ---- Path & cadence forward engine (PRD v1.2 §6.1, §6.2.2, §6.6) ----------
+
+// One step of a generated session (a lift to load, or a study instruction).
+// `metric_json` pre-fills the logger; `target` is the human-readable bar.
+dto!(GeneratedStep {
+    exercise_or_step: String,
+    target: Option<String>,
+    metric_json: Option<String>,
+    note: Option<String>,
+});
+
+// A session synthesized from a module's progression rule, handed to the logger.
+dto!(GeneratedSession {
+    kind: String, // linear_progression | periodized | vocab_batch
+    title: String,
+    steps: Vec<GeneratedStep>,
+    note: Option<String>,
+});
+
+// One scheduled track's forward step for today: either a generated session or
+// the next prescribed Unit (when the module has no progression rule).
+dto!(ForwardItem {
+    track_id: i64,
+    track_name: String,
+    cadence: Option<String>,
+    module_id: Option<i64>,
+    module_name: Option<String>,
+    next_unit_id: Option<i64>,
+    next_unit_label: Option<String>,
+    template_id: Option<i64>, // a routine to log a generated session against, if one exists
+    generated: Option<GeneratedSession>,
+});
+
+// The day's forward plan: the per-track steps for every track scheduled today by
+// its cadence. The due-review batch and streak still come from `today_summary`.
+dto!(ForwardPlan {
+    date: String,
+    weekday: String,
+    scheduled: Vec<ForwardItem>,
 });
 
 // ---- Periodization / progressive overload (PRD §6.6) ----------------------

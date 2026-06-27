@@ -25,6 +25,7 @@ tracks:
 
   # ===========================================================================
   - name: Philosophy
+    cadence: 5x_week
     goal: Master the full historical sweep of the Western philosophical conversation — ancient to contemporary — across logic, epistemology, ethics, and metaphysics.
     modules:
       - name: Philosophy — Orientation Histories
@@ -127,6 +128,7 @@ tracks:
 
   # ===========================================================================
   - name: History
+    cadence: 4x_week
     goal: Build a rigorous chronological command of world and Western history, anchored in primary sources and an understanding of how history is written.
     modules:
       - name: History — World Spine
@@ -162,6 +164,7 @@ tracks:
 
   # ===========================================================================
   - name: Politics & Political Theory
+    cadence: 4x_week
     goal: Trace the canon of political philosophy as a continuing argument, from Plato to Rawls, reading each thinker as a response to predecessors.
     modules:
       - name: Politics — Ancient & Medieval
@@ -220,6 +223,7 @@ tracks:
 
   # ===========================================================================
   - name: Geopolitics
+    cadence: 2x_week
     goal: Master the classical and contemporary theories of geographic power and test them against the historical and current record.
     modules:
       - name: Geopolitics — Classical Foundations
@@ -257,6 +261,7 @@ tracks:
 
   # ===========================================================================
   - name: Economics
+    cadence: 3x_week
     goal: Combine a modern formal grounding (micro/macro) with the primary-source history of economic thought and its great debates.
     modules:
       - name: Economics — Intuition & Principles
@@ -296,6 +301,7 @@ tracks:
 
   # ===========================================================================
   - name: Mathematics
+    cadence: daily
     goal: Build rigorous, proof-based mathematical maturity from foundations through analysis, algebra, and topology. Retention comes primarily from doing problems.
     modules:
       - name: Mathematics — Proofs
@@ -346,6 +352,7 @@ tracks:
 
   # ===========================================================================
   - name: Physics
+    cadence: 4x_week
     goal: A serious self-study physics sequence from classical mechanics to quantum and relativity, learned by solving problems with the math running alongside.
     modules:
       - name: Physics — Intro Mechanics
@@ -400,6 +407,7 @@ tracks:
 
   # ===========================================================================
   - name: Rhetoric
+    cadence: 3x_week
     goal: Master classical rhetorical theory and practice it through the progymnasmata and modern composition — the "rhetoric" stage of the trivium.
     modules:
       - name: Rhetoric — Classical Theory
@@ -426,6 +434,7 @@ tracks:
 
   # ===========================================================================
   - name: Business
+    cadence: 2x_week
     goal: Working fluency in management, strategy, finance, accounting, and entrepreneurship via the canonical practitioner and textbook literature.
     modules:
       - name: Business — Overview
@@ -487,6 +496,7 @@ tracks:
 
   # ===========================================================================
   - name: Logic
+    cadence: 3x_week
     goal: Develop logic as a trainable skill — informal and traditional, then formal/symbolic, then mathematical logic to Gödel.
     modules:
       - name: Logic — Informal & Traditional
@@ -514,9 +524,11 @@ tracks:
 
   # ===========================================================================
   - name: Languages
+    cadence: daily
     goal: Reading proficiency for scholarly access to theology, philosophy, and the classics. Vocabulary and paradigms are the daily spaced-repetition core.
     modules:
       - name: Languages — Koine (NT) Greek
+        progression: {type: vocab_batch, new_per_day: 15, plus: next_grammar_unit}
         units:
           - name: "Mounce — Basics of Biblical Greek Grammar"
             resource: { title: "Basics of Biblical Greek Grammar", author: "William Mounce", edition: "4th ed., Zondervan", isbn: "9780310537434" }
@@ -554,6 +566,7 @@ tracks:
 
   # ===========================================================================
   - name: Christian Theology
+    cadence: 5x_week
     goal: Rigorous study across the whole tradition — Catholic, Orthodox, Protestant, Anglican, and the shared patristic heritage — sequenced as a seminary would, keeping study and prayer together.
     modules:
       - name: Theology — Scripture
@@ -706,6 +719,7 @@ tracks:
 
   # ===========================================================================
   - name: Statecraft
+    cadence: 3x_week
     goal: The practitioner's craft of acquiring, holding, and exercising power — advice-to-rulers, diplomacy, grand strategy as practiced, intelligence, and statesman case-studies. Distinct from political theory and geopolitics.
     modules:
       - name: Statecraft — Classical Advice & Realpolitik
@@ -773,6 +787,7 @@ tracks:
 
   # ===========================================================================
   - name: Military & Combat
+    cadence: 3x_week
     goal: All three dimensions of war — strategic theory, military history, and practical/physical competence — in the warrior-scholar tradition, with the physical strand paired to conditioning.
     modules:
       - name: Military — Theory & Strategy
@@ -869,6 +884,7 @@ tracks:
 
   # ===========================================================================
   - name: Engineering
+    cadence: 4x_week
     goal: A rigorous general engineering-science foundation built on the math and physics tracks — mechanics, thermal-fluids, materials, and the electrical/signals/controls chain — with simulation and build-projects substituting for labs.
     modules:
       - name: Engineering — Statics
@@ -944,15 +960,18 @@ tracks:
   # CAPACITY / META TRACKS
   # ===========================================================================
   - name: Physical Conditioning
+    cadence: Mon,Wed,Fri
     goal: A periodized multi-year strength and conditioning base — the "sound mind in sound body" foundation — logged with the same session machinery as study.
     modules:
       - name: Physical — Novice Linear Progression
+        progression: {type: linear_progression, increment_kg: 2.5, sets: 3, reps: 5, deload_pct: 10, deload_after_misses: 3}
         outcome: ~3–6 months of fast newbie gains on a barbell program until stalls signal readiness for periodization.
         units:
           - name: "Run a novice linear-progression program (3×5), logging every session"
           - name: "Rippetoe — Starting Strength: Basic Barbell Training"
             resource: { title: "Starting Strength: Basic Barbell Training", author: "Mark Rippetoe", edition: "3rd ed., Aasgaard", isbn: "9780982522752" }
       - name: Physical — Intermediate Periodization
+        progression: {type: periodized, model: "5/3/1", cycle_weeks: 4, deload_week: 4}
         prereqs: [Physical — Novice Linear Progression]
         units:
           - name: "Transition to an intermediate periodized program (Texas Method / 5-3-1)"
@@ -965,6 +984,7 @@ tracks:
 
   # ===========================================================================
   - name: Memory & Mnemonics
+    cadence: daily
     goal: Train the method of loci and number systems, then maintain encoded material long-term via spaced repetition. Palaces are first-class review objects.
     modules:
       - name: Memory — Method of Loci Foundations
@@ -981,6 +1001,7 @@ tracks:
 
   # ===========================================================================
   - name: Method & Meta-Learning
+    cadence: 3x_week
     goal: The "how to study" layer that underwrites every track — reading well, taking smart notes, and practicing deliberately.
     modules:
       - name: Method — Reading, Notes & Deliberate Practice

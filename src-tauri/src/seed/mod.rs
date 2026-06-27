@@ -26,6 +26,9 @@ pub struct SeedTrack {
     pub goal: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    /// Weekly rhythm (PRD v1.2 §6.2.2): 'daily' | 'Nx_week' | 'Mon,Wed,Fri'.
+    #[serde(default)]
+    pub cadence: Option<String>,
     #[serde(default)]
     pub modules: Vec<SeedModule>,
 }
@@ -37,6 +40,10 @@ pub struct SeedModule {
     pub outcome: Option<String>,
     #[serde(default)]
     pub prereqs: Vec<String>,
+    /// Session-generator rule (PRD v1.2 §6.6) as a JSON object; stored verbatim
+    /// in `module.progression_json`. Absent → advance to the next Unit.
+    #[serde(default)]
+    pub progression: Option<serde_json::Value>,
     #[serde(default)]
     pub units: Vec<SeedUnit>,
 }
@@ -89,9 +96,9 @@ pub fn import_seed(conn: &mut Connection, json: &str) -> Result<CurriculumStats>
 
     for (ti, t) in seed.tracks.iter().enumerate() {
         tx.execute(
-            "INSERT INTO track(name, description, goal, sort_order, archived, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5)",
-            params![t.name, t.description, t.goal, ti as i64, now],
+            "INSERT INTO track(name, description, goal, sort_order, archived, cadence, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, 0, ?5, ?6, ?6)",
+            params![t.name, t.description, t.goal, ti as i64, t.cadence, now],
         )?;
         let track_id = tx.last_insert_rowid();
 
@@ -103,10 +110,12 @@ pub fn import_seed(conn: &mut Connection, json: &str) -> Result<CurriculumStats>
         )?;
 
         for (mi, m) in t.modules.iter().enumerate() {
+            // Store the generator rule as compact JSON text; absent → NULL.
+            let progression_json = m.progression.as_ref().map(|v| v.to_string());
             tx.execute(
-                "INSERT INTO module(track_id, name, outcome, sort_order, mastery_level, status, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, 0, 'planned', ?5, ?5)",
-                params![track_id, m.name, m.outcome, mi as i64, now],
+                "INSERT INTO module(track_id, name, outcome, sort_order, mastery_level, status, progression_json, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, ?4, 0, 'planned', ?5, ?6, ?6)",
+                params![track_id, m.name, m.outcome, mi as i64, progression_json, now],
             )?;
             let module_id = tx.last_insert_rowid();
             module_ids.insert(m.name.clone(), module_id);
@@ -193,8 +202,9 @@ mod tests {
     // snake_case keys, matching the YAML→JSON the importer consumes.
     const MINI: &str = r#"{
       "tracks": [
-        { "name": "T", "goal": "g", "modules": [
-          { "name": "M1", "units": [ { "name": "U1", "resource": { "title": "B", "public_domain": true } } ] },
+        { "name": "T", "goal": "g", "cadence": "Mon,Wed,Fri", "modules": [
+          { "name": "M1", "progression": {"type":"linear_progression","increment_kg":2.5},
+            "units": [ { "name": "U1", "resource": { "title": "B", "public_domain": true } } ] },
           { "name": "M2", "prereqs": ["M1"], "units": [ { "name": "U2" } ] }
         ] }
       ],
@@ -236,6 +246,31 @@ mod tests {
             })
             .unwrap();
         assert_eq!(pd, 1, "public_domain flag parsed");
+
+        // v1.2: cadence on the track and a JSON progression rule on M1.
+        let cadence: Option<String> = conn
+            .query_row("SELECT cadence FROM track WHERE name='T'", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(cadence.as_deref(), Some("Mon,Wed,Fri"), "cadence imported");
+        let prog: Option<String> = conn
+            .query_row(
+                "SELECT progression_json FROM module WHERE name='M1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(
+            prog.as_deref().unwrap_or("").contains("linear_progression"),
+            "progression rule imported as JSON text: {prog:?}"
+        );
+        let m2_prog: Option<String> = conn
+            .query_row(
+                "SELECT progression_json FROM module WHERE name='M2'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(m2_prog.is_none(), "module without a rule stays NULL");
 
         let _ = std::fs::remove_dir_all(&vault.root);
     }

@@ -18,6 +18,7 @@ fn map_track(row: &Row) -> rusqlite::Result<Track> {
         goal: row.get("goal")?,
         sort_order: row.get("sort_order")?,
         archived: row.get("archived")?,
+        cadence: row.get("cadence")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
@@ -32,6 +33,7 @@ pub(crate) fn map_module(row: &Row) -> rusqlite::Result<Module> {
         sort_order: row.get("sort_order")?,
         mastery_level: row.get("mastery_level")?,
         status: row.get("status")?,
+        progression_json: row.get("progression_json")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
     })
@@ -51,9 +53,9 @@ fn map_unit(row: &Row) -> rusqlite::Result<Unit> {
 }
 
 const TRACK_COLS: &str =
-    "id, name, description, goal, sort_order, archived, created_at, updated_at";
-pub(crate) const MODULE_COLS: &str =
-    "id, track_id, name, outcome, sort_order, mastery_level, status, created_at, updated_at";
+    "id, name, description, goal, sort_order, archived, cadence, created_at, updated_at";
+pub(crate) const MODULE_COLS: &str = "id, track_id, name, outcome, sort_order, mastery_level, \
+    status, progression_json, created_at, updated_at";
 const UNIT_COLS: &str =
     "id, module_id, name, resource_id, sort_order, status, created_at, updated_at";
 
