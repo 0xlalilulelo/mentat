@@ -499,6 +499,27 @@ export interface ConsolidationItem {
   moduleId: number | null;
 }
 
+// ---- Curriculum file → resource auto-linker -------------------------------
+
+export interface LinkProposal {
+  resourceId: number;
+  resourceTitle: string;
+  trackName: string | null;
+  filePath: string;
+  format: string;
+  method: string; // isbn | title+author | title
+  score: number;
+  alreadyLinked: boolean;
+}
+
+export interface LinkScan {
+  root: string;
+  proposals: LinkProposal[];
+  unmatchedResources: number;
+  filesScanned: number;
+  filesUnused: number;
+}
+
 // ---- Tagging (PRD §5.1, §6.10) --------------------------------------------
 
 export interface Tag {

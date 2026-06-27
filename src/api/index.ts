@@ -11,6 +11,7 @@ import type {
   ForwardPlan,
   Graph,
   GradePreview,
+  LinkScan,
   Highlight,
   MasteryAssessment,
   MemoryPalace,
@@ -364,6 +365,10 @@ export const restoreBackup = (snapshotPath: string) =>
   invoke<CurriculumStats>("restore_backup", { snapshotPath });
 export const importSeedFromPath = (path: string) =>
   invoke<CurriculumStats>("import_seed_from_path", { path });
+// ---- Curriculum file → resource auto-linker -------------------------------
+export const scanLibrary = (root: string) => invoke<LinkScan>("scan_library", { root });
+export const applyLinks = (links: { resourceId: number; filePath: string }[]) =>
+  invoke<number>("apply_links", { links });
 export const curriculumSeeded = () => invoke<boolean>("curriculum_seeded");
 export const restoreTest = () => invoke<RestoreTestResult>("restore_test");
 export const recordOffsiteCopy = () => invoke<string>("record_offsite_copy");

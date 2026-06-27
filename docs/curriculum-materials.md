@@ -110,12 +110,26 @@ its file, open it in one click thereafter.
   file (to-acquire), and a few files may have no seeded resource. The report a
   linker produces (below) makes this explicit.
 
-## Recommended next step (not auto-run this session)
+## Update — EPUB reader + auto-linker (implemented)
 
-A **dry-run auto-linker**: a core function that walks a user-chosen root, matches
-files to resources *within each track folder* by normalized title/author, and
-returns a proposed `(resource → file_path)` table **without writing**, plus a list
-of unmatched files and unmatched resources. The user reviews, then an explicit
-*Apply* writes `file_path` only for confirmed matches. This stays generic (it
-matches strings, knows no subjects), is unit-testable, and never mutates the live
-vault on a guess — which is why it is proposed rather than run blindly here.
+Both the reader and the linker now exist:
+
+- **Embedded EPUB reader** (`src/components/EpubReader.tsx`, epub.js): a resource
+  whose attached file is `.epub` gets a **Read/Resume** button + progress bar in
+  the Library; the reader restores the last position (CFI) and saves it per
+  resource (auto-marking `finished` at ≈100%). Bytes are read on demand via
+  `read_resource_file` (`tauri::ipc::Response` → `ArrayBuffer`); files are never
+  copied into the vault. PDFs/other formats still open in the OS app via *Open*.
+- **Dry-run auto-linker** (`src-tauri/src/linker.rs`, Settings → **Link
+  curriculum files**): walks a chosen root, derives each file's title/author/ISBN
+  (from a sibling Calibre `metadata.opf` when present, else the file/folder name),
+  and matches to seeded resources by **ISBN → title+author → title**, preferring
+  EPUB over PDF. It **writes nothing** until you approve: the UI default-checks
+  only the high-confidence matches (ISBN / title+author) and leaves bare-title
+  matches unchecked. A real-data run over `curriculum book list/` matched ~226 of
+  324 resources (4 by ISBN, 56 title+author, 166 title-only for review). `apply`
+  re-checks each path is a real file before writing `file_path`.
+
+So the connection mechanism is end-to-end: **Link** to populate `file_path` at
+scale, then **Read** (EPUB) or **Open** (any format) — all by reference, nothing
+copied into the vault or committed to git.

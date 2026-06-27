@@ -6,6 +6,7 @@ pub mod dashboard;
 pub mod data;
 pub mod graph;
 pub mod library;
+pub mod linker;
 pub mod log;
 pub mod mastery;
 pub mod notes;

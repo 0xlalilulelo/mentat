@@ -532,6 +532,30 @@ dto!(ConsolidationItem {
     module_id: Option<i64>,   // the module a unit re-work logs against
 });
 
+// ---- Curriculum file → resource auto-linker (data wiring) -----------------
+
+// One proposed link from a seeded resource to a document file on disk, with how
+// it was matched and how strong the match is. Dry-run: the user approves before
+// anything is written.
+dto!(LinkProposal {
+    resource_id: i64,
+    resource_title: String,
+    track_name: Option<String>,
+    file_path: String,
+    format: String, // epub | pdf | mobi | azw3 | djvu
+    method: String, // isbn | title+author | title
+    score: f64,
+    already_linked: bool, // the resource already had a file_path
+});
+
+dto!(LinkScan {
+    root: String,
+    proposals: Vec<LinkProposal>,
+    unmatched_resources: i64,
+    files_scanned: i64,
+    files_unused: i64,
+});
+
 // ---- Tagging (cross-cutting; PRD §5.1, §6.10) -----------------------------
 
 dto!(Tag {

@@ -5,6 +5,7 @@ import type {
   CurriculumStats,
   Deck,
   DurabilityStatus,
+  LinkScan,
   ModuleBrief,
   RestoreTestResult,
   Settings as SettingsT,
@@ -138,6 +139,8 @@ export default function Settings() {
 
       <Durability />
 
+      <LibraryLinker onApplied={() => void stats.reload()} />
+
       {stats.data && stats.data.tracks === 0 && (
         <Panel title="Seed the curriculum">
           <p className="dim" style={{ marginTop: 0 }}>
@@ -264,6 +267,141 @@ function Durability() {
               </span>
             </div>
           )}
+        </>
+      )}
+    </Panel>
+  );
+}
+
+// Curriculum file → resource auto-linker: scan a folder (dry-run), review the
+// proposed matches, apply the approved ones. Files stay in place (linked by path).
+function LibraryLinker({ onApplied }: { onApplied: () => void }) {
+  const toast = useToast();
+  const [scan, setScan] = useState<LinkScan | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+
+  const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
+
+  const runScan = async () => {
+    try {
+      const root = await open({ directory: true, multiple: false });
+      if (typeof root !== "string") return;
+      setBusy(true);
+      const result = await api.scanLibrary(root);
+      setScan(result);
+      // Default-check confident matches (ISBN / title+author) that aren't already
+      // linked; leave bare-title matches for the user to opt into.
+      const def = new Set<number>();
+      for (const p of result.proposals) {
+        if (!p.alreadyLinked && p.method !== "title") def.add(p.resourceId);
+      }
+      setSelected(def);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const toggle = (id: number) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+
+  const apply = async () => {
+    if (!scan) return;
+    const links = scan.proposals
+      .filter((p) => selected.has(p.resourceId))
+      .map((p) => ({ resourceId: p.resourceId, filePath: p.filePath }));
+    if (links.length === 0) {
+      toast("Nothing selected", true);
+      return;
+    }
+    setBusy(true);
+    try {
+      const n = await api.applyLinks(links);
+      toast(`Linked ${n} file${n === 1 ? "" : "s"}`);
+      setScan(null);
+      setSelected(new Set());
+      onApplied();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel
+      title="Link curriculum files"
+      action={
+        <Btn variant="subtle" disabled={busy} onClick={() => void runScan()}>
+          {busy && !scan ? "Scanning…" : "Scan a folder…"}
+        </Btn>
+      }
+    >
+      <p className="dim" style={{ marginTop: 0 }}>
+        Match document files (EPUB / PDF / …) to seeded resources by ISBN or title and attach them by
+        path. Files stay where they are — nothing is copied into the vault or committed. Dry-run:
+        review the proposals before applying.
+      </p>
+      {scan && (
+        <>
+          <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+            {scan.proposals.length} match{scan.proposals.length === 1 ? "" : "es"} · {scan.filesScanned}{" "}
+            files scanned · {scan.unmatchedResources} resources unmatched · {selected.size} selected
+          </div>
+          {scan.proposals.length === 0 ? (
+            <Empty>No matches in that folder.</Empty>
+          ) : (
+            <div className="list" style={{ maxHeight: "46vh", overflowY: "auto" }}>
+              {scan.proposals.map((p) => (
+                <label
+                  key={p.resourceId}
+                  className="list-item"
+                  style={{ cursor: "pointer", alignItems: "flex-start" }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selected.has(p.resourceId)}
+                    onChange={() => toggle(p.resourceId)}
+                    style={{ width: "auto", marginTop: 3 }}
+                  />
+                  <div className="grow">
+                    <div className="title truncate">
+                      {p.resourceTitle}
+                      {p.alreadyLinked && (
+                        <span className="muted" style={{ fontSize: 11 }}> · already linked</span>
+                      )}
+                    </div>
+                    <div className="sub truncate">
+                      {p.trackName ? `${p.trackName} · ` : ""}→ {baseName(p.filePath)}
+                    </div>
+                  </div>
+                  <Pill tone={p.format === "epub" ? "accent" : undefined}>{p.format}</Pill>
+                  <Pill tone={p.method === "isbn" ? "accent" : undefined}>{p.method}</Pill>
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="row" style={{ marginTop: 12 }}>
+            <Btn variant="primary" disabled={busy || selected.size === 0} onClick={() => void apply()}>
+              Apply {selected.size} link{selected.size === 1 ? "" : "s"}
+            </Btn>
+            <Btn
+              variant="ghost"
+              onClick={() => {
+                setScan(null);
+                setSelected(new Set());
+              }}
+            >
+              Cancel
+            </Btn>
+          </div>
         </>
       )}
     </Panel>

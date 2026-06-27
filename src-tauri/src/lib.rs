@@ -12,6 +12,7 @@ mod db;
 mod domain;
 mod error;
 mod fsrs;
+mod linker;
 mod mastery;
 mod metrics;
 mod path;
@@ -158,6 +159,8 @@ pub fn run() {
             commands::library::set_reading_progress,
             commands::library::reading_locations,
             commands::library::set_reading_locations,
+            commands::linker::scan_library,
+            commands::linker::apply_links,
             commands::library::list_highlights,
             commands::library::create_highlight,
             commands::library::delete_highlight,
