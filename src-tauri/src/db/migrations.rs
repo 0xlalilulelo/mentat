@@ -74,7 +74,18 @@ UPDATE module SET progression_json='{\"type\":\"linear_progression\",\"increment
 UPDATE module SET progression_json='{\"type\":\"periodized\",\"model\":\"5/3/1\",\"cycle_weeks\":4,\"deload_week\":4}' WHERE name='Physical — Intermediate Periodization';
 UPDATE module SET progression_json='{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":\"next_grammar_unit\"}' WHERE name='Languages — Koine (NT) Greek';";
 
-const CURRENT_VERSION: i64 = 5;
+// v6 (EPUB reader): per-resource reading progress. `read_locator` is the EPUB CFI
+// of the last position (a page anchor for a future PDF reader); `read_percent` is
+// 0–100 through the book; `read_at` is the last-read timestamp; `read_locations`
+// caches epub.js's generated locations JSON so the percentage map is computed once
+// per book instead of on every open. All nullable; existing rows unaffected.
+const SCHEMA_V6: &str = "\
+ALTER TABLE resource ADD COLUMN read_locator TEXT;
+ALTER TABLE resource ADD COLUMN read_percent REAL;
+ALTER TABLE resource ADD COLUMN read_at TEXT;
+ALTER TABLE resource ADD COLUMN read_locations TEXT;";
+
+const CURRENT_VERSION: i64 = 6;
 
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -101,6 +112,9 @@ pub fn migrate(conn: &Connection) -> Result<()> {
     }
     if version < 5 {
         apply_additive(conn, SCHEMA_V5)?;
+    }
+    if version < 6 {
+        apply_additive(conn, SCHEMA_V6)?;
     }
 
     // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
@@ -256,6 +270,14 @@ mod tests {
         assert!(
             conn.prepare("SELECT progression_json FROM module").is_ok(),
             "module.progression_json should exist after v5"
+        );
+        // v6 reading-progress columns.
+        assert!(
+            conn.prepare(
+                "SELECT read_locator, read_percent, read_at, read_locations FROM resource"
+            )
+            .is_ok(),
+            "resource reading-progress columns should exist after v6"
         );
 
         // Re-running migration is a no-op (idempotent), not an error.

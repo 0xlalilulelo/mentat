@@ -58,6 +58,9 @@ export interface Resource {
   trackId: number | null;
   notes: string | null;
   resurfaceEveryDays: number | null;
+  readLocator: string | null;
+  readPercent: number | null;
+  readAt: string | null;
   sortOrder: number;
   createdAt: string;
   updatedAt: string;

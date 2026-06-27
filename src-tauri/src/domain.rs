@@ -77,6 +77,9 @@ dto!(Resource {
     track_id: Option<i64>,
     notes: Option<String>,
     resurface_every_days: Option<i64>, // per-source resurfacing cadence (PRD §6.5)
+    read_locator: Option<String>,      // last reading position (EPUB CFI); null = unread
+    read_percent: Option<f64>,         // 0–100 through the book
+    read_at: Option<String>,           // last-read timestamp
     sort_order: i64,
     created_at: String,
     updated_at: String,

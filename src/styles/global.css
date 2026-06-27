@@ -1288,3 +1288,85 @@ input.set-num {
   margin-bottom: 16px;
   font-size: 13px;
 }
+
+/* ---- EPUB reader (epub.js) ---------------------------------------------- */
+.reader-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+.reader-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.reader-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+}
+.reader-pct {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--accent);
+}
+.reader-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+}
+/* A warm parchment reading surface behind the EPUB's own (usually light) page. */
+.reader-viewer {
+  flex: 1;
+  min-width: 0;
+  background: #f5efe0;
+}
+.reader-nav {
+  width: 52px;
+  flex: none;
+  background: none;
+  border: none;
+  color: var(--text-faint);
+  font-size: 34px;
+  font-family: var(--serif);
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s;
+}
+.reader-nav:hover {
+  color: var(--accent);
+  background: var(--bg-1);
+}
+.reader-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.reader-err {
+  color: var(--bad);
+  font-size: 13px;
+}
+
+/* Inline reading-progress bar on a Library resource. */
+.read-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--bg-3);
+  overflow: hidden;
+  flex: 1;
+}
+.read-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

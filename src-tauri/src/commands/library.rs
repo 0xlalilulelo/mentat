@@ -12,8 +12,8 @@ use std::fs;
 use tauri::State;
 
 const RESOURCE_COLS: &str = "id, title, author, edition, translator, isbn, public_domain, \
-    acquire_status, file_path, track_id, notes, resurface_every_days, sort_order, created_at, \
-    updated_at";
+    acquire_status, file_path, track_id, notes, resurface_every_days, read_locator, read_percent, \
+    read_at, sort_order, created_at, updated_at";
 
 fn map_resource(row: &Row) -> rusqlite::Result<Resource> {
     Ok(Resource {
@@ -29,6 +29,9 @@ fn map_resource(row: &Row) -> rusqlite::Result<Resource> {
         track_id: row.get("track_id")?,
         notes: row.get("notes")?,
         resurface_every_days: row.get("resurface_every_days")?,
+        read_locator: row.get("read_locator")?,
+        read_percent: row.get("read_percent")?,
+        read_at: row.get("read_at")?,
         sort_order: row.get("sort_order")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
@@ -204,6 +207,92 @@ pub fn delete_resource(state: State<AppState>, id: i64) -> Result<()> {
     let g = state.lock()?;
     g.conn
         .execute("DELETE FROM resource WHERE id=?1", params![id])?;
+    Ok(())
+}
+
+// ---- EPUB reader: file bytes + reading progress (on-device) ---------------
+
+/// Return the raw bytes of a resource's attached file. Uses `tauri::ipc::Response`
+/// (not a JSON-serialized `Vec<u8>`) so the payload skips JSON encoding and arrives
+/// in JS as an `ArrayBuffer` — handed straight to epub.js. The file is referenced
+/// in place (not copied into the vault); we read it on demand.
+#[tauri::command]
+pub fn read_resource_file(
+    state: State<AppState>,
+    resource_id: i64,
+) -> Result<tauri::ipc::Response> {
+    let g = state.lock()?;
+    let path: Option<String> = g
+        .conn
+        .query_row(
+            "SELECT file_path FROM resource WHERE id=?1",
+            params![resource_id],
+            |r| r.get(0),
+        )
+        .map_err(|_| Error::NotFound(format!("resource {resource_id}")))?;
+    let path = path.ok_or_else(|| Error::Invalid("resource has no attached file".into()))?;
+    if !std::path::Path::new(&path).is_file() {
+        return Err(Error::NotFound(format!("file not found: {path}")));
+    }
+    Ok(tauri::ipc::Response::new(std::fs::read(&path)?))
+}
+
+/// Persist a reading position. Stamps `read_at`; auto-marks the resource
+/// `finished` once essentially complete (≥99%), without clobbering an earlier
+/// status before then.
+fn apply_reading_progress(
+    conn: &Connection,
+    id: i64,
+    locator: Option<String>,
+    percent: Option<f64>,
+) -> Result<()> {
+    let pct = percent.map(|p| p.clamp(0.0, 100.0));
+    conn.execute(
+        "UPDATE resource
+            SET read_locator=?2, read_percent=?3, read_at=?4, updated_at=?4,
+                acquire_status = CASE WHEN ?3 >= 99.0 THEN 'finished' ELSE acquire_status END
+          WHERE id=?1",
+        params![id, locator, pct, now_iso()],
+    )?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn set_reading_progress(
+    state: State<AppState>,
+    resource_id: i64,
+    locator: Option<String>,
+    percent: Option<f64>,
+) -> Result<()> {
+    let g = state.lock()?;
+    apply_reading_progress(&g.conn, resource_id, locator, percent)
+}
+
+/// The cached epub.js locations JSON for a book, if generated before (so the
+/// percentage map isn't recomputed on every open). `None` until first generated.
+#[tauri::command]
+pub fn reading_locations(state: State<AppState>, resource_id: i64) -> Result<Option<String>> {
+    let g = state.lock()?;
+    Ok(g.conn
+        .query_row(
+            "SELECT read_locations FROM resource WHERE id=?1",
+            params![resource_id],
+            |r| r.get(0),
+        )
+        .unwrap_or(None))
+}
+
+#[tauri::command]
+pub fn set_reading_locations(
+    state: State<AppState>,
+    resource_id: i64,
+    locations: String,
+) -> Result<()> {
+    let g = state.lock()?;
+    g.conn.execute(
+        "UPDATE resource SET read_locations=?2 WHERE id=?1",
+        params![resource_id, locations],
+    )?;
     Ok(())
 }
 
@@ -669,5 +758,41 @@ mod tests {
         )));
 
         let _ = std::fs::remove_file(&file);
+    }
+
+    #[test]
+    fn reading_progress_persists_and_auto_finishes() {
+        use crate::db::migrations::migrate;
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        let now = "2026-06-26T00:00:00Z";
+        conn.execute(
+            "INSERT INTO resource(id,title,public_domain,acquire_status,sort_order,created_at,updated_at)
+             VALUES (1,'Book',0,'reading',0,?1,?1)",
+            params![now],
+        )
+        .unwrap();
+
+        // Mid-book: locator + percent stored, status untouched.
+        apply_reading_progress(&conn, 1, Some("epubcfi(/6/4!/4/2)".into()), Some(42.0)).unwrap();
+        let (loc, pct, status): (Option<String>, Option<f64>, String) = conn
+            .query_row(
+                "SELECT read_locator, read_percent, acquire_status FROM resource WHERE id=1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(loc.as_deref(), Some("epubcfi(/6/4!/4/2)"));
+        assert_eq!(pct, Some(42.0));
+        assert_eq!(status, "reading", "mid-book does not change status");
+
+        // Reaching the end auto-marks finished.
+        apply_reading_progress(&conn, 1, Some("epubcfi(/6/200!/4/2)".into()), Some(100.0)).unwrap();
+        let status2: String = conn
+            .query_row("SELECT acquire_status FROM resource WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert_eq!(status2, "finished", "≥99% auto-marks finished");
     }
 }

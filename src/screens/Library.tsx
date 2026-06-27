@@ -1,7 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
+// Lazy: epub.js + JSZip (~360 KB) split into their own chunk, loaded only when a
+// book is first opened, keeping the initial bundle lean.
+const EpubReader = lazy(() =>
+  import("../components/EpubReader").then((m) => ({ default: m.EpubReader })),
+);
 import * as api from "../api";
 import type {
   Deck,
@@ -86,6 +91,7 @@ function Reading({ focusId }: { focusId?: number }) {
     [trackId],
   );
   const [selected, setSelected] = useState<number | null>(focusId ?? null);
+  const [reader, setReader] = useState<Resource | null>(null);
 
   // Honour a deep-link target from global search.
   useEffect(() => {
@@ -104,6 +110,7 @@ function Reading({ focusId }: { focusId?: number }) {
   const current = resources.data?.find((r) => r.id === selected) ?? null;
 
   return (
+    <>
     <div className="tracklist-cols">
       <Panel
         title="Resources"
@@ -159,17 +166,50 @@ function Reading({ focusId }: { focusId?: number }) {
       </Panel>
 
       {current ? (
-        <ResourceDetail resource={current} onChanged={() => void resources.reload()} />
+        <ResourceDetail
+          resource={current}
+          onChanged={() => void resources.reload()}
+          onRead={setReader}
+        />
       ) : (
         <Panel>
           <Empty>Select a resource to capture highlights.</Empty>
         </Panel>
       )}
     </div>
+    {reader && (
+      <Suspense
+        fallback={
+          <div className="reader-overlay">
+            <div className="reader-center">
+              <Spinner label="Loading reader…" />
+            </div>
+          </div>
+        }
+      >
+        <EpubReader
+          resource={reader}
+          onClose={() => {
+            setReader(null);
+            void resources.reload();
+          }}
+        />
+      </Suspense>
+    )}
+    </>
   );
 }
 
-function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged: () => void }) {
+function ResourceDetail({
+  resource,
+  onChanged,
+  onRead,
+}: {
+  resource: Resource;
+  onChanged: () => void;
+  onRead: (r: Resource) => void;
+}) {
+  const isEpub = (resource.filePath ?? "").toLowerCase().endsWith(".epub");
   const toast = useToast();
   const decks = useAsync<Deck[]>(() => api.listDecks(), []);
   const highlights = useAsync<Highlight[]>(() => api.listHighlights(resource.id), [resource.id]);
@@ -317,15 +357,34 @@ function ResourceDetail({ resource, onChanged }: { resource: Resource; onChanged
 
       <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>DOCUMENT</div>
       {resource.filePath ? (
-        <div className="row spread" style={{ marginBottom: 16 }}>
-          <span className="mono dim truncate" title={resource.filePath} style={{ flex: 1 }}>
-            {resource.filePath}
-          </span>
-          <div className="row">
-            <Btn variant="primary" onClick={() => void openFile()}>Open</Btn>
-            <Btn variant="subtle" onClick={() => void revealFile()}>Reveal</Btn>
-            <Btn variant="ghost" onClick={() => void detachFile()}>Detach</Btn>
+        <div style={{ marginBottom: 16 }}>
+          <div className="row spread">
+            <span className="mono dim truncate" title={resource.filePath} style={{ flex: 1 }}>
+              {resource.filePath}
+            </span>
+            <div className="row">
+              {isEpub && (
+                <Btn variant="primary" onClick={() => onRead(resource)}>
+                  {resource.readPercent && resource.readPercent > 0 ? "Resume" : "Read"}
+                </Btn>
+              )}
+              <Btn variant={isEpub ? "subtle" : "primary"} onClick={() => void openFile()}>
+                Open
+              </Btn>
+              <Btn variant="subtle" onClick={() => void revealFile()}>Reveal</Btn>
+              <Btn variant="ghost" onClick={() => void detachFile()}>Detach</Btn>
+            </div>
           </div>
+          {isEpub && resource.readPercent != null && resource.readPercent > 0 && (
+            <div className="row" style={{ marginTop: 8, gap: 8 }}>
+              <div className="read-bar">
+                <span style={{ width: `${Math.min(100, Math.round(resource.readPercent))}%` }} />
+              </div>
+              <span className="muted" style={{ fontSize: 11 }}>
+                {Math.round(resource.readPercent)}%
+              </span>
+            </div>
+          )}
         </div>
       ) : (
         <div className="row" style={{ marginBottom: 16 }}>

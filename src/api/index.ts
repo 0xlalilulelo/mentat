@@ -193,6 +193,19 @@ export const setResourceFile = (id: number, filePath: string | null) =>
   invoke<void>("set_resource_file", { id, filePath });
 export const resourceFilePath = (id: number) =>
   invoke<string | null>("resource_file_path", { id });
+// Returns the attached file's raw bytes as an ArrayBuffer (tauri::ipc::Response),
+// handed straight to epub.js.
+export const readResourceFile = (resourceId: number) =>
+  invoke<ArrayBuffer>("read_resource_file", { resourceId });
+export const setReadingProgress = (
+  resourceId: number,
+  locator: string | null,
+  percent: number | null,
+) => invoke<void>("set_reading_progress", { resourceId, locator, percent });
+export const readingLocations = (resourceId: number) =>
+  invoke<string | null>("reading_locations", { resourceId });
+export const setReadingLocations = (resourceId: number, locations: string) =>
+  invoke<void>("set_reading_locations", { resourceId, locations });
 export const createResource = (input: ResourceInput) =>
   invoke<Resource>("create_resource", { input });
 export const updateResource = (id: number, input: ResourceInput) =>
