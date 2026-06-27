@@ -1,14 +1,41 @@
 # Today — how the Guide surface is computed
 
-> Review companion for `src-tauri/src/commands/today.rs` and `src/screens/Today.tsx`.
-> Today is the **Guide** surface (PRD §6.1): it is *computed* from the other
-> primitives and stores nothing of its own. Linear and singular — one clear thing
-> at a time.
+> Review companion for `src-tauri/src/commands/today.rs`, `src-tauri/src/path.rs`,
+> and `src/screens/Today.tsx`. Today is the **Guide** surface (PRD §6.1): it is
+> *computed* from the other primitives and stores nothing of its own.
 
-A single command, `today_summary`, returns one `TodaySummary` DTO; two side
-panels (`resurfacing_today`, `durability_status`) are fetched independently. The
-screen renders four stat tiles, a "Your next move" panel, resurfaced highlights,
-and suggested sessions.
+Today renders from **two** commands:
+
+- **`today_summary`** → the `TodaySummary` DTO: the due/new counts, streak +
+  consistency, today's review/session tallies, and the catch-up flag (below).
+- **`forward_plan`** (PRD v1.2 §6.1, the *forward engine*) → the per-track steps
+  for every track scheduled today by its cadence (see "Today's path" below).
+
+Plus two independent side panels (`resurfacing_today`, `durability_status`). The
+screen shows four stat tiles, a review call-to-action, the **Today's path** list,
+resurfaced highlights, and the durability/catch-up banners.
+
+## Today's path (the forward engine, `path::forward_plan`)
+
+For each non-archived track, in `sort_order`:
+
+1. **Current module** = the explicitly `status='active'` module, else the first
+   not-`done` module by sort order (so the path works on fresh seed data without
+   hand-flipping statuses). If every module is `done`, the track is skipped.
+2. **Scheduled today?** — `parse_cadence(track.cadence)` then `scheduled_today`:
+   `daily` always; an explicit weekday list (e.g. `Mon,Wed,Fri`) only on those
+   days; `Nx_week` until N sessions are logged against the track this ISO week,
+   then it drops out (forgiving weekly quota). NULL cadence → treated as daily.
+3. **The step** — if the current module has a `progression_json` rule, the
+   **session generator** produces a concrete session (linear-progression lifts
+   with computed next weights / repeat / deload; a minimal 5/3/1 week; or a vocab
+   batch clamped to the new-card budget). Otherwise the **next not-`done` Unit** is
+   surfaced as the prescribed step.
+
+The UI renders each as a row: generated sessions list their steps with target
+pills and a **Log in Train** button (which opens the Train logger prefilled with
+the generated rows — `TrainFocus` in `App.tsx`); a prescribed Unit shows **Open**
+(→ Curriculum). This is the PRD v1.2 §6.1 one-tap start.
 
 ## The numbers, end to end
 
@@ -61,22 +88,13 @@ Straight counts of `review_log` and `session` rows bucketed by
 `date(...,'localtime') = today`. (Note `log_session` deliberately stores a full
 RFC-3339 timestamp so this `localtime` bucketing is correct.)
 
-### Suggested sessions
+### Suggested sessions / next step (legacy fields)
 
-Up to 3 `session_template`s, ordered so templates whose linked module is
-`status='active'` come first, then by name. Each is a `TodaySession`
-(`template_id, name, domain, track_name`).
-
-### Next step (the single "what to do next")
-
-`next_step` runs a two-pass query:
-
-1. First non-`done` unit inside an **active** module, in curriculum order
-   (`track.sort_order, module.sort_order, unit.sort_order`).
-2. If none, the first non-`done` unit anywhere in curriculum order.
-
-Returns a `NextStep { kind:"unit", label, track_name, track_id, module_id,
-unit_id }` or `None`.
+`today_summary` still computes `suggested_sessions` (up to 3 templates,
+active-module first) and a single `next_step` (first not-`done` unit in an active
+module, else anywhere). **As of v1.2 the Today UI no longer renders these** — the
+per-track **Today's path** (forward engine) supersedes them. The fields remain on
+the DTO for compatibility and could be removed in a later cleanup.
 
 ### Resurfacing + durability (side panels)
 
@@ -90,13 +108,15 @@ unit_id }` or `None`.
 
 ## Verdict / observations
 
-- The computation is correct and matches PRD §6.1, §6.3, §6.7. No bug found in
-  tracing it.
-- **UX gap (not a bug):** PRD §6.1 [P2] asks for *one-tap start* of each surfaced
-  item. "Start review" does this; but a suggested session only navigates to Train
-  (no pre-selected routine), and the next step only opens Curriculum. A future
-  enhancement could deep-link a suggested session straight into its logger and a
-  next-step straight to its unit. Left as-is this session.
+- The computation is correct and matches PRD §6.1, §6.3, §6.7, and the v1.2
+  forward engine. No bug found in tracing it.
+- **One-tap start (now addressed for v1.2):** generated sessions open the Train
+  logger prefilled (via `TrainFocus`); a prescribed Unit opens Curriculum;
+  "Start review" opens Review. The remaining gap is that a *prescribed Unit*
+  doesn't yet deep-link to that exact unit (it lands on the Curriculum screen).
+- **`Nx_week` quota is module-attributed:** `completed_this_week` counts
+  `session` rows joined through `module_id → track_id`. A session logged without a
+  `module_id` doesn't count toward the quota — fine today, worth noting.
 - **Minor:** `estimated_minutes` uses a fixed 9 s/card; once enough `review_log`
   duration data exists it could be derived from the user's real median. Low
   priority.

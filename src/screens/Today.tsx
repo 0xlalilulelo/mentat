@@ -1,12 +1,23 @@
 import * as api from "../api";
-import type { View } from "../App";
-import type { DurabilityStatus, ResurfacedHighlight } from "../api/types";
+import type { TrainFocus, View } from "../App";
+import type {
+  DurabilityStatus,
+  ForwardItem,
+  ForwardPlan,
+  ResurfacedHighlight,
+} from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
-import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty } from "../components/ui";
+import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty, Pill } from "../components/ui";
 
-export default function Today({ onNavigate }: { onNavigate: (v: View) => void }) {
+interface TodayProps {
+  onNavigate: (v: View) => void;
+  onStartGenerated: (focus: TrainFocus) => void;
+}
+
+export default function Today({ onNavigate, onStartGenerated }: TodayProps) {
   const { data, error, loading, reload } = useAsync(() => api.todaySummary(), []);
+  const plan = useAsync<ForwardPlan>(() => api.forwardPlan(), []);
   const resurfaced = useAsync<ResurfacedHighlight[]>(() => api.resurfacingToday(5), []);
   const durability = useAsync<DurabilityStatus>(() => api.durabilityStatus(), []);
   const toast = useToast();
@@ -27,12 +38,23 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
     }
   };
 
+  // Hand a generated session to the Train logger (one-tap start, PRD v1.2 §6.1).
+  const startItem = (item: ForwardItem) => {
+    if (!item.generated) return;
+    onStartGenerated({
+      title: `${item.trackName} · ${item.generated.title}`,
+      moduleId: item.moduleId,
+      templateId: item.templateId,
+      generated: item.generated,
+    });
+  };
+
   return (
     <>
       <div className="content-head">
         <div>
           <h1>Today</h1>
-          <div className="subtitle">One clear thing at a time.</div>
+          <div className="subtitle">Your path forward — one move per track scheduled today.</div>
         </div>
       </div>
 
@@ -90,20 +112,26 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
               Start review
             </Btn>
           </div>
+        </div>
+      </Panel>
 
-          {data.nextStep && (
-            <div className="row spread" style={{ borderTop: "1px solid var(--line)", paddingTop: 16 }}>
-              <div>
-                <div className="muted" style={{ fontSize: 12 }}>
-                  NEXT STEP · {data.nextStep.trackName}
-                </div>
-                <div style={{ fontSize: 16, fontWeight: 500 }}>{data.nextStep.label}</div>
-              </div>
-              <Btn variant="subtle" onClick={() => onNavigate("curriculum")}>
-                Open in curriculum
-              </Btn>
-            </div>
-          )}
+      <Panel
+        title={`Today's path · ${plan.data?.weekday ?? ""}`}
+        action={
+          <Btn variant="ghost" onClick={() => onNavigate("curriculum")}>
+            Curriculum
+          </Btn>
+        }
+      >
+        {plan.loading && <Spinner />}
+        {plan.error && <ErrorBanner message={plan.error} onRetry={plan.reload} />}
+        {plan.data && plan.data.scheduled.length === 0 && (
+          <Empty>No tracks scheduled today. Set module status to “active” in Curriculum.</Empty>
+        )}
+        <div className="list">
+          {(plan.data?.scheduled ?? []).map((item) => (
+            <ForwardRow key={item.trackId} item={item} onNavigate={onNavigate} onStart={startItem} />
+          ))}
         </div>
       </Panel>
 
@@ -136,33 +164,69 @@ export default function Today({ onNavigate }: { onNavigate: (v: View) => void })
         </div>
       </Panel>
 
-      <Panel
-        title="Suggested sessions"
-        action={
-          <Btn variant="ghost" onClick={() => onNavigate("train")}>
-            All routines
-          </Btn>
-        }
-      >
-        {data.suggestedSessions.length === 0 ? (
-          <Empty>No routines yet. Create one under Train.</Empty>
-        ) : (
-          <div className="list">
-            {data.suggestedSessions.map((s) => (
-              <div key={s.templateId} className="list-item" onClick={() => onNavigate("train")}>
-                <span className="dot" />
-                <div className="grow">
-                  <div className="title">{s.name}</div>
-                  <div className="sub">
-                    {s.domain}
-                    {s.trackName ? ` · ${s.trackName}` : ""}
-                  </div>
+    </>
+  );
+}
+
+// One scheduled track's forward step: a generated session (with computed targets)
+// or the next prescribed Unit when the module has no generation rule.
+function ForwardRow({
+  item,
+  onNavigate,
+  onStart,
+}: {
+  item: ForwardItem;
+  onNavigate: (v: View) => void;
+  onStart: (item: ForwardItem) => void;
+}) {
+  return (
+    <div className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
+      <div className="grow">
+        <div className="muted" style={{ fontSize: 12 }}>
+          {item.trackName}
+          {item.cadence ? ` · ${item.cadence}` : ""}
+        </div>
+        <div style={{ fontSize: 15, fontWeight: 500 }}>{item.moduleName ?? "—"}</div>
+
+        {item.generated ? (
+          <>
+            <div className="sub" style={{ marginTop: 2 }}>
+              {item.generated.title}
+            </div>
+            <div className="list" style={{ marginTop: 6 }}>
+              {item.generated.steps.map((s, i) => (
+                <div
+                  key={i}
+                  className="row spread"
+                  style={{ cursor: "default", padding: "3px 0", fontSize: 13 }}
+                >
+                  <span className="grow truncate">{s.exerciseOrStep}</span>
+                  {s.target && <Pill tone="accent">{s.target}</Pill>}
+                  {s.note && <span className="muted" style={{ fontSize: 11 }}>{s.note}</span>}
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+          </>
+        ) : item.nextUnitLabel ? (
+          <div className="sub" style={{ marginTop: 2 }}>
+            Next: {item.nextUnitLabel}
+          </div>
+        ) : (
+          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
+            Module complete — advance it in Curriculum.
           </div>
         )}
-      </Panel>
-    </>
+      </div>
+
+      {item.generated ? (
+        <Btn variant="primary" onClick={() => onStart(item)}>
+          Log in Train
+        </Btn>
+      ) : item.nextUnitLabel ? (
+        <Btn variant="subtle" onClick={() => onNavigate("curriculum")}>
+          Open
+        </Btn>
+      ) : null}
+    </div>
   );
 }

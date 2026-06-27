@@ -1,11 +1,21 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import type { EntryInput } from "../api";
-import type { OverloadPlan, Session, SessionTemplate } from "../api/types";
+import type { GeneratedSession, OverloadPlan, Session, SessionTemplate } from "../api/types";
+import type { TrainFocus } from "../App";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, Field, Panel, Pill, Spinner } from "../components/ui";
 import { Guide, type GuideStep } from "../components/Guide";
+
+// A generated session prefills the logger without needing a saved routine
+// (PRD v1.2 §6.6 CR-5: generated sessions open the same logger).
+interface Prefill {
+  title: string;
+  moduleId: number | null;
+  templateId: number | null;
+  rows: Row[];
+}
 
 const DOMAINS = ["study", "physical", "memory", "reading"];
 
@@ -61,6 +71,17 @@ function metricToRow(exercise: string, metricJson: string | null): Row {
   return { ...BLANK, exercise };
 }
 
+// Turn a generated session's steps into editable logger rows: numeric steps
+// (with metric_json) prefill kg/reps; instruction steps drop into the note field.
+function generatedToRows(g: GeneratedSession): Row[] {
+  const rows = g.steps.map((s) =>
+    s.metricJson
+      ? metricToRow(s.exerciseOrStep, s.metricJson)
+      : { ...BLANK, exercise: s.exerciseOrStep, text: s.target ?? "" },
+  );
+  return rows.length > 0 ? rows : [{ ...BLANK }];
+}
+
 function rowToMetricJson(r: Row): string | undefined {
   const w = r.weight.trim();
   const reps = r.reps.trim();
@@ -76,13 +97,22 @@ function rowToMetricJson(r: Row): string | undefined {
   return undefined;
 }
 
-export default function Train() {
+export default function Train({ focus }: { focus?: TrainFocus }) {
   const toast = useToast();
   const templates = useAsync<SessionTemplate[]>(() => api.listSessionTemplates(), []);
   const sessions = useAsync<Session[]>(() => api.listSessions(20), []);
   const [selected, setSelected] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
   const [newDomain, setNewDomain] = useState("study");
+
+  const prefill: Prefill | undefined = focus
+    ? {
+        title: focus.title,
+        moduleId: focus.moduleId,
+        templateId: focus.templateId,
+        rows: generatedToRows(focus.generated),
+      }
+    : undefined;
 
   const createTemplate = async () => {
     if (!newName.trim()) return;
@@ -170,14 +200,22 @@ export default function Train() {
           </Panel>
         </div>
 
-        {selected !== null ? (
+        {prefill ? (
           <Logger
+            key={`gen:${prefill.title}`}
+            template={null}
+            prefill={prefill}
+            onLogged={() => void sessions.reload()}
+          />
+        ) : selected !== null ? (
+          <Logger
+            key={`tpl:${selected}`}
             template={(templates.data ?? []).find((t) => t.id === selected) ?? null}
             onLogged={() => void sessions.reload()}
           />
         ) : (
           <Panel>
-            <Empty>Select a routine to log a session.</Empty>
+            <Empty>Select a routine to log a session — or start one from Today.</Empty>
           </Panel>
         )}
       </div>
@@ -187,18 +225,25 @@ export default function Train() {
 
 function Logger({
   template,
+  prefill,
   onLogged,
 }: {
   template: SessionTemplate | null;
+  prefill?: Prefill;
   onLogged: () => void;
 }) {
   const toast = useToast();
-  const [rows, setRows] = useState<Row[]>([{ ...BLANK }]);
+  const [rows, setRows] = useState<Row[]>(prefill?.rows ?? [{ ...BLANK }]);
   const [duration, setDuration] = useState("");
   const [rating, setRating] = useState("3");
   const [note, setNote] = useState("");
   const [overload, setOverload] = useState<OverloadPlan | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // What this session logs against — a routine and/or a curriculum module.
+  const templateId = template?.id ?? prefill?.templateId ?? null;
+  const moduleId = template?.moduleId ?? prefill?.moduleId ?? null;
+  const title = prefill?.title ?? (template ? `Log · ${template.name}` : "Log");
 
   const loadOverload = (id: number) => {
     api
@@ -207,6 +252,8 @@ function Logger({
       .catch(() => setOverload(null));
   };
 
+  // Template path resets the form and loads the bar-to-beat. The prefill path is
+  // seeded once via useState (remounted by a `key`), so leave its rows intact.
   useEffect(() => {
     if (!template) return;
     setRows([{ ...BLANK }]);
@@ -214,7 +261,7 @@ function Logger({
     loadOverload(template.id);
   }, [template]);
 
-  if (!template) return null;
+  if (!template && !prefill) return null;
 
   const setRow = (i: number, patch: Partial<Row>) =>
     setRows((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
@@ -222,8 +269,9 @@ function Logger({
   const removeRow = (i: number) => setRows((rs) => rs.filter((_, idx) => idx !== i));
 
   const copyPrevious = async () => {
+    if (templateId == null) return;
     try {
-      const prev = await api.previousPerformance(template.id);
+      const prev = await api.previousPerformance(templateId);
       if (prev && prev.entries.length > 0) {
         setRows(prev.entries.map((e) => metricToRow(e.exerciseOrStep, e.metricJson)));
       } else {
@@ -241,8 +289,8 @@ function Logger({
     setBusy(true);
     try {
       await api.logSession({
-        templateId: template.id,
-        moduleId: template.moduleId,
+        templateId,
+        moduleId,
         durationMin: duration ? Number(duration) : undefined,
         selfRating: Number(rating),
         note: note.trim() || undefined,
@@ -253,7 +301,7 @@ function Logger({
       setDuration("");
       setNote("");
       onLogged();
-      loadOverload(template.id);
+      if (template) loadOverload(template.id);
     } catch (e) {
       toast(getErrorMessage(e), true);
     } finally {
@@ -263,11 +311,13 @@ function Logger({
 
   return (
     <Panel
-      title={`Log · ${template.name}`}
+      title={title}
       action={
         <div className="row">
           {overload?.deload && <Pill tone="consolidating">deload week</Pill>}
-          <Btn variant="ghost" onClick={() => void copyPrevious()}>Copy previous</Btn>
+          {templateId != null && (
+            <Btn variant="ghost" onClick={() => void copyPrevious()}>Copy previous</Btn>
+          )}
         </div>
       }
     >

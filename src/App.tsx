@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
-import type { SearchHit } from "./api/types";
+import type { GeneratedSession, SearchHit } from "./api/types";
 import Today from "./screens/Today";
 import Review from "./screens/Review";
 import Curriculum from "./screens/Curriculum";
@@ -28,6 +28,15 @@ interface NavDef {
   icon: string;
 }
 
+// A generated session handed from Today's forward engine to the Train logger so
+// "one-tap start" opens the prefilled logger (PRD v1.2 §6.1, §6.6 CR-5).
+interface TrainFocus {
+  title: string;
+  moduleId: number | null;
+  templateId: number | null;
+  generated: GeneratedSession;
+}
+
 const NAV: NavDef[] = [
   { id: "today", label: "Today", icon: "◎" },
   { id: "review", label: "Review", icon: "↻" },
@@ -45,6 +54,7 @@ export default function App() {
   const [vaultPath, setVaultPath] = useState<string>("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryFocus, setLibraryFocus] = useState<{ tab: LibTab; id?: number } | undefined>();
+  const [trainFocus, setTrainFocus] = useState<TrainFocus | undefined>();
 
   // Refresh the review badge on navigation; refresh vault path once.
   useEffect(() => {
@@ -76,6 +86,13 @@ export default function App() {
   const navTo = (v: View) => {
     setView(v);
     setLibraryFocus(undefined);
+    setTrainFocus(undefined);
+  };
+
+  // Today → Train: open the logger prefilled with a generated session.
+  const startGenerated = (focus: TrainFocus) => {
+    setTrainFocus(focus);
+    setView("train");
   };
 
   // Deep-link a search hit to the surface that owns it.
@@ -121,12 +138,12 @@ export default function App() {
       </aside>
 
       <main className="content">
-        {view === "today" && <Today onNavigate={setView} />}
+        {view === "today" && <Today onNavigate={navTo} onStartGenerated={startGenerated} />}
         {view === "review" && <Review onDone={() => setView("today")} />}
         {view === "curriculum" && <Curriculum />}
         {view === "library" && <Library focus={libraryFocus} />}
         {view === "palaces" && <Palaces />}
-        {view === "train" && <Train />}
+        {view === "train" && <Train focus={trainFocus} />}
         {view === "progress" && <Progress />}
         {view === "settings" && <Settings />}
       </main>
@@ -138,4 +155,4 @@ export default function App() {
   );
 }
 
-export type { View };
+export type { View, TrainFocus };
