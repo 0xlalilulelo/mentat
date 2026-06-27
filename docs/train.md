@@ -5,6 +5,18 @@
 > in-app **Guide** on the Train screen explains usage; this file documents the
 > engine.
 
+## v1.2 — consolidation-first (CR-6)
+
+As of PRD v1.2 the Train screen's **default surface is a Consolidation menu**
+drawn only from already-covered material (`consolidation_menu` →
+`consolidation_items`): decks with cards **due now** (drill → Review) and
+**completed Units** (`status='done'`, re-work → the logger, logged against the
+unit's module). The user authors nothing. Manual routine authoring is demoted to
+a collapsible **"Advanced · routines"** panel — non-destructive, the
+`session_template` table and records are untouched, and routines still log
+through the same logger. New daily sessions come from **Today's forward engine**;
+Train is for *consolidation* over what's already been covered.
+
 ## The unified model (mind and body)
 
 ```

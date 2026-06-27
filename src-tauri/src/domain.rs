@@ -518,6 +518,17 @@ dto!(OverloadPlan {
     suggestions: Vec<OverloadSuggestion>,
 });
 
+// One consolidation suggestion drawn from already-covered material (PRD v1.2 §6.6
+// CR-6): a deck with cards due to drill, or a completed Unit to re-work. The user
+// authors nothing — Train offers these.
+dto!(ConsolidationItem {
+    kind: String,             // "deck" | "unit"
+    id: i64,                  // deck_id or unit_id
+    title: String,            // deck name or unit name
+    context: Option<String>,  // "N cards due" or "track · module"
+    module_id: Option<i64>,   // the module a unit re-work logs against
+});
+
 // ---- Tagging (cross-cutting; PRD §5.1, §6.10) -----------------------------
 
 dto!(Tag {

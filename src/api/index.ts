@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   BackupReport,
+  ConsolidationItem,
   CurriculumStats,
   Dashboard,
   Deck,
@@ -311,6 +312,8 @@ export const previousPerformance = (templateId: number) =>
   invoke<SessionDetail | null>("previous_performance", { templateId });
 export const overloadSuggestion = (templateId: number) =>
   invoke<OverloadPlan>("overload_suggestion", { templateId });
+export const consolidationMenu = () =>
+  invoke<ConsolidationItem[]>("consolidation_menu");
 
 export interface TemplateInput {
   name: string;

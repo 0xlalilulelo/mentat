@@ -488,6 +488,14 @@ export interface OverloadPlan {
   suggestions: OverloadSuggestion[];
 }
 
+export interface ConsolidationItem {
+  kind: string; // "deck" | "unit"
+  id: number;
+  title: string;
+  context: string | null;
+  moduleId: number | null;
+}
+
 // ---- Tagging (PRD §5.1, §6.10) --------------------------------------------
 
 export interface Tag {

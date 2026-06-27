@@ -143,7 +143,7 @@ export default function App() {
         {view === "curriculum" && <Curriculum />}
         {view === "library" && <Library focus={libraryFocus} />}
         {view === "palaces" && <Palaces />}
-        {view === "train" && <Train focus={trainFocus} />}
+        {view === "train" && <Train focus={trainFocus} onNavigate={navTo} />}
         {view === "progress" && <Progress />}
         {view === "settings" && <Settings />}
       </main>

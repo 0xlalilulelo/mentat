@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import type { EntryInput } from "../api";
-import type { GeneratedSession, OverloadPlan, Session, SessionTemplate } from "../api/types";
-import type { TrainFocus } from "../App";
+import type {
+  ConsolidationItem,
+  GeneratedSession,
+  OverloadPlan,
+  Session,
+  SessionTemplate,
+} from "../api/types";
+import type { TrainFocus, View } from "../App";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, Field, Panel, Pill, Spinner } from "../components/ui";
@@ -24,20 +30,20 @@ const DOMAINS = ["study", "physical", "memory", "reading"];
 // and progressive overload / deload.
 const TRAIN_GUIDE: GuideStep[] = [
   {
-    title: "Make a routine",
-    body: "Name a repeatable session and pick its domain (study, physical, memory, reading). Every domain shares one structure — a physical routine logs sets, a study routine logs steps.",
+    title: "Start from Today or Consolidate",
+    body: "Most sessions start on Today (it hands you a generated workout or study step). Train itself offers Consolidation over material you've already covered — decks with cards due to drill, and completed units to re-work. You author nothing.",
   },
   {
     title: "Log a live session",
-    body: "Select a routine, then fill one row per exercise or step. Use the kg / reps / RPE fields for physical sets, or the free-text field for study steps (e.g. “12 problems · 8 pages”). Add as many rows as you need.",
+    body: "Fill one row per exercise or step. Use the kg / reps / RPE fields for physical sets, or the free-text field for study steps (e.g. “12 problems · 8 pages”). Add as many rows as you need.",
   },
   {
     title: "Beat the previous numbers",
-    body: "“Copy previous” pulls your last session forward as a starting point. The Progressive Overload panel shows the bar to beat — a small load bump for numeric sets, or a deload back-off when the linked module is consolidating.",
+    body: "“Copy previous” pulls your last session forward. The Progressive Overload panel shows the bar to beat — a small load bump for numeric sets, or a deload back-off when the linked module is consolidating.",
   },
   {
-    title: "Rate, note, and save",
-    body: "Add a duration, a 1–5 self-rating, and an optional note, then save. The session feeds your streak and dashboard and sets the next overload target.",
+    title: "Advanced — build a routine",
+    body: "For a custom repeatable session, open Advanced to create a routine and pick its domain. Routines still log through this same logger; they're just no longer the default path.",
   },
 ];
 
@@ -97,14 +103,25 @@ function rowToMetricJson(r: Row): string | undefined {
   return undefined;
 }
 
-export default function Train({ focus }: { focus?: TrainFocus }) {
+export default function Train({
+  focus,
+  onNavigate,
+}: {
+  focus?: TrainFocus;
+  onNavigate: (v: View) => void;
+}) {
   const toast = useToast();
   const templates = useAsync<SessionTemplate[]>(() => api.listSessionTemplates(), []);
   const sessions = useAsync<Session[]>(() => api.listSessions(20), []);
+  const consolidation = useAsync<ConsolidationItem[]>(() => api.consolidationMenu(), []);
   const [selected, setSelected] = useState<number | null>(null);
+  const [consol, setConsol] = useState<Prefill | null>(null);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDomain, setNewDomain] = useState("study");
 
+  // Right-pane prefill: a session handed in from Today wins; else a consolidation
+  // unit the user picked here. (A selected routine uses the template path below.)
   const prefill: Prefill | undefined = focus
     ? {
         title: focus.title,
@@ -112,7 +129,24 @@ export default function Train({ focus }: { focus?: TrainFocus }) {
         templateId: focus.templateId,
         rows: generatedToRows(focus.generated),
       }
-    : undefined;
+    : (consol ?? undefined);
+
+  // Consolidate a completed Unit: open the logger with a single step to re-work,
+  // logged against its module (no routine needed).
+  const startUnit = (item: ConsolidationItem) => {
+    setSelected(null);
+    setConsol({
+      title: `Consolidate · ${item.title}`,
+      moduleId: item.moduleId,
+      templateId: null,
+      rows: [{ ...BLANK, exercise: item.title }],
+    });
+  };
+
+  const pickTemplate = (id: number) => {
+    setConsol(null);
+    setSelected(id);
+  };
 
   const createTemplate = async () => {
     if (!newName.trim()) return;
@@ -120,7 +154,7 @@ export default function Train({ focus }: { focus?: TrainFocus }) {
       const t = await api.createSessionTemplate({ name: newName.trim(), domain: newDomain });
       setNewName("");
       await templates.reload();
-      setSelected(t.id);
+      pickTemplate(t.id);
     } catch (e) {
       toast(getErrorMessage(e), true);
     }
@@ -148,37 +182,28 @@ export default function Train({ focus }: { focus?: TrainFocus }) {
 
       <div className="tracklist-cols">
         <div>
-          <Panel title="Routines">
-            {templates.loading && <Spinner />}
-            {templates.data && templates.data.length === 0 && <Empty>No routines yet.</Empty>}
+          <Panel title={`Consolidate · ${consolidation.data?.length ?? 0}`}>
+            {consolidation.loading && <Spinner />}
+            {consolidation.data && consolidation.data.length === 0 && (
+              <Empty>Nothing to consolidate yet — finish a unit or build up review cards.</Empty>
+            )}
             <div className="list">
-              {(templates.data ?? []).map((t) => (
+              {(consolidation.data ?? []).map((c) => (
                 <div
-                  key={t.id}
-                  className={`list-item ${selected === t.id ? "selected" : ""}`}
-                  onClick={() => setSelected(t.id)}
+                  key={`${c.kind}:${c.id}`}
+                  className="list-item"
+                  onClick={() => (c.kind === "deck" ? onNavigate("review") : startUnit(c))}
                 >
                   <span className="dot" />
                   <div className="grow">
-                    <div className="title">{t.name}</div>
-                    <div className="sub">{t.domain}</div>
+                    <div className="title truncate">{c.title}</div>
+                    <div className="sub">
+                      {c.kind === "deck" ? "drill" : "re-work"}
+                      {c.context ? ` · ${c.context}` : ""}
+                    </div>
                   </div>
                 </div>
               ))}
-            </div>
-            <div className="row" style={{ marginTop: 14 }}>
-              <input
-                type="text"
-                placeholder="New routine name"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-              />
-              <select value={newDomain} onChange={(e) => setNewDomain(e.target.value)} style={{ width: 120 }}>
-                {DOMAINS.map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
-              <Btn variant="primary" onClick={() => void createTemplate()}>Add</Btn>
             </div>
           </Panel>
 
@@ -198,6 +223,56 @@ export default function Train({ focus }: { focus?: TrainFocus }) {
               ))}
             </div>
           </Panel>
+
+          <Panel
+            title="Advanced · routines"
+            action={
+              <Btn variant="ghost" onClick={() => setShowAdvanced((v) => !v)}>
+                {showAdvanced ? "Hide" : "Show"}
+              </Btn>
+            }
+          >
+            {showAdvanced ? (
+              <>
+                {templates.loading && <Spinner />}
+                {templates.data && templates.data.length === 0 && <Empty>No routines yet.</Empty>}
+                <div className="list">
+                  {(templates.data ?? []).map((t) => (
+                    <div
+                      key={t.id}
+                      className={`list-item ${selected === t.id ? "selected" : ""}`}
+                      onClick={() => pickTemplate(t.id)}
+                    >
+                      <span className="dot" />
+                      <div className="grow">
+                        <div className="title">{t.name}</div>
+                        <div className="sub">{t.domain}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <div className="row" style={{ marginTop: 14 }}>
+                  <input
+                    type="text"
+                    placeholder="New routine name"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                  <select value={newDomain} onChange={(e) => setNewDomain(e.target.value)} style={{ width: 120 }}>
+                    {DOMAINS.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                  <Btn variant="primary" onClick={() => void createTemplate()}>Add</Btn>
+                </div>
+              </>
+            ) : (
+              <div className="muted" style={{ fontSize: 13 }}>
+                Custom repeatable sessions. They log through this same logger — routines are no
+                longer the default path.
+              </div>
+            )}
+          </Panel>
         </div>
 
         {prefill ? (
@@ -205,17 +280,23 @@ export default function Train({ focus }: { focus?: TrainFocus }) {
             key={`gen:${prefill.title}`}
             template={null}
             prefill={prefill}
-            onLogged={() => void sessions.reload()}
+            onLogged={() => {
+              void sessions.reload();
+              void consolidation.reload();
+            }}
           />
         ) : selected !== null ? (
           <Logger
             key={`tpl:${selected}`}
             template={(templates.data ?? []).find((t) => t.id === selected) ?? null}
-            onLogged={() => void sessions.reload()}
+            onLogged={() => {
+              void sessions.reload();
+              void consolidation.reload();
+            }}
           />
         ) : (
           <Panel>
-            <Empty>Select a routine to log a session — or start one from Today.</Empty>
+            <Empty>Pick something to consolidate — or start a session from Today.</Empty>
           </Panel>
         )}
       </div>

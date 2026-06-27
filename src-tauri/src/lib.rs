@@ -194,6 +194,7 @@ pub fn run() {
             commands::log::list_sessions,
             commands::log::previous_performance,
             commands::log::overload_suggestion,
+            commands::log::consolidation_menu,
             commands::today::today_summary,
             commands::today::forward_plan,
             commands::progress::progress_stats,

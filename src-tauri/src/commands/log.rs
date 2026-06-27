@@ -388,3 +388,101 @@ pub fn overload_suggestion(state: State<AppState>, template_id: i64) -> Result<O
         suggestions,
     })
 }
+
+// ---- Consolidation menu (PRD v1.2 §6.6 CR-6) ------------------------------
+
+/// Consolidation suggestions over **already-covered** material only: decks with
+/// cards due now (drill), then completed Units (re-work). The user authors
+/// nothing — these are offered, ranked actionable-first.
+fn consolidation_items(conn: &Connection) -> Result<Vec<ConsolidationItem>> {
+    let now = now_iso();
+    let mut items = Vec::new();
+
+    // Decks with cards due now — drill matured material.
+    let mut dstmt = conn.prepare(
+        "SELECT d.id, d.name, COUNT(c.id) AS due
+         FROM deck d JOIN card c ON c.deck_id=d.id
+         WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1
+         GROUP BY d.id, d.name HAVING due > 0
+         ORDER BY due DESC LIMIT 6",
+    )?;
+    let decks = dstmt
+        .query_map(params![now], |r| {
+            let due: i64 = r.get(2)?;
+            Ok(ConsolidationItem {
+                kind: "deck".to_string(),
+                id: r.get(0)?,
+                title: r.get(1)?,
+                context: Some(format!("{due} card{} due", if due == 1 { "" } else { "s" })),
+                module_id: None,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    items.extend(decks);
+
+    // Completed Units — re-work / re-read what's already covered.
+    let mut ustmt = conn.prepare(
+        "SELECT u.id, u.name, m.id, t.name || ' · ' || m.name
+         FROM unit u JOIN module m ON m.id=u.module_id JOIN track t ON t.id=m.track_id
+         WHERE u.status='done'
+         ORDER BY u.updated_at DESC LIMIT 8",
+    )?;
+    let units = ustmt
+        .query_map([], |r| {
+            Ok(ConsolidationItem {
+                kind: "unit".to_string(),
+                id: r.get(0)?,
+                title: r.get(1)?,
+                context: Some(r.get::<_, String>(3)?),
+                module_id: Some(r.get(2)?),
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    items.extend(units);
+
+    Ok(items)
+}
+
+#[tauri::command]
+pub fn consolidation_menu(state: State<AppState>) -> Result<Vec<ConsolidationItem>> {
+    let g = state.lock()?;
+    consolidation_items(&g.conn)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::migrations::migrate;
+    use rusqlite::Connection;
+
+    #[test]
+    fn consolidation_lists_completed_units_not_planned() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        let now = "2026-06-26T00:00:00Z";
+        conn.execute(
+            "INSERT INTO track(id,name,sort_order,archived,created_at,updated_at)
+             VALUES (1,'T',0,0,?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO module(id,track_id,name,sort_order,mastery_level,status,created_at,updated_at)
+             VALUES (1,1,'M',0,0,'planned',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO unit(id,module_id,name,sort_order,status,created_at,updated_at)
+             VALUES (1,1,'Done unit',0,'done',?1,?1),(2,1,'Planned unit',1,'planned',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+
+        let items = consolidation_items(&conn).unwrap();
+        let units: Vec<_> = items.iter().filter(|i| i.kind == "unit").collect();
+        assert_eq!(units.len(), 1, "only completed units are offered");
+        assert_eq!(units[0].title, "Done unit");
+        assert_eq!(units[0].module_id, Some(1));
+    }
+}
