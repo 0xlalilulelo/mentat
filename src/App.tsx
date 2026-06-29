@@ -11,6 +11,7 @@ import Train from "./screens/Train";
 import Progress from "./screens/Progress";
 import Settings from "./screens/Settings";
 import { SearchOverlay } from "./components/SearchOverlay";
+import { TitleBar, WindowResizers } from "./components/TitleBar";
 
 type View =
   | "today"
@@ -110,7 +111,9 @@ export default function App() {
   };
 
   return (
-    <div className="app">
+    <div className="root-shell">
+      <TitleBar />
+      <div className="app">
       <aside className="sidebar">
         <div className="brand">
           <div>
@@ -148,9 +151,12 @@ export default function App() {
         {view === "settings" && <Settings />}
       </main>
 
+      </div>
+
       {searchOpen && (
         <SearchOverlay onClose={() => setSearchOpen(false)} onNavigate={onSearchNavigate} />
       )}
+      <WindowResizers />
     </div>
   );
 }
