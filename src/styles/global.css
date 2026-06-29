@@ -1329,6 +1329,18 @@ input.set-num {
   min-width: 0;
   background: #f5efe0;
 }
+/* PDF: a scrollable, centered page on the parchment surface. */
+.reader-pdf {
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+}
+.reader-pdf canvas {
+  background: #fff;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.3);
+}
 .reader-nav {
   width: 52px;
   flex: none;

@@ -1,12 +1,10 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
-// Lazy: epub.js + JSZip (~360 KB) split into their own chunk, loaded only when a
-// book is first opened, keeping the initial bundle lean.
-const EpubReader = lazy(() =>
-  import("../components/EpubReader").then((m) => ({ default: m.EpubReader })),
-);
+// The reader dispatches to epub.js / pdf.js, each in its own lazy chunk, so the
+// initial bundle stays lean and only the format you open is fetched.
+import { Reader, isReadable } from "../components/Reader";
 import * as api from "../api";
 import type {
   Deck,
@@ -178,23 +176,13 @@ function Reading({ focusId }: { focusId?: number }) {
       )}
     </div>
     {reader && (
-      <Suspense
-        fallback={
-          <div className="reader-overlay">
-            <div className="reader-center">
-              <Spinner label="Loading reader…" />
-            </div>
-          </div>
-        }
-      >
-        <EpubReader
-          resource={reader}
-          onClose={() => {
-            setReader(null);
-            void resources.reload();
-          }}
-        />
-      </Suspense>
+      <Reader
+        resource={reader}
+        onClose={() => {
+          setReader(null);
+          void resources.reload();
+        }}
+      />
     )}
     </>
   );
@@ -209,7 +197,7 @@ function ResourceDetail({
   onChanged: () => void;
   onRead: (r: Resource) => void;
 }) {
-  const isEpub = (resource.filePath ?? "").toLowerCase().endsWith(".epub");
+  const readable = isReadable(resource.filePath); // EPUB or PDF → in-app reader
   const toast = useToast();
   const decks = useAsync<Deck[]>(() => api.listDecks(), []);
   const highlights = useAsync<Highlight[]>(() => api.listHighlights(resource.id), [resource.id]);
@@ -363,19 +351,19 @@ function ResourceDetail({
               {resource.filePath}
             </span>
             <div className="row">
-              {isEpub && (
+              {readable && (
                 <Btn variant="primary" onClick={() => onRead(resource)}>
                   {resource.readPercent && resource.readPercent > 0 ? "Resume" : "Read"}
                 </Btn>
               )}
-              <Btn variant={isEpub ? "subtle" : "primary"} onClick={() => void openFile()}>
+              <Btn variant={readable ? "subtle" : "primary"} onClick={() => void openFile()}>
                 Open
               </Btn>
               <Btn variant="subtle" onClick={() => void revealFile()}>Reveal</Btn>
               <Btn variant="ghost" onClick={() => void detachFile()}>Detach</Btn>
             </div>
           </div>
-          {isEpub && resource.readPercent != null && resource.readPercent > 0 && (
+          {readable && resource.readPercent != null && resource.readPercent > 0 && (
             <div className="row" style={{ marginTop: 8, gap: 8 }}>
               <div className="read-bar">
                 <span style={{ width: `${Math.min(100, Math.round(resource.readPercent))}%` }} />
