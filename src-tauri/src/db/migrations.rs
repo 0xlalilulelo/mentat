@@ -85,7 +85,79 @@ ALTER TABLE resource ADD COLUMN read_percent REAL;
 ALTER TABLE resource ADD COLUMN read_at TEXT;
 ALTER TABLE resource ADD COLUMN read_locations TEXT;";
 
-const CURRENT_VERSION: i64 = 6;
+// v7 (Implementation Update v1.3 — Completion-Driven Path): retire the weekly
+// FREQUENCY cadence in favour of completion-paced advancement. Adds `track.pacing`
+// ('completion' | 'daily' | 'scheduled') and backfills it by name; narrows
+// `track.cadence` to a weekday *schedule* (kept only for the scheduled track,
+// Physical = 'Mon,Wed,Fri'; cleared everywhere else). Mirrors
+// `mentat-migration-v3-completion-driven.sql`. Additive + idempotent: the column
+// goes through `apply_additive`; the UPDATEs carry no ';' and re-running rewrites
+// the same values. On a fresh vault the UPDATEs touch an empty table and the seed
+// import writes the same pacing/cadence from the YAML. Does NOT touch
+// module.progression_json, module.status, logged sessions, or FSRS state — the
+// active-set trim (keep <= N completion-paced modules active) is performed by the
+// app on first run (CR-4), since it depends on live progress and the configured
+// cap, not on a fixed rule expressible here.
+const SCHEMA_V7: &str = "\
+ALTER TABLE track ADD COLUMN pacing TEXT;
+UPDATE track SET pacing='completion';
+UPDATE track SET pacing='daily'     WHERE name IN ('Languages', 'Memory & Mnemonics');
+UPDATE track SET pacing='scheduled' WHERE name='Physical Conditioning';
+UPDATE track SET cadence=NULL          WHERE name<>'Physical Conditioning';
+UPDATE track SET cadence='Mon,Wed,Fri' WHERE name='Physical Conditioning';";
+
+// v8 (Implementation Update v1.4 — Chapter Sub-units): one new table holding a
+// work's ordered checkable divisions (books/chapters/sections). Mirrors
+// `mentat-migration-v4-subunits.sql`. Purely additive — no existing table or row
+// is touched; units with no sub-units are unaffected. Sub-unit ROWS are loaded by
+// the seed importer from each unit's `subunits:` list (CR-2). Status is just
+// 'planned' | 'done' (no 'active' — the current sub-unit is the first not-done by
+// sort_order). `ON DELETE CASCADE` removes a unit's sub-units with it. Both
+// statements are `IF NOT EXISTS`, so re-running is harmless.
+const SCHEMA_V8: &str = "\
+CREATE TABLE IF NOT EXISTS subunit (
+  id         INTEGER PRIMARY KEY,
+  unit_id    INTEGER NOT NULL REFERENCES unit(id) ON DELETE CASCADE,
+  name       TEXT    NOT NULL,
+  sort_order INTEGER NOT NULL,
+  kind       TEXT,
+  status     TEXT    NOT NULL DEFAULT 'planned',
+  done_at    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_subunit_unit ON subunit(unit_id, sort_order);";
+
+// v9 (Implementation Update v1.5 — Language Learning, CR-3): card-pack import
+// support. `card.external_key` is a pack-stable identifier so re-importing a
+// pack upserts content by key instead of duplicating rows; `card.tags` is a
+// JSON-array text column (like other JSON-text columns) carrying free-form pack
+// tags (frequency band, chapter, "paradigm", …). The partial UNIQUE index
+// enforces one row per (deck, key) while leaving hand-made cards (NULL key)
+// completely unconstrained. Purely additive; existing rows keep NULLs.
+const SCHEMA_V9: &str = "\
+ALTER TABLE card ADD COLUMN external_key TEXT;
+ALTER TABLE card ADD COLUMN tags TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_card_deck_external_key
+  ON card(deck_id, external_key) WHERE external_key IS NOT NULL;";
+
+// v10 (Implementation Update v1.5, Phase C): explicit new-card introduction
+// order + workbook pairing.
+//
+// `card.position` is the card's intended introduction order (its index in the
+// source pack, maintained by the pack importer on insert AND update, so
+// re-importing a re-ordered pack re-times cards that are still new). The
+// new-card pick orders by COALESCE(position, id); NULL (hand-made cards) keeps
+// today's id order, and FSRS scheduling of already-introduced cards is
+// unaffected by position changes.
+//
+// The UPDATE backfills the Koine module's progression rule to the plus-LIST
+// form (CR-9): the daily step names the next grammar chapter AND the paired
+// workbook exercises. Same by-name backfill pattern as v5 — a fresh vault gets
+// the identical value from the seed; the old plus-string form still parses.
+const SCHEMA_V10: &str = "\
+ALTER TABLE card ADD COLUMN position INTEGER;
+UPDATE module SET progression_json='{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":[\"next_grammar_unit\",\"paired: Mounce — Basics of Biblical Greek Workbook\"]}' WHERE name='Languages — Koine (NT) Greek';";
+
+const CURRENT_VERSION: i64 = 10;
 
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -115,6 +187,18 @@ pub fn migrate(conn: &Connection) -> Result<()> {
     }
     if version < 6 {
         apply_additive(conn, SCHEMA_V6)?;
+    }
+    if version < 7 {
+        apply_additive(conn, SCHEMA_V7)?;
+    }
+    if version < 8 {
+        apply_additive(conn, SCHEMA_V8)?;
+    }
+    if version < 9 {
+        apply_additive(conn, SCHEMA_V9)?;
+    }
+    if version < 10 {
+        apply_additive(conn, SCHEMA_V10)?;
     }
 
     // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
@@ -279,6 +363,29 @@ mod tests {
             .is_ok(),
             "resource reading-progress columns should exist after v6"
         );
+        // v7 pacing column (completion-driven path).
+        assert!(
+            conn.prepare("SELECT pacing FROM track").is_ok(),
+            "track.pacing should exist after v7"
+        );
+        // v8 subunit table (chapter sub-units).
+        assert!(
+            conn.prepare(
+                "SELECT id, unit_id, name, sort_order, kind, status, done_at FROM subunit"
+            )
+            .is_ok(),
+            "subunit table should exist after v8"
+        );
+        // v9 card-pack columns.
+        assert!(
+            conn.prepare("SELECT external_key, tags FROM card").is_ok(),
+            "card.external_key and card.tags should exist after v9"
+        );
+        // v10 introduction-order column.
+        assert!(
+            conn.prepare("SELECT position FROM card").is_ok(),
+            "card.position should exist after v10"
+        );
 
         // Re-running migration is a no-op (idempotent), not an error.
         migrate(&conn).unwrap();
@@ -421,6 +528,156 @@ mod tests {
             })
             .unwrap();
         assert!(latin.is_none(), "non-algorithmic module stays NULL");
+    }
+
+    /// A real v6 vault upgrading to v7: pacing is backfilled by name (daily for
+    /// Languages/Memory, scheduled for Physical, completion for the rest) and the
+    /// frequency cadence is retired — cleared everywhere except Physical, which
+    /// keeps its weekday schedule. Module status and progression are untouched.
+    #[test]
+    fn v6_to_v7_backfills_pacing_and_retires_frequency_cadence() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=OFF;").unwrap();
+        conn.execute_batch(SCHEMA_V1).unwrap();
+        apply_additive(&conn, SCHEMA_V2).unwrap();
+        apply_additive(&conn, SCHEMA_V3).unwrap();
+        apply_additive(&conn, SCHEMA_V4).unwrap();
+        apply_additive(&conn, SCHEMA_V5).unwrap();
+        apply_additive(&conn, SCHEMA_V6).unwrap();
+        conn.execute_batch("PRAGMA user_version=6;").unwrap();
+
+        // Reproduce the v5 frequency cadences on three representative tracks.
+        let now = "2026-06-25T00:00:00Z";
+        conn.execute(
+            "INSERT INTO track(id,name,sort_order,archived,cadence,created_at,updated_at)
+             VALUES
+               (1,'Philosophy',0,0,'5x_week',?1,?1),
+               (2,'Languages',1,0,'daily',?1,?1),
+               (3,'Physical Conditioning',2,0,'Mon,Wed,Fri',?1,?1),
+               (4,'Memory & Mnemonics',3,0,'daily',?1,?1)",
+            params![now],
+        )
+        .unwrap();
+
+        migrate(&conn).unwrap();
+
+        let pacing = |name: &str| -> String {
+            conn.query_row(
+                "SELECT pacing FROM track WHERE name=?1",
+                params![name],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+        let cadence = |name: &str| -> Option<String> {
+            conn.query_row(
+                "SELECT cadence FROM track WHERE name=?1",
+                params![name],
+                |r| r.get(0),
+            )
+            .unwrap()
+        };
+
+        assert_eq!(pacing("Philosophy"), "completion");
+        assert_eq!(pacing("Languages"), "daily");
+        assert_eq!(pacing("Memory & Mnemonics"), "daily");
+        assert_eq!(pacing("Physical Conditioning"), "scheduled");
+
+        // Frequency cadences are gone; Physical keeps its weekday schedule.
+        assert_eq!(cadence("Philosophy"), None, "5x_week frequency cleared");
+        assert_eq!(cadence("Languages"), None, "daily frequency cleared");
+        assert_eq!(
+            cadence("Physical Conditioning").as_deref(),
+            Some("Mon,Wed,Fri")
+        );
+
+        // No track is left with a frequency string.
+        let leftover: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM track WHERE cadence LIKE '%x_week' OR cadence='daily'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(leftover, 0, "no frequency cadence survives v7");
+    }
+
+    /// v10 backfills the Koine module's progression rule to the plus-list form
+    /// (matched by name, like v5) and leaves every other module untouched.
+    #[test]
+    fn v10_backfills_koine_plus_list_by_name() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+
+        let now = "2026-07-02T00:00:00Z";
+        conn.execute(
+            "INSERT INTO track(id, name, sort_order, archived, created_at, updated_at)
+             VALUES (1, 'Languages', 0, 0, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO module(id, track_id, name, sort_order, mastery_level, status,
+                                progression_json, created_at, updated_at)
+             VALUES (1, 1, 'Languages — Koine (NT) Greek', 0, 0, 'active',
+                     '{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":\"next_grammar_unit\"}', ?1, ?1),
+                    (2, 1, 'Languages — Latin', 1, 0, 'planned', NULL, ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+
+        // Re-run the v10 data step directly — this mirrors what an upgrading
+        // vault's UPDATE does to a module seeded with the old plus-string.
+        apply_additive(&conn, SCHEMA_V10).unwrap();
+
+        let prog: String = conn
+            .query_row("SELECT progression_json FROM module WHERE id=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(
+            prog.contains("\"plus\":[\"next_grammar_unit\",\"paired: Mounce"),
+            "Koine rule upgraded to the plus-list form: {prog}"
+        );
+        let latin: Option<String> = conn
+            .query_row("SELECT progression_json FROM module WHERE id=2", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        assert!(latin.is_none(), "other modules untouched");
+    }
+
+    /// A real v8 vault upgrading to v9: existing cards keep NULL external_key /
+    /// tags untouched, and the partial unique index rejects a duplicate
+    /// (deck, key) pair while allowing any number of NULL-key cards.
+    #[test]
+    fn v8_to_v9_adds_pack_columns_and_unique_key_index() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+
+        let now = "2026-07-02T00:00:00Z";
+        conn.execute(
+            "INSERT INTO deck(id, name, created_at, updated_at) VALUES (1, 'Languages', ?1, ?1)",
+            params![now],
+        )
+        .unwrap();
+        let insert = |key: Option<&str>| {
+            conn.execute(
+                "INSERT INTO card(deck_id, card_type, front, due, external_key, created_at, updated_at)
+                 VALUES (1, 'basic', 'x', ?1, ?2, ?1, ?1)",
+                params![now, key],
+            )
+        };
+
+        // Two hand-made (NULL-key) cards coexist fine.
+        insert(None).unwrap();
+        insert(None).unwrap();
+        // A keyed card inserts once; the same key in the same deck is rejected.
+        insert(Some("g26")).unwrap();
+        assert!(
+            insert(Some("g26")).is_err(),
+            "duplicate (deck, external_key) must violate the unique index"
+        );
     }
 
     /// The v4 cleanup removes inbound note→note links whose target was already

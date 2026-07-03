@@ -212,26 +212,32 @@ pub fn delete_deck(state: State<AppState>, id: i64) -> Result<()> {
     Ok(())
 }
 
+/// Queue counts, optionally scoped to one deck (Impl. Update v1.5, CR-7 — the
+/// deck-scoped session Today's vocab step opens). `deck_id=None` is the global
+/// queue, unchanged.
 #[tauri::command]
-pub fn review_queue(state: State<AppState>) -> Result<ReviewQueue> {
+pub fn review_queue(state: State<AppState>, deck_id: Option<i64>) -> Result<ReviewQueue> {
     let g = state.lock()?;
     let conn = &g.conn;
     let now = now_iso();
 
     // Due = non-new cards whose due time has arrived.
     let due_count: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM card WHERE suspended=0 AND state!=0 AND due<=?1",
-        params![now],
+        "SELECT COUNT(*) FROM card
+         WHERE suspended=0 AND state!=0 AND due<=?1 AND (?2 IS NULL OR deck_id=?2)",
+        params![now, deck_id],
         |r| r.get(0),
     )?;
     let learning_count: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM card WHERE suspended=0 AND state IN (1,3) AND due<=?1",
-        params![now],
+        "SELECT COUNT(*) FROM card
+         WHERE suspended=0 AND state IN (1,3) AND due<=?1 AND (?2 IS NULL OR deck_id=?2)",
+        params![now, deck_id],
         |r| r.get(0),
     )?;
     let new_cards: i64 = conn.query_row(
-        "SELECT COUNT(*) FROM card WHERE suspended=0 AND state=0",
-        [],
+        "SELECT COUNT(*) FROM card
+         WHERE suspended=0 AND state=0 AND (?1 IS NULL OR deck_id=?1)",
+        params![deck_id],
         |r| r.get(0),
     )?;
     let new_count = new_cards.min(new_budget_remaining(conn)?);
@@ -254,10 +260,15 @@ pub fn review_queue(state: State<AppState>) -> Result<ReviewQueue> {
 /// from a **different** deck than the one just reviewed, so consecutive cards mix
 /// decks/skills; if that deck has nothing left, fall back to soonest-due overall.
 /// The Review screen passes the last card's deck only when interleaving is on.
+///
+/// `deck_id` (Impl. Update v1.5, CR-7) restricts the whole pick to one deck —
+/// the deck-scoped session Today's vocab step opens. Interleaving is a
+/// cross-deck ordering choice, so `exclude_deck_id` is ignored when scoped.
 #[tauri::command]
 pub fn next_review_card(
     state: State<AppState>,
     exclude_deck_id: Option<i64>,
+    deck_id: Option<i64>,
 ) -> Result<Option<ReviewCard>> {
     let g = state.lock()?;
     let conn = &g.conn;
@@ -265,7 +276,7 @@ pub fn next_review_card(
 
     // 1) Due non-new cards first, soonest due wins. With interleaving, first try a
     //    different deck than the previous card, then fall back to plain soonest-due.
-    if let Some(skip) = exclude_deck_id {
+    if let (Some(skip), None) = (exclude_deck_id, deck_id) {
         let alt: Option<ReviewCard> = conn
             .query_row(
                 "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
@@ -284,9 +295,9 @@ pub fn next_review_card(
         .query_row(
             "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
              FROM card c JOIN deck d ON d.id=c.deck_id
-             WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1
+             WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND (?2 IS NULL OR c.deck_id=?2)
              ORDER BY c.due ASC LIMIT 1",
-            params![now],
+            params![now, deck_id],
             map_review_card,
         )
         .ok();
@@ -300,7 +311,7 @@ pub fn next_review_card(
             .query_row(
                 "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
                  FROM card c JOIN deck d ON d.id=c.deck_id
-                 WHERE c.suspended=0 AND c.state=0
+                 WHERE c.suspended=0 AND c.state=0 AND (?1 IS NULL OR c.deck_id=?1)
                    AND (d.new_per_day IS NULL OR (
                         SELECT COUNT(*) FROM card x
                         WHERE x.deck_id=c.deck_id
@@ -310,9 +321,9 @@ pub fn next_review_card(
                     SELECT COUNT(*) FROM card x
                     WHERE x.deck_id=c.deck_id
                       AND date(x.introduced_at,'localtime')=date('now','localtime')
-                 ) ASC, c.id ASC
+                 ) ASC, COALESCE(c.position, c.id) ASC, c.id ASC
                  LIMIT 1",
-                [],
+                params![deck_id],
                 map_review_card,
             )
             .ok();

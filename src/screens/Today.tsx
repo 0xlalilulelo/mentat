@@ -1,21 +1,32 @@
 import * as api from "../api";
-import type { TrainFocus, View } from "../App";
+import type { ReviewFocus, TrainFocus, View } from "../App";
 import type {
   DurabilityStatus,
   ForwardItem,
   ForwardPlan,
+  Resource,
   ResurfacedHighlight,
 } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
+import { isReadable } from "../components/Reader";
 import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty, Pill } from "../components/ui";
 
 interface TodayProps {
   onNavigate: (v: View) => void;
   onStartGenerated: (focus: TrainFocus) => void;
+  onStartReview: (focus: ReviewFocus) => void;
+  onOpenReader: (resource: Resource) => void;
+  onLinkFile: (resourceId: number) => void;
 }
 
-export default function Today({ onNavigate, onStartGenerated }: TodayProps) {
+export default function Today({
+  onNavigate,
+  onStartGenerated,
+  onStartReview,
+  onOpenReader,
+  onLinkFile,
+}: TodayProps) {
   const { data, error, loading, reload } = useAsync(() => api.todaySummary(), []);
   const plan = useAsync<ForwardPlan>(() => api.forwardPlan(), []);
   const resurfaced = useAsync<ResurfacedHighlight[]>(() => api.resurfacingToday(5), []);
@@ -49,12 +60,46 @@ export default function Today({ onNavigate, onStartGenerated }: TodayProps) {
     });
   };
 
+  // Reading = check off the prescribed sub-unit (Impl. Update v1.4, CR-5). The
+  // cascade may complete the module and rotate the active set, so refresh both.
+  const checkSubunit = async (subunitId: number) => {
+    try {
+      await api.setSubunitStatus(subunitId, "done");
+      void plan.reload();
+      reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  // "Read" opens the in-app reader for the step's book, resumed at last position.
+  const openRead = async (resourceId: number) => {
+    try {
+      onOpenReader(await api.getResource(resourceId));
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  // "Done" on a whole-work unit (no sub-units). Completing a linked *book* is a
+  // big commitment, so it confirms; a practice step (no resource) is one tap.
+  const completeUnit = async (unitId: number, label: string | null, needsConfirm: boolean) => {
+    if (needsConfirm && !window.confirm(`Mark "${label ?? "this"}" complete?`)) return;
+    try {
+      await api.updateUnit(unitId, { status: "done" });
+      void plan.reload();
+      reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
   return (
     <>
       <div className="content-head">
         <div>
           <h1>Today</h1>
-          <div className="subtitle">Your path forward — one move per track scheduled today.</div>
+          <div className="subtitle">Your path forward — finish a step and the next one appears.</div>
         </div>
       </div>
 
@@ -125,14 +170,61 @@ export default function Today({ onNavigate, onStartGenerated }: TodayProps) {
       >
         {plan.loading && <Spinner />}
         {plan.error && <ErrorBanner message={plan.error} onRetry={plan.reload} />}
-        {plan.data && plan.data.scheduled.length === 0 && (
-          <Empty>No tracks scheduled today. Set module status to “active” in Curriculum.</Empty>
+        {plan.data && plan.data.allDone && (
+          <div
+            className="row"
+            style={{ gap: 8, marginBottom: 12, color: "var(--accent)", fontWeight: 600 }}
+          >
+            ✓ Done for today — your next steps are queued below.
+          </div>
+        )}
+        {plan.data && plan.data.scheduled.length === 0 && plan.data.queued.length === 0 && (
+          <Empty>Nothing active yet. Add modules in Curriculum — the path activates them for you.</Empty>
         )}
         <div className="list">
           {(plan.data?.scheduled ?? []).map((item) => (
-            <ForwardRow key={item.trackId} item={item} onNavigate={onNavigate} onStart={startItem} />
+            <ForwardRow
+              key={item.trackId}
+              item={item}
+              onStart={startItem}
+              onStartReview={onStartReview}
+              onImportPack={() => onNavigate("settings")}
+              onCheck={checkSubunit}
+              onRead={openRead}
+              onLinkFile={onLinkFile}
+              onCompleteUnit={completeUnit}
+            />
           ))}
         </div>
+        {plan.data && plan.data.queued.length > 0 && (
+          <div style={{ marginTop: 14 }}>
+            <div className="muted" style={{ fontSize: 12, marginBottom: 6, letterSpacing: 0.3 }}>
+              NEXT UP
+            </div>
+            <div className="list">
+              {plan.data.queued.map((q) => (
+                <div
+                  key={q.trackId}
+                  className="list-item"
+                  style={{ cursor: "default", alignItems: "flex-start", opacity: 0.75 }}
+                >
+                  <div className="grow">
+                    <div className="muted" style={{ fontSize: 12 }}>
+                      {q.trackName}
+                    </div>
+                    <div style={{ fontSize: 14 }}>{q.moduleName ?? "—"}</div>
+                    {q.nextUnitLabel && (
+                      <div className="sub muted" style={{ marginTop: 2 }}>
+                        Next: {q.nextUnitLabel}
+                      </div>
+                    )}
+                  </div>
+                  <Pill>Queued</Pill>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </Panel>
 
       {/* Two-half resurfacing (PRD §6.5): scheduled cards above, random highlights here. */}
@@ -168,23 +260,60 @@ export default function Today({ onNavigate, onStartGenerated }: TodayProps) {
   );
 }
 
-// One scheduled track's forward step: a generated session (with computed targets)
-// or the next prescribed Unit when the module has no generation rule.
+// A short label for a track's pacing class. Completion tracks (the default) get
+// no label; only the clock-paced kinds are worth calling out. Frequency labels
+// (the retired "Nx_week") never appear (Impl. Update v1.3, CR-8).
+function pacingLabel(pacing: string): string {
+  if (pacing === "daily") return "Daily";
+  if (pacing === "scheduled") return "Training";
+  return "";
+}
+
+// One track's forward step: a generated session (with computed targets) or the
+// next prescribed Unit when the module has no generation rule.
 function ForwardRow({
   item,
-  onNavigate,
   onStart,
+  onStartReview,
+  onImportPack,
+  onCheck,
+  onRead,
+  onLinkFile,
+  onCompleteUnit,
 }: {
   item: ForwardItem;
-  onNavigate: (v: View) => void;
   onStart: (item: ForwardItem) => void;
+  onStartReview: (focus: ReviewFocus) => void;
+  onImportPack: () => void;
+  onCheck: (subunitId: number) => void;
+  onRead: (resourceId: number) => void;
+  onLinkFile: (resourceId: number) => void;
+  onCompleteUnit: (unitId: number, label: string | null, needsConfirm: boolean) => void;
 }) {
+  const label = pacingLabel(item.pacing);
+  const subPct =
+    item.subunitTotal > 0 ? Math.round((item.subunitDone / item.subunitTotal) * 100) : 0;
+  // Once-per-day kinds (daily / scheduled) don't offer a second attempt once
+  // they're done for the day (CR-7); completion steps always reveal the next.
+  const clockPaced = item.pacing === "daily" || item.pacing === "scheduled";
+  const lockedDone = item.doneToday && clockPaced;
+  // Reading affordance: an in-app-readable file → "Read"; a resource with no
+  // (readable) file → "Link file"; no resource → a practice step (Done only).
+  const readable = isReadable(item.resourceFilePath);
+  const hasResource = item.resourceId != null;
+  // A vocab step's one-tap action is a deck-scoped review — or, when the deck
+  // is empty/missing, importing a pack (Impl. Update v1.5, CR-6).
+  const isVocab = item.generated?.kind === "vocab_batch";
+  const vocabDeck = item.generated?.deck ?? null;
   return (
     <div className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
       <div className="grow">
-        <div className="muted" style={{ fontSize: 12 }}>
-          {item.trackName}
-          {item.cadence ? ` · ${item.cadence}` : ""}
+        <div className="row" style={{ gap: 6, fontSize: 12 }}>
+          <span className="muted">
+            {item.trackName}
+            {label ? ` · ${label}` : ""}
+          </span>
+          {item.doneToday && <Pill tone="done">Done today</Pill>}
         </div>
         <div style={{ fontSize: 15, fontWeight: 500 }}>{item.moduleName ?? "—"}</div>
 
@@ -210,6 +339,14 @@ function ForwardRow({
         ) : item.nextUnitLabel ? (
           <div className="sub" style={{ marginTop: 2 }}>
             Next: {item.nextUnitLabel}
+            {item.subunitTotal > 0 && item.nextSubunitLabel && (
+              <> — {item.nextSubunitLabel}</>
+            )}
+            {item.subunitTotal > 0 && (
+              <span className="muted" style={{ fontSize: 11, marginLeft: 6 }}>
+                {item.subunitDone}/{item.subunitTotal} · {subPct}%
+              </span>
+            )}
           </div>
         ) : (
           <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>
@@ -218,14 +355,52 @@ function ForwardRow({
         )}
       </div>
 
-      {item.generated ? (
+      {lockedDone ? null : isVocab ? (
+        vocabDeck && vocabDeck.total > 0 ? (
+          <Btn
+            variant="primary"
+            onClick={() =>
+              onStartReview({
+                deckId: vocabDeck.deckId,
+                label: item.moduleName ?? item.trackName,
+              })
+            }
+          >
+            Start review
+          </Btn>
+        ) : (
+          <Btn variant="subtle" onClick={onImportPack}>
+            Import pack
+          </Btn>
+        )
+      ) : item.generated ? (
         <Btn variant="primary" onClick={() => onStart(item)}>
           Log in Train
         </Btn>
       ) : item.nextUnitLabel ? (
-        <Btn variant="subtle" onClick={() => onNavigate("curriculum")}>
-          Open
-        </Btn>
+        <div className="row" style={{ gap: 8 }}>
+          {readable ? (
+            <Btn variant="primary" onClick={() => onRead(item.resourceId!)}>
+              Read
+            </Btn>
+          ) : hasResource ? (
+            <Btn variant="subtle" onClick={() => onLinkFile(item.resourceId!)}>
+              Link file
+            </Btn>
+          ) : null}
+          {item.nextSubunitId ? (
+            <Btn variant="subtle" onClick={() => onCheck(item.nextSubunitId!)}>
+              Done
+            </Btn>
+          ) : (
+            <Btn
+              variant="subtle"
+              onClick={() => onCompleteUnit(item.nextUnitId!, item.nextUnitLabel, hasResource)}
+            >
+              Done
+            </Btn>
+          )}
+        </div>
       ) : null}
     </div>
   );

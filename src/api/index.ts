@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   BackupReport,
+  BundledPack,
   ConsolidationItem,
   CurriculumStats,
   Dashboard,
@@ -24,10 +25,12 @@ import type {
   OcclusionCard,
   OcclusionRegion,
   OverloadPlan,
+  PackImportReport,
   Phase,
   ProgressStats,
   ReadingExtract,
   ReadingSource,
+  ReconcileOutcome,
   Resource,
   ResurfacedHighlight,
   RestoreTestResult,
@@ -37,6 +40,7 @@ import type {
   Session,
   SessionDetail,
   SessionTemplate,
+  SubunitSyncReport,
   Settings,
   SnapshotInfo,
   Tag,
@@ -104,6 +108,15 @@ export const updateModule = (
 ) => invoke<Module>("update_module", { id, input });
 export const deleteModule = (id: number) => invoke<void>("delete_module", { id });
 export const reorderModules = (ids: number[]) => invoke<void>("reorder_modules", { ids });
+// Completion-driven path (Impl. Update v1.3): re-run the active-set manager, and
+// explicitly complete a module (mark done → recompute mastery → rotate in next).
+export const reconcileActiveSet = () =>
+  invoke<ReconcileOutcome>("reconcile_active_set");
+export const completeModule = (id: number) => invoke<Module>("complete_module", { id });
+// Check a sub-unit off / back on (Impl. Update v1.4): cascades to the unit and,
+// when the unit completes, advances the path. status = "planned" | "done".
+export const setSubunitStatus = (id: number, status: string) =>
+  invoke<ReconcileOutcome>("set_subunit_status", { id, status });
 
 export const createUnit = (moduleId: number, input: { name: string; resourceId?: number }) =>
   invoke<Unit>("create_unit", { moduleId, input });
@@ -132,9 +145,13 @@ export const updateDeck = (
   },
 ) => invoke<Deck>("update_deck", { id, input });
 export const deleteDeck = (id: number) => invoke<void>("delete_deck", { id });
-export const reviewQueue = () => invoke<ReviewQueue>("review_queue");
-export const nextReviewCard = (excludeDeckId?: number | null) =>
-  invoke<ReviewCard | null>("next_review_card", { excludeDeckId: excludeDeckId ?? null });
+export const reviewQueue = (deckId?: number | null) =>
+  invoke<ReviewQueue>("review_queue", { deckId: deckId ?? null });
+export const nextReviewCard = (excludeDeckId?: number | null, deckId?: number | null) =>
+  invoke<ReviewCard | null>("next_review_card", {
+    excludeDeckId: excludeDeckId ?? null,
+    deckId: deckId ?? null,
+  });
 export const previewCard = (cardId: number) =>
   invoke<GradePreview[]>("preview_card", { cardId });
 export const gradeCard = (cardId: number, rating: number, durationMs?: number) =>
@@ -370,6 +387,14 @@ export const scanLibrary = (root: string) => invoke<LinkScan>("scan_library", { 
 export const applyLinks = (links: { resourceId: number; filePath: string }[]) =>
   invoke<number>("apply_links", { links });
 export const curriculumSeeded = () => invoke<boolean>("curriculum_seeded");
+export const syncSubunitsFromSeed = () =>
+  invoke<SubunitSyncReport>("sync_subunits_from_seed");
+// ---- Card packs (additive + idempotent — safe on a live vault) -------------
+export const listBundledPacks = () => invoke<BundledPack[]>("list_bundled_packs");
+export const importBundledPack = (pack: string) =>
+  invoke<PackImportReport>("import_bundled_pack", { pack });
+export const importCardPackFromPath = (path: string) =>
+  invoke<PackImportReport>("import_card_pack_from_path", { path });
 export const restoreTest = () => invoke<RestoreTestResult>("restore_test");
 export const recordOffsiteCopy = () => invoke<string>("record_offsite_copy");
 export const durabilityStatus = () => invoke<DurabilityStatus>("durability_status");

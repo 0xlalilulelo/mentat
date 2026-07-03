@@ -8,8 +8,12 @@
 /src-tauri/target
 /src-tauri/gen
 
-# generated seed (rebuilt from docs/ by predev/prebuild)
+# generated seed + card packs (rebuilt from docs/ by predev/prebuild)
 /src-tauri/resources/mentat-curriculum.json
+/src-tauri/resources/packs/
+
+# cached open-data sources for scripts/build_vocab_pack.py (re-fetched on demand)
+/scripts/data/
 
 # curriculum source materials — large binaries (books/PDFs, ~5 GB), referenced
 # by path from the vault, never committed (see docs/curriculum-materials.md)
@@ -19,3 +23,6 @@
 *.log
 .DS_Store
 Thumbs.db
+
+# pdf.js runtime assets, copied from node_modules by scripts/copy-pdfjs-assets.mjs
+/public/pdfjs

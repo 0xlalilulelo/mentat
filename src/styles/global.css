@@ -34,7 +34,8 @@
   --shadow: 0 16px 48px rgba(0, 0, 0, 0.5); /* overlays only */
 
   --font: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --serif: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  /* Gentium Book Plus fills the Greek/polytonic ranges Newsreader lacks (v1.5 CR-7). */
+  --serif: "Newsreader Variable", "Newsreader", "Gentium Book Plus", Georgia, "Times New Roman", serif;
   --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
 }
 
@@ -1510,6 +1511,58 @@ input.set-num {
 .reader-err {
   color: var(--bad);
   font-size: 13px;
+}
+
+/* In-reader highlight capture pane — sits beside the book (still visible). */
+.reader-hl-pane {
+  width: 340px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-1);
+  border-left: 1px solid var(--line);
+}
+.reader-hl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--text);
+}
+.reader-hl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.reader-hl-form textarea {
+  width: 100%;
+  resize: vertical;
+  font-size: 13px;
+}
+.reader-hl-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.reader-hl-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px;
+  font-size: 13px;
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
 }
 
 /* Inline reading-progress bar on a Library resource. */

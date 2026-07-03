@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import * as api from "../api";
 import type {
+  BundledPack,
   CurriculumStats,
   Deck,
   DurabilityStatus,
   LinkScan,
   ModuleBrief,
+  PackImportReport,
   RestoreTestResult,
   Settings as SettingsT,
   SnapshotInfo,
@@ -39,7 +41,31 @@ export default function Settings() {
       </div>
 
       {stats.data && (
-        <Panel title="Curriculum loaded as data">
+        <Panel
+          title="Curriculum loaded as data"
+          action={
+            <Btn
+              variant="ghost"
+              onClick={async () => {
+                // Additive backfill (v1.5 CR-8): pull chapter sub-units that a
+                // newer bundled seed defines for units this vault already has.
+                try {
+                  const r = await api.syncSubunitsFromSeed();
+                  toast(
+                    r.inserted > 0
+                      ? `Added ${r.inserted} sub-unit(s) across ${r.unitsMatched} unit(s)`
+                      : "Sub-units already up to date",
+                  );
+                  void stats.reload();
+                } catch (e) {
+                  toast(getErrorMessage(e), true);
+                }
+              }}
+            >
+              Sync sub-units
+            </Btn>
+          }
+        >
           <div className="grid grid-4">
             <Stat accent value={stats.data.tracks} label="Tracks" />
             <Stat value={stats.data.modules} label="Modules" />
@@ -62,6 +88,8 @@ export default function Settings() {
       )}
 
       <Decks />
+
+      <CardPacks onImported={() => void stats.reload()} />
 
       <Panel
         title="Backups (3-2-1 · grandfather-father-son)"
@@ -169,6 +197,92 @@ export default function Settings() {
         </Panel>
       )}
     </>
+  );
+}
+
+// Card packs (Impl. Update v1.5, CR-5): bulk vocabulary/paradigm decks.
+// Import is additive and idempotent — re-importing upserts by key and never
+// touches FSRS scheduling state, so it is safe on a live vault.
+function CardPacks({ onImported }: { onImported: () => void }) {
+  const toast = useToast();
+  const packs = useAsync<BundledPack[]>(() => api.listBundledPacks(), []);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const report = (r: PackImportReport) => {
+    toast(
+      `${r.deckName}: ${r.inserted} new, ${r.updated} updated, ${r.unchanged} unchanged`,
+    );
+    onImported();
+  };
+
+  const importBundled = async (pack: string) => {
+    setBusy(pack);
+    try {
+      report(await api.importBundledPack(pack));
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const importFromFile = async () => {
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "Card pack JSON", extensions: ["json"] }],
+      });
+      if (typeof picked === "string") {
+        setBusy(picked);
+        report(await api.importCardPackFromPath(picked));
+      }
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <Panel
+      title="Card packs"
+      action={
+        <Btn variant="ghost" onClick={importFromFile}>
+          Import from file…
+        </Btn>
+      }
+    >
+      <p className="dim" style={{ marginTop: 0 }}>
+        Bulk decks (vocabulary, paradigms) as data. Re-importing updates card
+        text without touching review scheduling.
+      </p>
+      {packs.loading && <Spinner />}
+      {packs.error && <ErrorBanner message={packs.error} onRetry={packs.reload} />}
+      {packs.data && packs.data.length === 0 && (
+        <Empty>No bundled packs in this build. Import one from a file.</Empty>
+      )}
+      {packs.data && packs.data.length > 0 && (
+        <div className="list">
+          {packs.data.map((p) => (
+            <div key={p.pack} className="list-item" style={{ cursor: "default" }}>
+              <div className="grow">
+                <div className="title">{p.deckName}</div>
+                <div className="sub">
+                  {p.pack} · {p.cards.toLocaleString()} cards
+                </div>
+              </div>
+              <Btn
+                variant="primary"
+                disabled={busy !== null}
+                onClick={() => void importBundled(p.pack)}
+              >
+                {busy === p.pack ? "Importing…" : "Import"}
+              </Btn>
+            </div>
+          ))}
+        </div>
+      )}
+    </Panel>
   );
 }
 

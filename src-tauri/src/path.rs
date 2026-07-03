@@ -6,22 +6,22 @@
 //! builds today's per-track forward steps. Nothing here knows a subject: it reads
 //! generic `track.cadence` / `module.progression_json` and logged set history.
 
-use crate::domain::{ForwardItem, ForwardPlan, GeneratedSession, GeneratedStep};
+use crate::domain::{
+    DeckSnapshot, ForwardItem, ForwardPlan, GeneratedSession, GeneratedStep, QueuedTrack,
+};
 use crate::error::Result;
 use crate::metrics;
 use crate::settings;
-use chrono::{Datelike, Duration, NaiveDate, Weekday};
+use chrono::{Datelike, NaiveDate, Weekday};
 use rusqlite::{params, Connection};
 use serde::Deserialize;
 
-// ---- Cadence resolver (pure) ----------------------------------------------
-
-#[derive(Debug, PartialEq, Eq)]
-pub enum Cadence {
-    Daily,
-    PerWeek(i64),
-    Days(Vec<Weekday>),
-}
+// ---- Weekday schedule (pure) ----------------------------------------------
+//
+// The frequency cadence resolver (daily / Nx_week quotas) is retired by the
+// completion-driven model (Impl. Update v1.3, CR-3). Pacing now decides whether a
+// track surfaces; `track.cadence` survives only as the weekday *schedule* for
+// scheduled-pacing tracks, parsed here.
 
 fn parse_weekday(s: &str) -> Option<Weekday> {
     match s.trim().to_ascii_lowercase().as_str() {
@@ -36,39 +36,12 @@ fn parse_weekday(s: &str) -> Option<Weekday> {
     }
 }
 
-/// Parse a stored cadence string. `None`/blank/unrecognized → `Daily` (a track is
-/// never silently hidden — PRD v1.2 §6.2.2 NULL fallback).
-pub fn parse_cadence(raw: Option<&str>) -> Cadence {
-    let s = match raw {
-        Some(s) => s.trim(),
-        None => return Cadence::Daily,
-    };
-    if s.is_empty() || s.eq_ignore_ascii_case("daily") {
-        return Cadence::Daily;
-    }
-    if let Some(n) = s
-        .strip_suffix("x_week")
-        .and_then(|p| p.trim().parse::<i64>().ok())
-    {
-        return Cadence::PerWeek(n.max(1));
-    }
-    let days: Vec<Weekday> = s.split(',').filter_map(parse_weekday).collect();
-    if days.is_empty() {
-        Cadence::Daily
-    } else {
-        Cadence::Days(days)
-    }
-}
-
-/// Is a track scheduled today? `daily` always; an explicit weekday list only on
-/// those days; an `Nx_week` quota until N forward-sessions are logged this ISO
-/// week (forgiving, self-balancing — no fixed days).
-pub fn scheduled_today(cadence: &Cadence, today: Weekday, completed_this_week: i64) -> bool {
-    match cadence {
-        Cadence::Daily => true,
-        Cadence::Days(days) => days.contains(&today),
-        Cadence::PerWeek(n) => completed_this_week < *n,
-    }
+/// Parse a scheduled track's weekday list (e.g. "Mon,Wed,Fri"). Unknown/empty
+/// yields an empty set, so a misconfigured schedule simply shows nothing rather
+/// than firing every day.
+pub fn parse_weekdays(raw: Option<&str>) -> Vec<Weekday> {
+    raw.map(|s| s.split(',').filter_map(parse_weekday).collect())
+        .unwrap_or_default()
 }
 
 // ---- Progression rules (pure) ---------------------------------------------
@@ -93,8 +66,29 @@ enum Progression {
     VocabBatch {
         new_per_day: i64,
         #[serde(default)]
-        plus: Option<String>,
+        plus: Option<PlusSpec>,
     },
+}
+
+/// The vocab step's extra prescriptions (Impl. Update v1.5, CR-9). Accepts the
+/// original single string ("next_grammar_unit") or a list mixing that with
+/// "paired: <unit name>" entries — the named sibling unit's next sub-unit is
+/// surfaced alongside (Workbook exercises next to the grammar chapter).
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum PlusSpec {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl PlusSpec {
+    fn entries(&self) -> impl Iterator<Item = &str> {
+        match self {
+            PlusSpec::One(s) => std::slice::from_ref(s).iter(),
+            PlusSpec::Many(v) => v.iter(),
+        }
+        .map(String::as_str)
+    }
 }
 
 fn parse_progression(json: &str) -> Option<Progression> {
@@ -159,12 +153,12 @@ fn fmt(d: NaiveDate) -> String {
     d.format("%Y-%m-%d").to_string()
 }
 
+/// A track's current module: `(id, name, progression_json, status)`.
+type CurrentModule = (i64, String, Option<String>, String);
+
 /// The current module of a track: the explicitly `active` one, else the first
 /// not-`done` module by sort order. `None` when every module is done.
-fn current_module(
-    conn: &Connection,
-    track_id: i64,
-) -> Result<Option<(i64, String, Option<String>)>> {
+fn current_module(conn: &Connection, track_id: i64) -> Result<Option<CurrentModule>> {
     let mut stmt = conn.prepare(
         "SELECT id, name, progression_json, status FROM module
          WHERE track_id=?1 ORDER BY sort_order",
@@ -176,18 +170,19 @@ fn current_module(
         .collect::<rusqlite::Result<Vec<_>>>()?;
     let active = rows.iter().find(|(_, _, _, s)| s == "active");
     let pick = active.or_else(|| rows.iter().find(|(_, _, _, s)| s != "done"));
-    Ok(pick.map(|(id, name, prog, _)| (*id, name.clone(), prog.clone())))
+    Ok(pick.map(|(id, name, prog, status)| (*id, name.clone(), prog.clone(), status.clone())))
 }
 
-/// Sessions logged against a track's modules in the current ISO week (the quota
-/// for an `Nx_week` cadence).
-fn completed_this_week(conn: &Connection, track_id: i64, week_start: &str) -> Result<i64> {
-    Ok(conn.query_row(
-        "SELECT COUNT(*) FROM session s JOIN module m ON m.id=s.module_id
-         WHERE m.track_id=?1 AND date(s.date,'localtime') >= ?2",
-        params![track_id, week_start],
+/// Has a session been logged today against this module? Used to flag a daily or
+/// scheduled item as already done (CR-7 once-per-day gating).
+fn logged_today(conn: &Connection, module_id: i64) -> Result<bool> {
+    let n: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM session
+         WHERE module_id=?1 AND date(date,'localtime')=date('now','localtime')",
+        params![module_id],
         |r| r.get(0),
-    )?)
+    )?;
+    Ok(n > 0)
 }
 
 /// First not-`done` unit in a module (the prescribed next step when there's no
@@ -201,6 +196,46 @@ fn next_unit(conn: &Connection, module_id: i64) -> Result<Option<(i64, String)>>
             |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .ok())
+}
+
+/// A unit's backing resource `(id, file_path)` for the reader, or `(None, None)`
+/// when the unit has no linked resource (a practice step).
+fn unit_resource(conn: &Connection, unit_id: i64) -> Result<(Option<i64>, Option<String>)> {
+    Ok(conn
+        .query_row(
+            "SELECT r.id, r.file_path FROM unit u
+             JOIN resource r ON r.id=u.resource_id WHERE u.id=?1",
+            params![unit_id],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, Option<String>>(1)?)),
+        )
+        .map(|(id, fp)| (Some(id), fp))
+        .unwrap_or((None, None)))
+}
+
+/// The next incomplete sub-unit `(id, name)` plus the `(done, total)` tally.
+type NextSubunit = (Option<(i64, String)>, i64, i64);
+
+/// A unit's sub-unit grain (Impl. Update v1.4, CR-4): the next incomplete
+/// division (id, name) and the done/total tally. `total` is 0 for a whole-work
+/// unit, in which case the next-division is `None` and the caller shows the unit.
+fn next_subunit(conn: &Connection, unit_id: i64) -> Result<NextSubunit> {
+    let (total, done): (i64, i64) = conn.query_row(
+        "SELECT COUNT(*), COALESCE(SUM(status='done'),0) FROM subunit WHERE unit_id=?1",
+        params![unit_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    if total == 0 {
+        return Ok((None, 0, 0));
+    }
+    let next = conn
+        .query_row(
+            "SELECT id, name FROM subunit WHERE unit_id=?1 AND status!='done'
+             ORDER BY sort_order LIMIT 1",
+            params![unit_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .ok();
+    Ok((next, done, total))
 }
 
 /// A routine to log a generated session against, if one is linked to the module
@@ -243,6 +278,23 @@ fn lift_histories(conn: &Connection, module_id: i64) -> Result<Vec<LiftHistory>>
         entry.recent_reps.push(m.reps);
     }
     Ok(order.into_iter().filter_map(|e| map.remove(&e)).collect())
+}
+
+/// A unit's step label at sub-unit grain: "Unit — next division" plus a
+/// done/total tally when the unit has sub-units, else just the unit name.
+fn subunit_step_label(
+    conn: &Connection,
+    unit_id: i64,
+    unit_name: &str,
+) -> Result<(String, Option<String>)> {
+    let (next_sub, done, total) = next_subunit(conn, unit_id)?;
+    Ok(match next_sub {
+        Some((_, sname)) => (
+            format!("{unit_name} — {sname}"),
+            Some(format!("{done}/{total} done")),
+        ),
+        None => (unit_name.to_string(), None),
+    })
 }
 
 fn step(
@@ -288,6 +340,7 @@ fn generate(
                         ),
                     )],
                     note: Some(format!("Log each lift at {sets}×{reps}.")),
+                    deck: None,
                 });
             }
             let steps = hist
@@ -311,6 +364,7 @@ fn generate(
                     "{sets} sets of {reps}; +{} per lift on a hit.",
                     trim_num(*increment_kg)
                 )),
+                deck: None,
             })
         }
         Progression::Periodized {
@@ -360,111 +414,276 @@ fn generate(
                 title: format!("{scheme} — week {week}/{cw}"),
                 steps,
                 note: is_deload.then(|| "Deload week: prioritize quality and recovery.".into()),
+                deck: None,
             })
         }
         Progression::VocabBatch { new_per_day, plus } => {
-            let budget =
-                settings::get_i64(conn, "new_cards_per_day", settings::DEFAULT_NEW_PER_DAY);
-            let introduced: i64 = conn
+            // The step's deck (Impl. Update v1.5, CR-6): the module's own deck
+            // (created by a card-pack import) is preferred; else the fullest
+            // track-level deck. Counts are scoped to that deck so a sibling
+            // module's cards (e.g. another language in the same track) can't
+            // inflate this step's numbers.
+            let deck_id: Option<i64> = conn
                 .query_row(
-                    "SELECT COUNT(*) FROM card WHERE introduced_at IS NOT NULL
-                     AND date(introduced_at,'localtime')=date('now','localtime')",
-                    [],
+                    "SELECT id FROM deck WHERE module_id=?1 OR track_id=?2
+                     ORDER BY (module_id=?1) DESC,
+                              (SELECT COUNT(*) FROM card c WHERE c.deck_id=deck.id) DESC
+                     LIMIT 1",
+                    params![module_id, track_id],
                     |r| r.get(0),
                 )
-                .unwrap_or(0);
-            let new_in_deck: i64 = conn
-                .query_row(
-                    "SELECT COUNT(*) FROM card c JOIN deck d ON d.id=c.deck_id
-                     WHERE d.track_id=?1 AND c.state=0 AND c.suspended=0",
-                    params![track_id],
-                    |r| r.get(0),
-                )
-                .unwrap_or(0);
-            let avail = vocab_available(*new_per_day, (budget - introduced).max(0), new_in_deck);
-            let mut steps = vec![step(
-                "Learn new vocabulary",
-                format!("up to {avail} new card(s) today"),
-                None,
-                Some("Within the global new-card budget.".into()),
-            )];
-            if plus.as_deref() == Some("next_grammar_unit") {
-                if let Some((_uid, uname)) = next_unit(conn, module_id)? {
-                    steps.push(step("Next grammar unit", uname, None, None));
+                .ok();
+            let deck = match deck_id {
+                Some(id) => {
+                    let (total, due, new_in_deck): (i64, i64, i64) = conn.query_row(
+                        "SELECT COALESCE(SUM(suspended=0),0),
+                                COALESCE(SUM(suspended=0 AND state!=0 AND due<=?2),0),
+                                COALESCE(SUM(suspended=0 AND state=0),0)
+                         FROM card WHERE deck_id=?1",
+                        params![id, crate::util::now_iso()],
+                        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                    )?;
+                    let budget =
+                        settings::get_i64(conn, "new_cards_per_day", settings::DEFAULT_NEW_PER_DAY);
+                    let introduced: i64 = conn
+                        .query_row(
+                            "SELECT COUNT(*) FROM card WHERE introduced_at IS NOT NULL
+                             AND date(introduced_at,'localtime')=date('now','localtime')",
+                            [],
+                            |r| r.get(0),
+                        )
+                        .unwrap_or(0);
+                    let new_available =
+                        vocab_available(*new_per_day, (budget - introduced).max(0), new_in_deck);
+                    Some(DeckSnapshot {
+                        deck_id: id,
+                        total,
+                        due,
+                        new_available,
+                    })
+                }
+                None => None,
+            };
+
+            let mut steps = Vec::new();
+            match &deck {
+                // A stocked deck: real numbers for today's learn + review.
+                Some(d) if d.total > 0 => {
+                    steps.push(step(
+                        "Learn new vocabulary",
+                        format!("{} new card(s) today", d.new_available),
+                        None,
+                        Some("Within the global new-card budget.".into()),
+                    ));
+                    if d.due > 0 {
+                        steps.push(step(
+                            "Review due cards",
+                            format!("{} due now", d.due),
+                            None,
+                            None,
+                        ));
+                    }
+                }
+                // Empty or missing deck (CR-6): surface the fix, not "0 cards".
+                _ => steps.push(step(
+                    "Import a vocabulary pack",
+                    "deck is empty".into(),
+                    None,
+                    Some("Settings → Card packs".into()),
+                )),
+            }
+            for entry in plus.iter().flat_map(PlusSpec::entries) {
+                if entry == "next_grammar_unit" {
+                    if let Some((uid, uname)) = next_unit(conn, module_id)? {
+                        // Sub-unit grain (v1.4 CR-4 applied here too): name the
+                        // next chapter of the grammar, not the whole book.
+                        let (label, tally) = subunit_step_label(conn, uid, &uname)?;
+                        steps.push(step("Next grammar unit", label, None, tally));
+                    }
+                } else if let Some(name) = entry.strip_prefix("paired:") {
+                    // CR-9: the named sibling unit (e.g. the workbook) advances
+                    // by its own next sub-unit, so skipped exercises stay
+                    // visible as remaining work rather than assumed done.
+                    let paired: Option<(i64, String)> = conn
+                        .query_row(
+                            "SELECT id, name FROM unit
+                             WHERE module_id=?1 AND name=?2 AND status!='done'",
+                            params![module_id, name.trim()],
+                            |r| Ok((r.get(0)?, r.get(1)?)),
+                        )
+                        .ok();
+                    if let Some((uid, uname)) = paired {
+                        let (label, tally) = subunit_step_label(conn, uid, &uname)?;
+                        steps.push(step("Paired exercises", label, None, tally));
+                    }
                 }
             }
-            steps.push(step(
-                "Review due cards",
-                "clear today's due".into(),
-                None,
-                None,
-            ));
             Ok(GeneratedSession {
                 kind: "vocab_batch".into(),
                 title: "Vocabulary batch".into(),
                 steps,
                 note: None,
+                deck,
             })
         }
     }
 }
 
-/// Build today's forward plan: for every non-archived track scheduled today by
-/// its cadence, the current module's generated session (if it has a rule) or its
-/// next prescribed Unit.
+/// Assemble one track's forward step: a generated session when the module has a
+/// progression rule, else its next prescribed Unit. `done_today` reflects whether
+/// a session was already logged today (used to gate daily/scheduled items).
+fn build_item(
+    conn: &Connection,
+    track_id: i64,
+    track_name: &str,
+    pacing: &str,
+    module_id: i64,
+    module_name: &str,
+    prog_json: Option<&str>,
+) -> Result<ForwardItem> {
+    let (next_unit_id, next_unit_label, generated) = match prog_json.and_then(parse_progression) {
+        Some(rule) => (
+            None,
+            None,
+            Some(generate(conn, track_id, module_id, &rule)?),
+        ),
+        None => match next_unit(conn, module_id)? {
+            Some((uid, uname)) => (Some(uid), Some(uname), None),
+            None => (None, None, None),
+        },
+    };
+
+    // Sub-unit grain (Impl. Update v1.4, CR-4): if the current unit is divided,
+    // the day's step is its next incomplete division and we surface its progress.
+    let (next_subunit_id, next_subunit_label, subunit_done, subunit_total) = match next_unit_id {
+        Some(uid) => {
+            let (next, done, total) = next_subunit(conn, uid)?;
+            let (sid, slabel) = match next {
+                Some((sid, sname)) => (Some(sid), Some(sname)),
+                None => (None, None),
+            };
+            (sid, slabel, done, total)
+        }
+        None => (None, None, 0, 0),
+    };
+
+    // The current unit's backing resource — so Today can open the in-app reader
+    // for this step (or offer to link a missing file). None for practice steps.
+    let (resource_id, resource_file_path) = match next_unit_id {
+        Some(uid) => unit_resource(conn, uid)?,
+        None => (None, None),
+    };
+
+    Ok(ForwardItem {
+        track_id,
+        track_name: track_name.to_string(),
+        pacing: pacing.to_string(),
+        module_id: Some(module_id),
+        module_name: Some(module_name.to_string()),
+        next_unit_id,
+        next_unit_label,
+        next_subunit_id,
+        next_subunit_label,
+        subunit_done,
+        subunit_total,
+        resource_id,
+        resource_file_path,
+        template_id: first_template(conn, track_id, module_id),
+        generated,
+        done_today: logged_today(conn, module_id)?,
+    })
+}
+
+/// Build today's forward plan under the completion-driven model (Impl. Update
+/// v1.3, CR-6/CR-7). Composed by track pacing:
+///   * **completion** — the next incomplete Unit of each *active* module (the
+///     active set, capped by CR-4); planned completion tracks become the "queued"
+///     next-up preview.
+///   * **daily** — today's once-per-day item (generated vocab batch or next
+///     unit), flagged `done_today` when already logged.
+///   * **scheduled** — the generated workout, only on the track's schedule
+///     weekdays; rest days surface nothing for the track.
+///
+/// Due reviews are supplied separately by `today_summary`.
 pub fn forward_plan(conn: &Connection, today: NaiveDate) -> Result<ForwardPlan> {
     let weekday = today.weekday();
-    let week_start = fmt(today - Duration::days(weekday.num_days_from_monday() as i64));
 
-    let mut tstmt =
-        conn.prepare("SELECT id, name, cadence FROM track WHERE archived=0 ORDER BY sort_order")?;
-    let tracks: Vec<(i64, String, Option<String>)> = tstmt
-        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+    let mut tstmt = conn.prepare(
+        "SELECT id, name, COALESCE(pacing,'completion'), cadence
+         FROM track WHERE archived=0 ORDER BY sort_order",
+    )?;
+    let tracks: Vec<(i64, String, String, Option<String>)> = tstmt
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
     let mut scheduled = Vec::new();
-    for (track_id, track_name, cadence_raw) in tracks {
-        let Some((module_id, module_name, prog_json)) = current_module(conn, track_id)? else {
-            continue; // every module done — nothing forward to do
-        };
-        let cadence = parse_cadence(cadence_raw.as_deref());
-        let completed = match &cadence {
-            Cadence::PerWeek(_) => completed_this_week(conn, track_id, &week_start)?,
-            _ => 0,
-        };
-        if !scheduled_today(&cadence, weekday, completed) {
-            continue;
-        }
+    let mut queued = Vec::new();
 
-        let (next_unit_id, next_unit_label, generated) =
-            match prog_json.as_deref().and_then(parse_progression) {
-                Some(rule) => {
-                    let session = generate(conn, track_id, module_id, &rule)?;
-                    (None, None, Some(session))
+    for (track_id, track_name, pacing, schedule_raw) in tracks {
+        let Some((module_id, module_name, prog_json, status)) = current_module(conn, track_id)?
+        else {
+            continue; // every module done — track exhausted
+        };
+
+        match pacing.as_str() {
+            "scheduled" => {
+                if !parse_weekdays(schedule_raw.as_deref()).contains(&weekday) {
+                    continue; // rest day for this track
                 }
-                None => match next_unit(conn, module_id)? {
-                    Some((uid, uname)) => (Some(uid), Some(uname), None),
-                    None => (None, None, None),
-                },
-            };
-
-        scheduled.push(ForwardItem {
-            track_id,
-            track_name,
-            cadence: cadence_raw,
-            module_id: Some(module_id),
-            module_name: Some(module_name),
-            next_unit_id,
-            next_unit_label,
-            template_id: first_template(conn, track_id, module_id),
-            generated,
-        });
+                scheduled.push(build_item(
+                    conn,
+                    track_id,
+                    &track_name,
+                    &pacing,
+                    module_id,
+                    &module_name,
+                    prog_json.as_deref(),
+                )?);
+            }
+            "daily" => {
+                scheduled.push(build_item(
+                    conn,
+                    track_id,
+                    &track_name,
+                    &pacing,
+                    module_id,
+                    &module_name,
+                    prog_json.as_deref(),
+                )?);
+            }
+            // completion: active modules are today's steps; planned ones queue.
+            _ => {
+                if status == "active" {
+                    scheduled.push(build_item(
+                        conn,
+                        track_id,
+                        &track_name,
+                        "completion",
+                        module_id,
+                        &module_name,
+                        prog_json.as_deref(),
+                    )?);
+                } else {
+                    queued.push(QueuedTrack {
+                        track_id,
+                        track_name,
+                        module_name: Some(module_name),
+                        next_unit_label: next_unit(conn, module_id)?.map(|(_, n)| n),
+                    });
+                }
+            }
+        }
     }
+
+    // "Done for today" (CR-6): there are surfaced items and every one is complete.
+    let all_done = !scheduled.is_empty() && scheduled.iter().all(|i| i.done_today);
 
     Ok(ForwardPlan {
         date: fmt(today),
         weekday: format!("{weekday:?}"),
         scheduled,
+        queued,
+        all_done,
     })
 }
 
@@ -473,32 +692,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_cadence_variants() {
-        assert_eq!(parse_cadence(None), Cadence::Daily);
-        assert_eq!(parse_cadence(Some("")), Cadence::Daily);
-        assert_eq!(parse_cadence(Some("daily")), Cadence::Daily);
-        assert_eq!(parse_cadence(Some("3x_week")), Cadence::PerWeek(3));
+    fn parses_weekday_schedule() {
         assert_eq!(
-            parse_cadence(Some("Mon,Wed,Fri")),
-            Cadence::Days(vec![Weekday::Mon, Weekday::Wed, Weekday::Fri])
+            parse_weekdays(Some("Mon,Wed,Fri")),
+            vec![Weekday::Mon, Weekday::Wed, Weekday::Fri]
         );
-        // Unrecognized never hides a track.
-        assert_eq!(parse_cadence(Some("nonsense")), Cadence::Daily);
-    }
-
-    #[test]
-    fn schedules_by_cadence() {
-        // Explicit weekdays: Wed yes, Tue no.
-        let mwf = Cadence::Days(vec![Weekday::Mon, Weekday::Wed, Weekday::Fri]);
-        assert!(scheduled_today(&mwf, Weekday::Wed, 0));
-        assert!(!scheduled_today(&mwf, Weekday::Tue, 0));
-        // Daily always.
-        assert!(scheduled_today(&Cadence::Daily, Weekday::Sun, 99));
-        // Weekly quota: eligible until N done this week, then drops out.
-        let twice = Cadence::PerWeek(2);
-        assert!(scheduled_today(&twice, Weekday::Mon, 0));
-        assert!(scheduled_today(&twice, Weekday::Mon, 1));
-        assert!(!scheduled_today(&twice, Weekday::Mon, 2));
+        // Mixed case and full names are accepted; junk is dropped.
+        assert_eq!(
+            parse_weekdays(Some("tuesday, SAT, nonsense")),
+            vec![Weekday::Tue, Weekday::Sat]
+        );
+        // No schedule → empty (a scheduled track with no days shows nothing).
+        assert!(parse_weekdays(None).is_empty());
+        assert!(parse_weekdays(Some("")).is_empty());
     }
 
     fn hist(reps_recent_first: &[f64], last_weight: f64) -> LiftHistory {
@@ -528,5 +734,207 @@ mod tests {
         assert_eq!(vocab_available(15, 5, 40), 5); // capped by remaining budget
         assert_eq!(vocab_available(15, 20, 3), 3); // capped by what's new in deck
         assert_eq!(vocab_available(15, -2, 40), 0); // never negative
+    }
+
+    // ---- forward_plan composition (CR-6/CR-7) ------------------------------
+
+    use crate::db;
+
+    fn fixture() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        db::migrations::migrate(&conn).unwrap();
+        let now = "2026-06-25T00:00:00Z";
+        // A completion track with an ACTIVE module (a today step) + a planned one.
+        conn.execute_batch(&format!(
+            "INSERT INTO track(id,name,sort_order,archived,pacing,cadence,created_at,updated_at) VALUES
+               (1,'Logic',2,0,'completion',NULL,'{now}','{now}'),
+               (2,'Rhetoric',3,0,'completion',NULL,'{now}','{now}'),
+               (3,'Languages',16,0,'daily',NULL,'{now}','{now}'),
+               (4,'Physical Conditioning',18,0,'scheduled','Mon,Wed,Fri','{now}','{now}');
+             INSERT INTO module(id,track_id,name,sort_order,mastery_level,status,progression_json,created_at,updated_at) VALUES
+               (10,1,'Logic — Informal',0,0,'active',NULL,'{now}','{now}'),
+               (20,2,'Rhetoric — Classical',0,0,'planned',NULL,'{now}','{now}'),
+               (30,3,'Greek',0,0,'active','{{\"type\":\"vocab_batch\",\"new_per_day\":15}}','{now}','{now}'),
+               (40,4,'Novice LP',0,0,'active','{{\"type\":\"linear_progression\",\"increment_kg\":2.5,\"sets\":3,\"reps\":5,\"deload_pct\":10,\"deload_after_misses\":3}}','{now}','{now}');
+             INSERT INTO unit(id,module_id,name,sort_order,status,created_at,updated_at) VALUES
+               (100,10,'Copi — Logic',0,'planned','{now}','{now}'),
+               (200,20,'Aristotle — Rhetoric',0,'planned','{now}','{now}');"
+        ))
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn composes_completion_daily_and_scheduled_with_queue() {
+        let conn = fixture();
+        let wed = NaiveDate::from_ymd_opt(2026, 6, 24).unwrap();
+        assert_eq!(wed.weekday(), Weekday::Wed);
+
+        let plan = forward_plan(&conn, wed).unwrap();
+        let by_track = |tid: i64| plan.scheduled.iter().find(|i| i.track_id == tid);
+
+        // Completion active module → a next-unit step.
+        let logic = by_track(1).expect("active completion track surfaces");
+        assert_eq!(logic.pacing, "completion");
+        assert_eq!(logic.next_unit_label.as_deref(), Some("Copi — Logic"));
+        // Planned completion track → queued, not in today's steps.
+        assert!(
+            by_track(2).is_none(),
+            "planned completion track is not a step"
+        );
+        assert!(plan.queued.iter().any(|q| q.track_id == 2), "it is queued");
+
+        // Daily track → generated vocab batch, present every day.
+        let lang = by_track(3).expect("daily track surfaces");
+        assert_eq!(lang.pacing, "daily");
+        assert!(lang.generated.is_some(), "vocab batch generated");
+
+        // Scheduled track → present on Wed (a scheduled day), generated workout.
+        let phys = by_track(4).expect("scheduled track surfaces on its day");
+        assert_eq!(phys.pacing, "scheduled");
+        assert!(phys.generated.is_some());
+
+        assert!(!plan.all_done, "nothing logged today yet");
+    }
+
+    /// The vocab_batch step's deck snapshot (Impl. Update v1.5, CR-6): no deck →
+    /// the import call-to-action; a stocked module-scoped deck → real counts
+    /// (new clamped by rule/budget/deck, due counted now) and that deck's id.
+    #[test]
+    fn vocab_batch_reports_deck_counts_or_import_cta() {
+        let conn = fixture();
+        let day = NaiveDate::from_ymd_opt(2026, 6, 24).unwrap();
+
+        // No deck at all → CTA step, no snapshot.
+        let plan = forward_plan(&conn, day).unwrap();
+        let lang = plan.scheduled.iter().find(|i| i.track_id == 3).unwrap();
+        let gen = lang.generated.as_ref().unwrap();
+        assert!(gen.deck.is_none(), "no deck yet");
+        assert!(
+            gen.steps[0].exercise_or_step.contains("Import"),
+            "empty state points at pack import: {}",
+            gen.steps[0].exercise_or_step
+        );
+
+        // A module-scoped deck with 3 new + 1 due + 1 suspended card.
+        let now = "2026-06-25T00:00:00Z";
+        conn.execute_batch(&format!(
+            "INSERT INTO deck(id,name,track_id,module_id,created_at,updated_at)
+               VALUES (5,'Greek',3,30,'{now}','{now}');
+             INSERT INTO card(deck_id,card_type,front,back,due,state,suspended,created_at,updated_at) VALUES
+               (5,'basic','a','1','{now}',0,0,'{now}','{now}'),
+               (5,'basic','b','2','{now}',0,0,'{now}','{now}'),
+               (5,'basic','c','3','{now}',0,0,'{now}','{now}'),
+               (5,'basic','d','4','2020-01-01T00:00:00Z',2,0,'{now}','{now}'),
+               (5,'basic','e','5','2020-01-01T00:00:00Z',2,1,'{now}','{now}');"
+        ))
+        .unwrap();
+
+        let plan = forward_plan(&conn, day).unwrap();
+        let lang = plan.scheduled.iter().find(|i| i.track_id == 3).unwrap();
+        let gen = lang.generated.as_ref().unwrap();
+        let deck = gen.deck.as_ref().expect("deck snapshot present");
+        assert_eq!(deck.deck_id, 5);
+        assert_eq!(deck.total, 4, "suspended card not counted");
+        assert_eq!(deck.due, 1, "one non-new card is due");
+        assert_eq!(deck.new_available, 3, "clamped by what's new in the deck");
+        assert!(
+            gen.steps
+                .iter()
+                .any(|s| s.target.as_deref() == Some("1 due now")),
+            "review step carries the real due count"
+        );
+    }
+
+    /// CR-9: `plus` accepts a list; "paired: <unit>" surfaces that unit's own
+    /// next sub-unit beside the grammar chapter, and the old single-string form
+    /// still parses (back-compat with pre-v10 progression_json).
+    #[test]
+    fn plus_list_pairs_workbook_and_string_form_still_parses() {
+        let conn = fixture();
+        let now = "2026-06-25T00:00:00Z";
+        conn.execute_batch(&format!(
+            "UPDATE module SET progression_json=
+               '{{\"type\":\"vocab_batch\",\"new_per_day\":15,
+                  \"plus\":[\"next_grammar_unit\",\"paired: Workbook\"]}}'
+             WHERE id=30;
+             INSERT INTO unit(id,module_id,name,sort_order,status,created_at,updated_at) VALUES
+               (300,30,'Grammar',0,'planned','{now}','{now}'),
+               (301,30,'Workbook',1,'planned','{now}','{now}');
+             INSERT INTO subunit(unit_id,name,sort_order,status) VALUES
+               (300,'Ch 1',0,'done'), (300,'Ch 2',1,'planned'),
+               (301,'Ch 1',0,'planned');"
+        ))
+        .unwrap();
+
+        let day = NaiveDate::from_ymd_opt(2026, 6, 24).unwrap();
+        let plan = forward_plan(&conn, day).unwrap();
+        let gen = plan
+            .scheduled
+            .iter()
+            .find(|i| i.track_id == 3)
+            .and_then(|i| i.generated.as_ref())
+            .unwrap();
+
+        let grammar = gen
+            .steps
+            .iter()
+            .find(|s| s.exercise_or_step == "Next grammar unit")
+            .expect("grammar step present");
+        assert_eq!(grammar.target.as_deref(), Some("Grammar — Ch 2"));
+        let paired = gen
+            .steps
+            .iter()
+            .find(|s| s.exercise_or_step == "Paired exercises")
+            .expect("paired step present");
+        assert_eq!(
+            paired.target.as_deref(),
+            Some("Workbook — Ch 1"),
+            "workbook advances by its own progress, one chapter behind"
+        );
+
+        // Back-compat: the pre-v10 plus-string still yields the grammar step.
+        conn.execute(
+            "UPDATE module SET progression_json=
+               '{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":\"next_grammar_unit\"}'
+             WHERE id=30",
+            [],
+        )
+        .unwrap();
+        let plan = forward_plan(&conn, day).unwrap();
+        let gen = plan
+            .scheduled
+            .iter()
+            .find(|i| i.track_id == 3)
+            .and_then(|i| i.generated.as_ref())
+            .unwrap();
+        assert!(
+            gen.steps
+                .iter()
+                .any(|s| s.exercise_or_step == "Next grammar unit"),
+            "single-string plus still parses"
+        );
+        assert!(
+            !gen.steps
+                .iter()
+                .any(|s| s.exercise_or_step == "Paired exercises"),
+            "no paired step without a paired entry"
+        );
+    }
+
+    #[test]
+    fn scheduled_track_is_hidden_on_rest_days() {
+        let conn = fixture();
+        let tue = NaiveDate::from_ymd_opt(2026, 6, 23).unwrap();
+        assert_eq!(tue.weekday(), Weekday::Tue);
+
+        let plan = forward_plan(&conn, tue).unwrap();
+        assert!(
+            plan.scheduled.iter().all(|i| i.track_id != 4),
+            "Physical (Mon/Wed/Fri) shows nothing on Tuesday"
+        );
+        // The daily and active completion tracks still surface.
+        assert!(plan.scheduled.iter().any(|i| i.track_id == 3));
+        assert!(plan.scheduled.iter().any(|i| i.track_id == 1));
     }
 }

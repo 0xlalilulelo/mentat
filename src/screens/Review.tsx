@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
+import type { ReviewFocus } from "../App";
 import type { GradePreview, OcclusionCard, ReviewCard, ReviewQueue } from "../api/types";
 import { RATING_LABEL } from "../api/types";
 import { useToast } from "../components/toast";
@@ -43,7 +44,9 @@ const CLOZE = /\{\{(.+?)\}\}/g;
 const clozeOcclude = (text: string) => text.replace(CLOZE, "[…]");
 const clozeReveal = (text: string) => text.replace(CLOZE, "$1");
 
-export default function Review({ onDone }: { onDone: () => void }) {
+// `focus` (Impl. Update v1.5, CR-7) scopes the whole session to one deck — the
+// one-tap entry from Today's vocab step. Unfocused behavior is unchanged.
+export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone: () => void }) {
   const toast = useToast();
   const [card, setCard] = useState<ReviewCard | null>(null);
   const [occl, setOccl] = useState<OcclusionCard | null>(null);
@@ -62,8 +65,13 @@ export default function Review({ onDone }: { onDone: () => void }) {
   const loadNext = useCallback(async () => {
     setLoading(true);
     try {
-      const exclude = interleave.current ? lastDeckId.current : null;
-      const [q, c] = await Promise.all([api.reviewQueue(), api.nextReviewCard(exclude)]);
+      const deckId = focus?.deckId ?? null;
+      // Interleaving mixes decks — meaningless inside a single-deck session.
+      const exclude = !deckId && interleave.current ? lastDeckId.current : null;
+      const [q, c] = await Promise.all([
+        api.reviewQueue(deckId),
+        api.nextReviewCard(exclude, deckId),
+      ]);
       setQueue(q);
       if (!c) {
         setCard(null);
@@ -88,7 +96,7 @@ export default function Review({ onDone }: { onDone: () => void }) {
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, [toast, focus]);
 
   useEffect(() => {
     // Resolve the interleave preference *before* the first card loads, so the
@@ -153,7 +161,11 @@ export default function Review({ onDone }: { onDone: () => void }) {
             <div style={{ fontSize: 18, fontWeight: 600 }}>
               {completed} card{completed === 1 ? "" : "s"} reviewed
             </div>
-            <div className="muted">The due queue is clear. Come back later as cards mature.</div>
+            <div className="muted">
+              {focus
+                ? `${focus.label} is clear for now. Come back as cards mature.`
+                : "The due queue is clear. Come back later as cards mature."}
+            </div>
             <Btn variant="primary" onClick={onDone}>
               Back to Today
             </Btn>
@@ -183,6 +195,7 @@ export default function Review({ onDone }: { onDone: () => void }) {
           <h1>Review</h1>
           <div className="subtitle">
             {card.deckName} · {remaining} left
+            {focus && <> · this deck only</>}
           </div>
         </div>
       </div>

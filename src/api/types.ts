@@ -7,6 +7,9 @@ export interface Track {
   goal: string | null;
   sortOrder: number;
   archived: boolean;
+  // Pacing class (Impl. Update v1.3): 'completion' | 'daily' | 'scheduled'.
+  pacing: string | null;
+  // Weekday schedule for scheduled-pacing tracks (e.g. "Mon,Wed,Fri"); else null.
   cadence: string | null;
   createdAt: string;
   updatedAt: string;
@@ -75,9 +78,25 @@ export interface ModuleBrief {
   masteryLevel: number;
 }
 
+// One checkable division of a work (Impl. Update v1.4): a book/chapter/section.
+export interface Subunit {
+  id: number;
+  unitId: number;
+  name: string;
+  sortOrder: number;
+  kind: string | null;
+  status: string; // "planned" | "done"
+  doneAt: string | null;
+}
+
+export interface UnitNode {
+  unit: Unit;
+  subunits: Subunit[];
+}
+
 export interface ModuleNode {
   module: Module;
-  units: Unit[];
+  units: UnitNode[];
   prereqIds: number[];
 }
 
@@ -94,6 +113,32 @@ export interface CurriculumStats {
   phases: number;
   cards: number;
   decks: number;
+}
+
+// ---- Card packs (Impl. Update v1.5) ----------------------------------------
+
+export interface BundledPack {
+  pack: string;
+  deckName: string;
+  cards: number;
+  fileName: string;
+}
+
+export interface PackImportReport {
+  pack: string;
+  deckId: number;
+  deckName: string;
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  total: number;
+}
+
+// Additive sub-unit backfill from the bundled seed (Impl. Update v1.5, CR-8).
+export interface SubunitSyncReport {
+  unitsMatched: number;
+  inserted: number;
+  alreadyPresent: number;
 }
 
 export interface Note {
@@ -244,29 +289,64 @@ export interface GeneratedStep {
   note: string | null;
 }
 
+// Live deck counts behind a vocab_batch step (Impl. Update v1.5, CR-6).
+export interface DeckSnapshot {
+  deckId: number;
+  total: number;
+  due: number;
+  newAvailable: number;
+}
+
 export interface GeneratedSession {
   kind: string;
   title: string;
   steps: GeneratedStep[];
   note: string | null;
+  // Present only for vocab_batch; null when the module has no deck.
+  deck: DeckSnapshot | null;
 }
 
 export interface ForwardItem {
   trackId: number;
   trackName: string;
-  cadence: string | null;
+  pacing: string; // "completion" | "daily" | "scheduled"
   moduleId: number | null;
   moduleName: string | null;
   nextUnitId: number | null;
   nextUnitLabel: string | null;
+  // Sub-unit grain (Impl. Update v1.4): the next incomplete division + progress.
+  nextSubunitId: number | null;
+  nextSubunitLabel: string | null;
+  subunitDone: number;
+  subunitTotal: number; // 0 = whole-work unit
+  // The current unit's backing resource, for opening the in-app reader from Today.
+  resourceId: number | null;
+  resourceFilePath: string | null;
   templateId: number | null;
   generated: GeneratedSession | null;
+  doneToday: boolean;
+}
+
+export interface QueuedTrack {
+  trackId: number;
+  trackName: string;
+  moduleName: string | null;
+  nextUnitLabel: string | null;
+}
+
+export interface ReconcileOutcome {
+  activated: number[];
+  deactivated: number[];
+  activeAfter: number;
+  cap: number;
 }
 
 export interface ForwardPlan {
   date: string;
   weekday: string;
   scheduled: ForwardItem[];
+  queued: QueuedTrack[];
+  allDone: boolean;
 }
 
 export interface StateCount {

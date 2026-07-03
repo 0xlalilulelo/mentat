@@ -13,7 +13,7 @@ use chrono::Utc;
 use rusqlite::Connection;
 use std::fs;
 use std::path::{Component, Path};
-use tauri::State;
+use tauri::{Manager, State};
 
 const RESTORE_TEST_KEY: &str = "last_restore_test_at";
 const OFFSITE_COPY_KEY: &str = "last_offsite_copy_at";
@@ -98,6 +98,99 @@ pub fn restore_backup(state: State<AppState>, snapshot_path: String) -> Result<C
     seed::stats(&g.conn)
 }
 
+// ---- Card packs (Impl. Update v1.5, CR-4/CR-5) -----------------------------
+//
+// Unlike the curriculum seed, pack import is additive and idempotent on a live
+// vault (upsert by external key, FSRS state preserved) — see `card_pack`.
+
+/// A bundled pack's identity, for the Settings list (id, title, card count).
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BundledPack {
+    pub pack: String,
+    pub deck_name: String,
+    pub cards: i64,
+    pub file_name: String,
+}
+
+/// Resolve the bundled packs directory (`resources/packs/`), which may be
+/// absent in a dev build that hasn't generated packs yet.
+fn packs_dir(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    app.path()
+        .resolve("resources/packs", tauri::path::BaseDirectory::Resource)
+        .ok()
+        .filter(|p| p.is_dir())
+}
+
+#[tauri::command]
+pub fn list_bundled_packs(app: tauri::AppHandle) -> Result<Vec<BundledPack>> {
+    let Some(dir) = packs_dir(&app) else {
+        return Ok(vec![]);
+    };
+    let mut out = vec![];
+    for entry in fs::read_dir(&dir)? {
+        let path = entry?.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        // A malformed bundled file is skipped, not fatal to the listing.
+        let Ok(json) = fs::read_to_string(&path) else {
+            continue;
+        };
+        let Ok(pack) = crate::card_pack::parse_pack(&json) else {
+            continue;
+        };
+        out.push(BundledPack {
+            pack: pack.pack,
+            deck_name: pack.deck.name,
+            cards: pack.cards.len() as i64,
+            file_name: path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+        });
+    }
+    out.sort_by(|a, b| a.pack.cmp(&b.pack));
+    Ok(out)
+}
+
+/// Import a bundled pack by its pack id (as listed by `list_bundled_packs`).
+#[tauri::command]
+pub fn import_bundled_pack(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+    pack: String,
+) -> Result<crate::card_pack::PackImportReport> {
+    let dir = packs_dir(&app)
+        .ok_or_else(|| Error::NotFound("no bundled packs directory in this build".into()))?;
+    for entry in fs::read_dir(&dir)? {
+        let path = entry?.path();
+        if path.extension().and_then(|e| e.to_str()) != Some("json") {
+            continue;
+        }
+        let json = fs::read_to_string(&path)?;
+        if let Ok(parsed) = crate::card_pack::parse_pack(&json) {
+            if parsed.pack == pack {
+                let mut g = state.lock()?;
+                return crate::card_pack::import_pack(&mut g.conn, &parsed);
+            }
+        }
+    }
+    Err(Error::NotFound(format!("no bundled pack named '{pack}'")))
+}
+
+/// Import a card pack from a user-chosen JSON file. Works on a live vault —
+/// re-importing upserts by key and never touches FSRS scheduling state.
+#[tauri::command]
+pub fn import_card_pack_from_path(
+    state: State<AppState>,
+    path: String,
+) -> Result<crate::card_pack::PackImportReport> {
+    let json = fs::read_to_string(&path)?;
+    let mut g = state.lock()?;
+    crate::card_pack::import_pack_json(&mut g.conn, &json)
+}
+
 /// Seed/replace the curriculum from a JSON file (authored in YAML, converted to
 /// JSON). Only allowed into an empty database to avoid silent duplication.
 #[tauri::command]
@@ -116,6 +209,26 @@ pub fn import_seed_from_path(state: State<AppState>, path: String) -> Result<Cur
 pub fn curriculum_seeded(state: State<AppState>) -> Result<bool> {
     let g = state.lock()?;
     Ok(db::track_count(&g.conn)? > 0)
+}
+
+/// Additive sub-unit backfill from the bundled seed (Impl. Update v1.5, CR-8):
+/// units that gained a `subunits:` list after this vault was seeded get their
+/// missing chapter rows. Existing sub-units and statuses are never touched.
+#[tauri::command]
+pub fn sync_subunits_from_seed(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+) -> Result<seed::SubunitSyncReport> {
+    let path = app
+        .path()
+        .resolve(
+            "resources/mentat-curriculum.json",
+            tauri::path::BaseDirectory::Resource,
+        )
+        .map_err(|e| Error::NotFound(format!("bundled seed not found: {e}")))?;
+    let json = fs::read_to_string(&path)?;
+    let mut g = state.lock()?;
+    seed::sync_subunits(&mut g.conn, &json)
 }
 
 /// Exercise a restore of the newest snapshot (without touching the live vault)

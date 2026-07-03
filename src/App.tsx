@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "./api";
-import type { GeneratedSession, SearchHit } from "./api/types";
+import type { GeneratedSession, Resource, SearchHit } from "./api/types";
+import { Reader } from "./components/Reader";
 import Today from "./screens/Today";
 import Review from "./screens/Review";
 import Curriculum from "./screens/Curriculum";
@@ -38,6 +39,13 @@ interface TrainFocus {
   generated: GeneratedSession;
 }
 
+// A deck-scoped review session handed from Today's vocab step (Impl. Update
+// v1.5, CR-6/CR-7): Review serves only this deck until the user navigates away.
+interface ReviewFocus {
+  deckId: number;
+  label: string;
+}
+
 const NAV: NavDef[] = [
   { id: "today", label: "Today", icon: "◎" },
   { id: "review", label: "Review", icon: "↻" },
@@ -56,6 +64,10 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [libraryFocus, setLibraryFocus] = useState<{ tab: LibTab; id?: number } | undefined>();
   const [trainFocus, setTrainFocus] = useState<TrainFocus | undefined>();
+  const [reviewFocus, setReviewFocus] = useState<ReviewFocus | undefined>();
+  // The in-app reader is a full-screen overlay launchable from any screen (Today's
+  // "Read", Library, search). It sits above the whole app and closes back to it.
+  const [readerResource, setReaderResource] = useState<Resource | null>(null);
 
   // Refresh the review badge on navigation; refresh vault path once.
   useEffect(() => {
@@ -88,12 +100,28 @@ export default function App() {
     setView(v);
     setLibraryFocus(undefined);
     setTrainFocus(undefined);
+    setReviewFocus(undefined);
   };
 
   // Today → Train: open the logger prefilled with a generated session.
   const startGenerated = (focus: TrainFocus) => {
     setTrainFocus(focus);
     setView("train");
+  };
+
+  // Today → Review: open a session scoped to one deck (the vocab step's deck).
+  const startReview = (focus: ReviewFocus) => {
+    setReviewFocus(focus);
+    setView("review");
+  };
+
+  // Today → Reader: open the in-app reader for a resource (resumes last position).
+  const openReader = (resource: Resource) => setReaderResource(resource);
+
+  // Today → Library: focus a resource so the user can link/acquire its file.
+  const linkResourceFile = (resourceId: number) => {
+    setLibraryFocus({ tab: "reading", id: resourceId });
+    setView("library");
   };
 
   // Deep-link a search hit to the surface that owns it.
@@ -141,8 +169,16 @@ export default function App() {
       </aside>
 
       <main className="content">
-        {view === "today" && <Today onNavigate={navTo} onStartGenerated={startGenerated} />}
-        {view === "review" && <Review onDone={() => setView("today")} />}
+        {view === "today" && (
+          <Today
+            onNavigate={navTo}
+            onStartGenerated={startGenerated}
+            onStartReview={startReview}
+            onOpenReader={openReader}
+            onLinkFile={linkResourceFile}
+          />
+        )}
+        {view === "review" && <Review focus={reviewFocus} onDone={() => setView("today")} />}
         {view === "curriculum" && <Curriculum />}
         {view === "library" && <Library focus={libraryFocus} />}
         {view === "palaces" && <Palaces />}
@@ -156,9 +192,12 @@ export default function App() {
       {searchOpen && (
         <SearchOverlay onClose={() => setSearchOpen(false)} onNavigate={onSearchNavigate} />
       )}
+      {readerResource && (
+        <Reader resource={readerResource} onClose={() => setReaderResource(null)} />
+      )}
       <WindowResizers />
     </div>
   );
 }
 
-export type { View, TrainFocus };
+export type { View, TrainFocus, ReviewFocus };

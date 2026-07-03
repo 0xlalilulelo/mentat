@@ -26,7 +26,12 @@ dto!(Track {
     goal: Option<String>,
     sort_order: i64,
     archived: bool,
-    cadence: Option<String>, // weekly rhythm (PRD v1.2 §6.2.2); None = treat as daily
+    // Pacing class (Impl. Update v1.3): 'completion' | 'daily' | 'scheduled'.
+    // None falls back to completion. Replaces the retired frequency cadence.
+    pacing: Option<String>,
+    // For 'scheduled' tracks, the weekday list (e.g. "Mon,Wed,Fri"); else None.
+    // (Conceptually schedule_days; the column is reused to avoid a live rename.)
+    cadence: Option<String>,
     created_at: String,
     updated_at: String,
 });
@@ -96,10 +101,29 @@ dto!(ModuleBrief {
     mastery_level: i64,
 });
 
+// One checkable division of a work (Impl. Update v1.4): a book/chapter/section.
+// Status is 'planned' | 'done' only — the *current* sub-unit is the first
+// not-done by sort_order. `done_at` is set when checked off.
+dto!(Subunit {
+    id: i64,
+    unit_id: i64,
+    name: String,
+    sort_order: i64,
+    kind: Option<String>,
+    status: String,
+    done_at: Option<String>,
+});
+
+// A unit with its ordered sub-units (empty when the work is tracked whole).
+dto!(UnitNode {
+    unit: Unit,
+    subunits: Vec<Subunit>,
+});
+
 // Composite views for the Curriculum/Map screen.
 dto!(ModuleNode {
     module: Module,
-    units: Vec<Unit>,
+    units: Vec<UnitNode>,
     prereq_ids: Vec<i64>,
 });
 
@@ -476,34 +500,72 @@ dto!(GeneratedStep {
     note: Option<String>,
 });
 
+// Live counts for the deck behind a vocab_batch step (Impl. Update v1.5, CR-6),
+// so Today can show real numbers and one-tap into a deck-scoped review. `total`
+// of 0 means the deck exists but is empty (→ the "import a pack" call-to-action).
+dto!(DeckSnapshot {
+    deck_id: i64,
+    total: i64,         // all non-suspended cards in the deck
+    due: i64,           // schedulable now (state != new, due <= now)
+    new_available: i64, // today's remaining new-card allowance for this deck
+});
+
 // A session synthesized from a module's progression rule, handed to the logger.
 dto!(GeneratedSession {
     kind: String, // linear_progression | periodized | vocab_batch
     title: String,
     steps: Vec<GeneratedStep>,
     note: Option<String>,
+    // Present only for vocab_batch (Impl. Update v1.5, CR-6). None when the
+    // module has no deck at all (→ same call-to-action as an empty deck).
+    deck: Option<DeckSnapshot>,
 });
 
-// One scheduled track's forward step for today: either a generated session or
-// the next prescribed Unit (when the module has no progression rule).
+// One track's forward step for today: either a generated session or the next
+// prescribed Unit (when the module has no progression rule). In the completion-
+// driven model (Impl. Update v1.3) `pacing` says which source it came from and
+// `done_today` flags a daily/scheduled item already completed today.
 dto!(ForwardItem {
     track_id: i64,
     track_name: String,
-    cadence: Option<String>,
+    pacing: String, // "completion" | "daily" | "scheduled"
     module_id: Option<i64>,
     module_name: Option<String>,
     next_unit_id: Option<i64>,
     next_unit_label: Option<String>,
+    // Sub-unit grain (Impl. Update v1.4, CR-4): when the current unit has
+    // sub-units, the day's step is its next incomplete division.
+    next_subunit_id: Option<i64>,
+    next_subunit_label: Option<String>, // the division name, e.g. "Book VI"
+    subunit_done: i64,                   // checked-off divisions of the current unit
+    subunit_total: i64,                  // total divisions (0 = whole-work unit)
+    // The current unit's backing resource, so Today can open the in-app reader
+    // (or offer to link a missing file). None for practice/generated steps.
+    resource_id: Option<i64>,
+    resource_file_path: Option<String>,
     template_id: Option<i64>, // a routine to log a generated session against, if one exists
     generated: Option<GeneratedSession>,
+    done_today: bool, // daily/scheduled item already completed today
 });
 
-// The day's forward plan: the per-track steps for every track scheduled today by
-// its cadence. The due-review batch and streak still come from `today_summary`.
+// One queued completion-paced track waiting for a free active slot — the "next
+// up" preview shown beneath today's active steps.
+dto!(QueuedTrack {
+    track_id: i64,
+    track_name: String,
+    module_name: Option<String>,
+    next_unit_label: Option<String>,
+});
+
+// The day's forward plan (Impl. Update v1.3, CR-6): the active completion steps,
+// today's daily items, and any scheduled workout — plus the queued next-up
+// tracks. The due-review batch and streak still come from `today_summary`.
 dto!(ForwardPlan {
     date: String,
     weekday: String,
     scheduled: Vec<ForwardItem>,
+    queued: Vec<QueuedTrack>,
+    all_done: bool, // every surfaced item is complete → the "done for today" state
 });
 
 // ---- Periodization / progressive overload (PRD §6.6) ----------------------

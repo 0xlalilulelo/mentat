@@ -4,9 +4,11 @@
 //! `seed`, `backup`) is UI- and platform-independent so a future native/mobile
 //! client could reuse it. Only `commands` and this file touch Tauri.
 
+mod active_set;
 mod backup;
 #[cfg(test)]
 mod bench;
+mod card_pack;
 mod commands;
 mod db;
 mod domain;
@@ -19,6 +21,7 @@ mod path;
 mod seed;
 mod settings;
 mod state;
+mod subunit;
 mod util;
 mod vault;
 
@@ -82,6 +85,20 @@ pub fn run() {
             let vault = resolve_vault(app)?;
             let mut inner = AppInner::open(vault)?;
             seed_if_empty(app, &mut inner);
+            // Completion-driven path (Impl. Update v1.3, CR-4): bring the active
+            // set within the cap on every launch — trims an over-full set left by
+            // an older build and fills free slots so Today always has next steps.
+            match active_set::reconcile(&inner.conn) {
+                Ok(o) if !o.activated.is_empty() || !o.deactivated.is_empty() => eprintln!(
+                    "[mentat] active set reconciled: +{} -{} (now {}/{})",
+                    o.activated.len(),
+                    o.deactivated.len(),
+                    o.active_after,
+                    o.cap
+                ),
+                Ok(_) => {}
+                Err(e) => eprintln!("[mentat] active-set reconcile failed: {e}"),
+            }
             app.manage(AppState::new(inner));
             Ok(())
         })
@@ -110,6 +127,9 @@ pub fn run() {
             commands::plan::update_module,
             commands::plan::delete_module,
             commands::plan::reorder_modules,
+            commands::plan::reconcile_active_set,
+            commands::plan::complete_module,
+            commands::plan::set_subunit_status,
             commands::plan::create_unit,
             commands::plan::update_unit,
             commands::plan::delete_unit,
@@ -215,6 +235,10 @@ pub fn run() {
             commands::data::restore_test,
             commands::data::record_offsite_copy,
             commands::data::durability_status,
+            commands::data::sync_subunits_from_seed,
+            commands::data::list_bundled_packs,
+            commands::data::import_bundled_pack,
+            commands::data::import_card_pack_from_path,
             commands::settings::get_settings,
             commands::settings::update_settings,
             commands::settings::vault_info,

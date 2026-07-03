@@ -14,6 +14,9 @@ importers:
       '@fontsource-variable/newsreader':
         specifier: ^5.2.10
         version: 5.2.10
+      '@fontsource/gentium-book-plus':
+        specifier: ^5.2.7
+        version: 5.2.7
       '@tauri-apps/api':
         specifier: ^2
         version: 2.11.1
@@ -304,6 +307,9 @@ packages:
 
   '@fontsource-variable/newsreader@5.2.10':
     resolution: {integrity: sha512-MdI2iRwrqWpMOU/2aV2BgfZ4dJNlj/XlYaY8Zb7t87mWqHskYW0XiUANkt1cyOCiEfW2VQ0bQ5vZgGPp6B2B4w==}
+
+  '@fontsource/gentium-book-plus@5.2.7':
+    resolution: {integrity: sha512-CAPcGC5p3t10PrYjxdieTlJA/xJJUuuXprWzaXn1DFQQlKPTXsYmOuAkxejCwzEt4StwnANvKqYO8C233xP1uQ==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1146,6 +1152,8 @@ snapshots:
   '@fontsource-variable/inter@5.2.8': {}
 
   '@fontsource-variable/newsreader@5.2.10': {}
+
+  '@fontsource/gentium-book-plus@5.2.7': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

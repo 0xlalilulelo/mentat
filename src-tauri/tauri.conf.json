@@ -22,7 +22,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; frame-src blob:; child-src blob:; media-src blob:; worker-src 'self' blob:"
+      "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' asset: data: blob:; style-src 'self' 'unsafe-inline' blob:; font-src 'self' data: blob:; frame-src blob:; child-src blob:; media-src blob:; worker-src 'self' blob:"
     }
   },
   "bundle": {
@@ -35,6 +35,6 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["resources/mentat-curriculum.json"]
+    "resources": ["resources/mentat-curriculum.json", "resources/packs/*.json"]
   }
 }
