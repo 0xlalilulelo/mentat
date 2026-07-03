@@ -4,6 +4,7 @@ import * as api from "../api";
 import type { Resource } from "../api/types";
 import { getErrorMessage } from "../lib/useAsync";
 import { Btn, Spinner } from "./ui";
+import { HighlightPane, type HighlightDraft } from "./HighlightPane";
 
 // A full-screen embedded EPUB reader (epub.js). Bytes come from the Rust core as
 // an ArrayBuffer (read_resource_file → tauri::ipc::Response); the last position is
@@ -20,6 +21,9 @@ export function EpubReader({ resource, onClose }: { resource: Resource; onClose:
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errMsg, setErrMsg] = useState("");
   const [percent, setPercent] = useState(resource.readPercent ?? 0);
+  const [paneOpen, setPaneOpen] = useState(false);
+  const [draft, setDraft] = useState<HighlightDraft | null>(null);
+  const [currentCfi, setCurrentCfi] = useState(resource.readLocator ?? "");
 
   useEffect(() => {
     let cancelled = false;
@@ -58,9 +62,27 @@ export function EpubReader({ resource, onClose }: { resource: Resource; onClose:
         });
         rendRef.current = rendition;
 
+        // Text selection → capture the quote + its exact CFI range and open the
+        // highlight pane pre-filled (Impl. — in-reader highlighting).
+        rendition.on("selected", (cfiRange: string) => {
+          book
+            .getRange(cfiRange)
+            .then((range) => {
+              const text = range?.toString?.().trim() ?? "";
+              if (text) {
+                setDraft({ quote: text, location: cfiRange });
+                setPaneOpen(true);
+              }
+            })
+            .catch(() => {
+              /* selection resolved to no text */
+            });
+        });
+
         rendition.on("relocated", (loc: Location) => {
           const cfi = loc?.start?.cfi;
           if (!cfi) return;
+          setCurrentCfi(cfi);
           let pct = (loc.start.percentage ?? 0) * 100;
           try {
             pct = book.locations.percentageFromCfi(cfi) * 100;
@@ -107,6 +129,9 @@ export function EpubReader({ resource, onClose }: { resource: Resource; onClose:
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Don't page-flip / close while typing a highlight in the pane.
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowLeft") void rendRef.current?.prev();
       else if (e.key === "ArrowRight") void rendRef.current?.next();
       else if (e.key === "Escape") onClose();
@@ -120,6 +145,9 @@ export function EpubReader({ resource, onClose }: { resource: Resource; onClose:
       <header className="reader-head">
         <div className="reader-title truncate">{resource.title}</div>
         <div className="reader-pct">{Math.round(percent)}%</div>
+        <Btn variant={paneOpen ? "subtle" : "ghost"} onClick={() => setPaneOpen((o) => !o)}>
+          ✎ Highlight
+        </Btn>
         <Btn variant="ghost" onClick={onClose}>
           Close
         </Btn>
@@ -137,6 +165,14 @@ export function EpubReader({ resource, onClose }: { resource: Resource; onClose:
         <button className="reader-nav" aria-label="Next page" onClick={() => void rendRef.current?.next()}>
           ›
         </button>
+        {paneOpen && (
+          <HighlightPane
+            resourceId={resource.id}
+            draft={draft}
+            fallbackLocation={currentCfi}
+            onClose={() => setPaneOpen(false)}
+          />
+        )}
       </div>
     </div>
   );

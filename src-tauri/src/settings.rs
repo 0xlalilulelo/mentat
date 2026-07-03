@@ -9,6 +9,10 @@ pub const DEFAULT_RETENTION: f64 = 0.9; // PRD §6.3 default 90%
 pub const DEFAULT_MAX_INTERVAL: i64 = 36500;
 pub const DEFAULT_NEW_PER_DAY: i64 = 10; // start at 10 while the habit forms
 pub const DEFAULT_TIMEBOX_MIN: i64 = 20; // time-box reviews ~15–30 min
+                                         // Cap on simultaneously-active completion-paced study tracks (Impl. Update v1.3
+                                         // CR-4). Daily and scheduled tracks are not counted against this.
+pub const DEFAULT_MAX_ACTIVE_STUDY_TRACKS: i64 = 5;
+pub const KEY_MAX_ACTIVE_STUDY_TRACKS: &str = "max_active_study_tracks";
 
 fn get_raw(conn: &Connection, key: &str) -> Result<Option<String>> {
     Ok(conn

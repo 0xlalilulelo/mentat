@@ -8,6 +8,7 @@ import type {
   Phase,
   Track,
   TrackTree,
+  UnitNode,
 } from "../api/types";
 import { MASTERY_TIERS, STATE_LABEL } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
@@ -16,6 +17,8 @@ import { GraphView } from "../components/GraphView";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
 
 const STATUSES = ["planned", "active", "consolidating", "done"];
+// Units have no "consolidating" tier (that's a module concept).
+const UNIT_STATUSES = ["planned", "active", "done"];
 
 function statusTone(status: string): string | undefined {
   if (status === "active") return "active";
@@ -191,10 +194,22 @@ function TrackDetail({ trackId }: { trackId: number }) {
     }
   };
 
-  const cycleUnit = async (id: number, status: string) => {
-    const next = status === "planned" ? "active" : status === "active" ? "done" : "planned";
+  // Status changes are explicit (a select), not a whole-row click — so browsing
+  // the curriculum can't accidentally advance or complete a unit.
+  const setUnitStatus = async (id: number, status: string) => {
     try {
-      await api.updateUnit(id, { status: next });
+      await api.updateUnit(id, { status });
+      reloadAll();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  // Check a sub-unit off (Impl. Update v1.4). The cascade updates the parent
+  // unit's status and may complete the module, so reload mastery too.
+  const toggleSubunit = async (id: number, done: boolean) => {
+    try {
+      await api.setSubunitStatus(id, done ? "done" : "planned");
       reloadAll();
     } catch (e) {
       toast(getErrorMessage(e), true);
@@ -273,12 +288,13 @@ function TrackDetail({ trackId }: { trackId: number }) {
                 </span>
               </div>
 
-              {node.units.map((u) => (
-                <div className="tree-unit" key={u.id} onClick={() => void cycleUnit(u.id, u.status)}>
-                  <span className={`dot ${u.status === "done" ? "done" : u.status === "active" ? "active" : ""}`} />
-                  <span className="grow truncate">{u.name}</span>
-                  <span className="muted" style={{ fontSize: 11 }}>{u.status}</span>
-                </div>
+              {node.units.map((un) => (
+                <UnitRow
+                  key={un.unit.id}
+                  node={un}
+                  onSetStatus={setUnitStatus}
+                  onToggleSubunit={toggleSubunit}
+                />
               ))}
               {node.units.length === 0 && <div className="muted" style={{ fontSize: 12 }}>No units.</div>}
 
@@ -294,6 +310,74 @@ function TrackDetail({ trackId }: { trackId: number }) {
         );
       })}
     </Panel>
+  );
+}
+
+// One unit row. Whole-work units keep the explicit status select; sub-unitised
+// works (Impl. Update v1.4) show chapter-level progress and a checkbox per
+// division — checking one advances completion via the cascade.
+function UnitRow({
+  node,
+  onSetStatus,
+  onToggleSubunit,
+}: {
+  node: UnitNode;
+  onSetStatus: (id: number, status: string) => void;
+  onToggleSubunit: (id: number, done: boolean) => void;
+}) {
+  const u = node.unit;
+  const subs = node.subunits;
+  const hasSub = subs.length > 0;
+  const done = subs.filter((s) => s.status === "done").length;
+  const pct = hasSub ? Math.round((done / subs.length) * 100) : 0;
+
+  return (
+    <div>
+      <div className="tree-unit">
+        <span className={`dot ${u.status === "done" ? "done" : u.status === "active" ? "active" : ""}`} />
+        <span className="grow truncate">{u.name}</span>
+        {hasSub ? (
+          <span className="muted" style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+            {done}/{subs.length} · {pct}%
+          </span>
+        ) : (
+          <select
+            value={u.status}
+            onChange={(e) => onSetStatus(u.id, e.target.value)}
+            style={{ width: 110 }}
+            aria-label={`Status for ${u.name}`}
+          >
+            {UNIT_STATUSES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {hasSub && (
+        <div style={{ margin: "2px 0 8px 26px", display: "flex", flexDirection: "column", gap: 3 }}>
+          {subs.map((s) => (
+            <label
+              key={s.id}
+              style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, cursor: "pointer" }}
+            >
+              <input
+                type="checkbox"
+                checked={s.status === "done"}
+                onChange={(e) => onToggleSubunit(s.id, e.target.checked)}
+              />
+              <span
+                style={{
+                  textDecoration: s.status === "done" ? "line-through" : "none",
+                  opacity: s.status === "done" ? 0.55 : 1,
+                }}
+              >
+                {s.name}
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

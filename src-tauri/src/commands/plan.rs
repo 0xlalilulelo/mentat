@@ -18,6 +18,7 @@ fn map_track(row: &Row) -> rusqlite::Result<Track> {
         goal: row.get("goal")?,
         sort_order: row.get("sort_order")?,
         archived: row.get("archived")?,
+        pacing: row.get("pacing")?,
         cadence: row.get("cadence")?,
         created_at: row.get("created_at")?,
         updated_at: row.get("updated_at")?,
@@ -52,8 +53,21 @@ fn map_unit(row: &Row) -> rusqlite::Result<Unit> {
     })
 }
 
+fn map_subunit(row: &Row) -> rusqlite::Result<Subunit> {
+    Ok(Subunit {
+        id: row.get("id")?,
+        unit_id: row.get("unit_id")?,
+        name: row.get("name")?,
+        sort_order: row.get("sort_order")?,
+        kind: row.get("kind")?,
+        status: row.get("status")?,
+        done_at: row.get("done_at")?,
+    })
+}
+
 const TRACK_COLS: &str =
-    "id, name, description, goal, sort_order, archived, cadence, created_at, updated_at";
+    "id, name, description, goal, sort_order, archived, pacing, cadence, created_at, updated_at";
+const SUBUNIT_COLS: &str = "id, unit_id, name, sort_order, kind, status, done_at";
 pub(crate) const MODULE_COLS: &str = "id, track_id, name, outcome, sort_order, mastery_level, \
     status, progression_json, created_at, updated_at";
 const UNIT_COLS: &str =
@@ -126,6 +140,18 @@ pub fn get_track_tree(state: State<AppState>, track_id: i64) -> Result<TrackTree
             .query_map(params![module.id], map_unit)?
             .collect::<rusqlite::Result<Vec<_>>>()?;
 
+        // Attach each unit's ordered sub-units (empty for whole-work units).
+        let mut unit_nodes = Vec::with_capacity(units.len());
+        for unit in units {
+            let mut sstmt = conn.prepare(&format!(
+                "SELECT {SUBUNIT_COLS} FROM subunit WHERE unit_id=?1 ORDER BY sort_order"
+            ))?;
+            let subunits: Vec<Subunit> = sstmt
+                .query_map(params![unit.id], map_subunit)?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            unit_nodes.push(UnitNode { unit, subunits });
+        }
+
         let mut pstmt =
             conn.prepare("SELECT prereq_module_id FROM module_prereq WHERE module_id=?1")?;
         let prereq_ids: Vec<i64> = pstmt
@@ -134,7 +160,7 @@ pub fn get_track_tree(state: State<AppState>, track_id: i64) -> Result<TrackTree
 
         nodes.push(ModuleNode {
             module,
-            units,
+            units: unit_nodes,
             prereq_ids,
         });
     }
@@ -223,8 +249,8 @@ pub fn create_track(state: State<AppState>, input: TrackInput) -> Result<Track> 
         |r| r.get(0),
     )?;
     g.conn.execute(
-        "INSERT INTO track(name, description, goal, sort_order, archived, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, 0, ?5, ?5)",
+        "INSERT INTO track(name, description, goal, sort_order, archived, pacing, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, 0, 'completion', ?5, ?5)",
         params![input.name, input.description, input.goal, next, now],
     )?;
     track_by_id(&g.conn, g.conn.last_insert_rowid())
@@ -313,6 +339,7 @@ pub struct ModuleUpdate {
 pub fn update_module(state: State<AppState>, id: i64, input: ModuleUpdate) -> Result<Module> {
     let g = state.lock()?;
     let current = module_by_id(&g.conn, id)?;
+    let was_done = current.status == "done";
     let name = input.name.unwrap_or(current.name);
     let outcome = input.outcome.or(current.outcome);
     let status = input.status.unwrap_or(current.status);
@@ -324,6 +351,11 @@ pub fn update_module(state: State<AppState>, id: i64, input: ModuleUpdate) -> Re
         "UPDATE module SET name=?2, outcome=?3, status=?4, mastery_level=?5, updated_at=?6 WHERE id=?1",
         params![id, name, outcome, status, mastery, now_iso()],
     )?;
+    // Completing a module by hand frees a slot — recompute mastery and rotate in
+    // the next eligible track (Impl. Update v1.3, CR-5).
+    if status == "done" && !was_done {
+        crate::active_set::after_module_done(&g.conn, id)?;
+    }
     module_by_id(&g.conn, id)
 }
 
@@ -333,6 +365,36 @@ pub fn delete_module(state: State<AppState>, id: i64) -> Result<()> {
     g.conn
         .execute("DELETE FROM module WHERE id=?1", params![id])?;
     Ok(())
+}
+
+/// Re-run the active-set manager (Impl. Update v1.3, CR-4) on demand — e.g. after
+/// the user changes the active-set size or a track's pacing in Settings.
+#[tauri::command]
+pub fn reconcile_active_set(state: State<AppState>) -> Result<crate::active_set::ReconcileOutcome> {
+    let g = state.lock()?;
+    crate::active_set::reconcile(&g.conn)
+}
+
+/// Explicit "complete module" action (Impl. Update v1.3, CR-5): mark it `done`,
+/// recompute its mastery tier, and rotate in the next eligible track.
+#[tauri::command]
+pub fn complete_module(state: State<AppState>, id: i64) -> Result<Module> {
+    let g = state.lock()?;
+    crate::active_set::complete_module(&g.conn, id)?;
+    module_by_id(&g.conn, id)
+}
+
+/// Check a sub-unit off (or back on) — `status` is 'planned' | 'done' (Impl.
+/// Update v1.4, CR-3/CR-5). Cascades to the parent unit's status and, if the unit
+/// completes, advances the path (module completion → mastery → rotation).
+#[tauri::command]
+pub fn set_subunit_status(
+    state: State<AppState>,
+    id: i64,
+    status: String,
+) -> Result<crate::active_set::ReconcileOutcome> {
+    let g = state.lock()?;
+    crate::subunit::set_status(&g.conn, id, &status)
 }
 
 #[tauri::command]
@@ -392,6 +454,8 @@ pub struct UnitUpdate {
 pub fn update_unit(state: State<AppState>, id: i64, input: UnitUpdate) -> Result<Unit> {
     let g = state.lock()?;
     let current = unit_by_id(&g.conn, id)?;
+    let was_done = current.status == "done";
+    let module_id = current.module_id;
     let name = input.name.unwrap_or(current.name);
     let status = input.status.unwrap_or(current.status);
     // double-Option: outer None = leave alone, inner None = clear the link.
@@ -403,6 +467,11 @@ pub fn update_unit(state: State<AppState>, id: i64, input: UnitUpdate) -> Result
         "UPDATE unit SET name=?2, status=?3, resource_id=?4, updated_at=?5 WHERE id=?1",
         params![id, name, status, resource_id, now_iso()],
     )?;
+    // Completion advancement (Impl. Update v1.3, CR-5): finishing a Unit may
+    // complete its module, which recomputes mastery and rotates in the next track.
+    if status == "done" && !was_done {
+        crate::active_set::advance_after_unit(&g.conn, module_id)?;
+    }
     unit_by_id(&g.conn, id)
 }
 

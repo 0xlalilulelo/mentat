@@ -6,6 +6,7 @@ import * as api from "../api";
 import type { Resource } from "../api/types";
 import { getErrorMessage } from "../lib/useAsync";
 import { Btn, Spinner } from "./ui";
+import { HighlightPane } from "./HighlightPane";
 
 // pdf.js worker, bundled by Vite and served from the app origin (offline).
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -39,6 +40,7 @@ export function PdfReader({ resource, onClose }: { resource: Resource; onClose: 
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [errMsg, setErrMsg] = useState("");
   const [total, setTotal] = useState(0);
+  const [paneOpen, setPaneOpen] = useState(false);
   const [page, setPage] = useState(() => {
     const p = parseInt(resource.readLocator ?? "", 10);
     return Number.isFinite(p) && p > 0 ? p : 1;
@@ -51,8 +53,20 @@ export function PdfReader({ resource, onClose }: { resource: Resource; onClose: 
       try {
         const buf = await api.readResourceFile(resource.id);
         if (cancelled) return;
-        // v6 has no eval-based code path, so no 'unsafe-eval' CSP is needed.
-        const task = pdfjsLib.getDocument({ data: new Uint8Array(buf) });
+        // Point pdf.js at its bundled runtime assets (copied to public/pdfjs by
+        // scripts/copy-pdfjs-assets.mjs). Without wasmUrl, scanned books —
+        // glyphless OCR text over JPEG 2000 / JBIG2 page images — render blank,
+        // because the OpenJPEG/JBIG2 WASM decoders can't be located. The font/cmap/
+        // icc URLs cover non-embedded fonts, CJK, and colour profiles. WASM
+        // instantiation needs 'wasm-unsafe-eval' in the CSP (tauri.conf.json).
+        const task = pdfjsLib.getDocument({
+          data: new Uint8Array(buf),
+          wasmUrl: "/pdfjs/wasm/",
+          standardFontDataUrl: "/pdfjs/standard_fonts/",
+          cMapUrl: "/pdfjs/cmaps/",
+          cMapPacked: true,
+          iccUrl: "/pdfjs/iccs/",
+        });
         loadingTaskRef.current = task;
         const doc = await task.promise;
         if (cancelled) return;
@@ -148,6 +162,9 @@ export function PdfReader({ resource, onClose }: { resource: Resource; onClose: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Don't page-flip / close while typing a highlight in the pane.
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
       if (e.key === "ArrowLeft") setPage((p) => Math.max(1, p - 1));
       else if (e.key === "ArrowRight") setPage((p) => (total ? Math.min(total, p + 1) : p + 1));
       else if (e.key === "Escape") onClose();
@@ -164,6 +181,9 @@ export function PdfReader({ resource, onClose }: { resource: Resource; onClose: 
       <header className="reader-head">
         <div className="reader-title truncate">{resource.title}</div>
         <div className="reader-pct">{total ? `p.${shown} / ${total} · ${pct}%` : ""}</div>
+        <Btn variant={paneOpen ? "subtle" : "ghost"} onClick={() => setPaneOpen((o) => !o)}>
+          ✎ Highlight
+        </Btn>
         <Btn variant="ghost" onClick={onClose}>
           Close
         </Btn>
@@ -195,6 +215,14 @@ export function PdfReader({ resource, onClose }: { resource: Resource; onClose: 
         >
           ›
         </button>
+        {paneOpen && (
+          <HighlightPane
+            resourceId={resource.id}
+            draft={null}
+            fallbackLocation={`p.${shown}`}
+            onClose={() => setPaneOpen(false)}
+          />
+        )}
       </div>
     </div>
   );
