@@ -498,6 +498,13 @@ dto!(GeneratedStep {
     target: Option<String>,
     metric_json: Option<String>,
     note: Option<String>,
+    // Reading affordances (v1.5 follow-up): when a step prescribes a unit
+    // backed by a book (the vocab step's grammar chapter / paired exercises),
+    // these let Today offer Read (in-app reader) and Done (check the chapter)
+    // directly on the step row. None for lift/free-text steps.
+    resource_id: Option<i64>,
+    resource_file_path: Option<String>,
+    subunit_id: Option<i64>,
 });
 
 // Live counts for the deck behind a vocab_batch step (Impl. Update v1.5, CR-6),
@@ -512,13 +519,16 @@ dto!(DeckSnapshot {
 
 // A session synthesized from a module's progression rule, handed to the logger.
 dto!(GeneratedSession {
-    kind: String, // linear_progression | periodized | vocab_batch
+    kind: String, // linear_progression | periodized | vocab_batch | training_cycle | cycle_complete
     title: String,
     steps: Vec<GeneratedStep>,
     note: Option<String>,
     // Present only for vocab_batch (Impl. Update v1.5, CR-6). None when the
     // module has no deck at all (→ same call-to-action as an empty deck).
     deck: Option<DeckSnapshot>,
+    // Present only for training_cycle (Impl. Update v1.6): the plan slot this
+    // session fulfils — Train stamps it on log so cycle progress advances.
+    cycle_session_id: Option<i64>,
 });
 
 // One track's forward step for today: either a generated session or the next

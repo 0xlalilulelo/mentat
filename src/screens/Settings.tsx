@@ -4,6 +4,10 @@ import * as api from "../api";
 import type {
   BundledPack,
   CurriculumStats,
+  CycleBrief,
+  CycleDetails,
+  CycleTarget,
+  // (CycleDeleteReport flows through api.deleteCycle's return type)
   Deck,
   DurabilityStatus,
   LinkScan,
@@ -90,6 +94,8 @@ export default function Settings() {
       <Decks />
 
       <CardPacks onImported={() => void stats.reload()} />
+
+      <TrainingCycles onImported={() => void stats.reload()} />
 
       <Panel
         title="Backups (3-2-1 · grandfather-father-son)"
@@ -280,6 +286,239 @@ function CardPacks({ onImported }: { onImported: () => void }) {
               </Btn>
             </div>
           ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// The most recent Monday (local), as YYYY-MM-DD — the default Week-1 anchor.
+function lastMonday(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+// Training cycles (Impl. Update v1.6, CR-6): periodized programs uploaded as
+// Excel workbooks. The Week-1 Monday date anchors any actuals already filled
+// into the sheet (they become real Train history); the cycle then resumes at
+// its first unlogged session.
+// The date field is only read at import time; remember the last value so
+// revisiting Settings doesn't silently reset it to "last Monday".
+const WEEK1_KEY = "mentat.cycleWeek1Monday";
+
+function TrainingCycles({ onImported }: { onImported: () => void }) {
+  const toast = useToast();
+  const cycles = useAsync<CycleBrief[]>(() => api.listCycles(), []);
+  const targets = useAsync<CycleTarget[]>(() => api.cycleTargetTracks(), []);
+  const [startDate, setStartDateState] = useState<string>(
+    () => localStorage.getItem(WEEK1_KEY) ?? lastMonday(),
+  );
+  const setStartDate = (v: string) => {
+    setStartDateState(v);
+    localStorage.setItem(WEEK1_KEY, v);
+  };
+  const [trackId, setTrackId] = useState<number | "">("");
+  const [busy, setBusy] = useState(false);
+  // Details accordion (CR-9): one cycle expanded at a time, loaded on demand.
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [details, setDetails] = useState<CycleDetails | null>(null);
+
+  const toggleDetails = async (id: number) => {
+    if (openId === id) {
+      setOpenId(null);
+      setDetails(null);
+      return;
+    }
+    try {
+      setDetails(await api.cycleDetails(id));
+      setOpenId(id);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  const importXlsx = async () => {
+    const target = trackId !== "" ? trackId : (targets.data?.[0]?.trackId ?? null);
+    if (target == null) {
+      toast("No scheduled track to import a cycle into", true);
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
+      toast("Week-1 Monday must be YYYY-MM-DD", true);
+      return;
+    }
+    try {
+      const picked = await open({
+        multiple: false,
+        filters: [{ name: "Excel workbook", extensions: ["xlsx"] }],
+      });
+      if (typeof picked !== "string") return;
+      setBusy(true);
+      const r = await api.importCycleXlsx(picked, target, startDate);
+      toast(
+        `${r.name}: ${r.slots} sessions` +
+          (r.sessionsImported > 0 ? ` · ${r.sessionsImported} imported as history` : "") +
+          (r.resumeLabel ? ` · next: ${r.resumeLabel}` : " · complete"),
+      );
+      void cycles.reload();
+      onImported();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel
+      title="Training cycles"
+      action={
+        <Btn variant="primary" onClick={() => void importXlsx()} disabled={busy}>
+          {busy ? "Importing…" : "Import cycle (.xlsx)…"}
+        </Btn>
+      }
+    >
+      <p className="dim" style={{ marginTop: 0 }}>
+        A cycle workbook becomes a module on its track; Today prescribes its
+        sessions in order. Actuals already in the sheet import as history.
+      </p>
+      <div className="row" style={{ gap: 14, marginBottom: 12, alignItems: "flex-end" }}>
+        <Field label="Week-1 Monday" hint="anchors dates for actuals already in the sheet">
+          <input
+            type="date"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </Field>
+        {(targets.data?.length ?? 0) > 1 && (
+          <Field label="Track">
+            <select
+              value={trackId}
+              onChange={(e) => setTrackId(e.target.value === "" ? "" : Number(e.target.value))}
+            >
+              {(targets.data ?? []).map((t) => (
+                <option key={t.trackId} value={t.trackId}>
+                  {t.trackName}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </div>
+      {cycles.loading && <Spinner />}
+      {cycles.error && <ErrorBanner message={cycles.error} onRetry={cycles.reload} />}
+      {cycles.data && cycles.data.length === 0 && (
+        <Empty>No cycles yet. Import a cycle workbook to put one on the path.</Empty>
+      )}
+      {cycles.data && cycles.data.length > 0 && (
+        <div className="list">
+          {cycles.data.map((c) => {
+            const pct =
+              c.totalSlots > 0 ? Math.round((c.loggedSlots / c.totalSlots) * 100) : 0;
+            const complete = c.totalSlots > 0 && c.loggedSlots === c.totalSlots;
+            return (
+              <div key={c.id}>
+              <div className="list-item" style={{ cursor: "default" }}>
+                <Pill tone={complete ? "done" : "accent"}>
+                  {complete ? "complete" : `${pct}%`}
+                </Pill>
+                <div className="grow">
+                  <div className="title">{c.name}</div>
+                  <div className="sub">
+                    {c.trackName} · {c.weeks} wk · {c.loggedSlots}/{c.totalSlots} sessions
+                    {c.startDate ? ` · started ${c.startDate}` : ""}
+                  </div>
+                </div>
+                <Btn variant="ghost" onClick={() => void toggleDetails(c.id)}>
+                  {openId === c.id ? "Hide" : "Details"}
+                </Btn>
+                <Btn
+                  variant="ghost"
+                  onClick={async () => {
+                    // CR-10: the per-exercise e1RM report that seeds the next
+                    // cycle's training maxes.
+                    try {
+                      const path = await api.exportCycleResults(c.id);
+                      toast(`Results exported to ${path}`);
+                    } catch (e) {
+                      toast(getErrorMessage(e), true);
+                    }
+                  }}
+                >
+                  Export results
+                </Btn>
+                <Btn
+                  variant="danger"
+                  onClick={async () => {
+                    if (
+                      !window.confirm(
+                        `Delete "${c.name}"? Its spreadsheet-imported history is removed; ` +
+                          "sessions you logged in the app are kept. Use this to redo a " +
+                          "bad import (e.g. a wrong Week-1 Monday), then import again.",
+                      )
+                    )
+                      return;
+                    try {
+                      const r = await api.deleteCycle(c.id);
+                      toast(
+                        `${r.name} deleted — ${r.deletedSessions} imported session(s) removed` +
+                          (r.keptSessions > 0 ? `, ${r.keptSessions} app-logged kept` : ""),
+                      );
+                      if (openId === c.id) {
+                        setOpenId(null);
+                        setDetails(null);
+                      }
+                      void cycles.reload();
+                      onImported();
+                    } catch (e) {
+                      toast(getErrorMessage(e), true);
+                    }
+                  }}
+                >
+                  Delete
+                </Btn>
+              </div>
+              {openId === c.id && details && (
+                <div style={{ padding: "10px 14px 16px" }}>
+                  <div className="row" style={{ gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
+                    {details.weeks.map((w) => (
+                      <Pill
+                        key={w.week}
+                        tone={
+                          w.logged === w.total
+                            ? "done"
+                            : w.logged > 0
+                              ? "accent"
+                              : undefined
+                        }
+                      >
+                        Wk {w.week} · {w.logged}/{w.total}
+                      </Pill>
+                    ))}
+                  </div>
+                  {details.notes && (
+                    <pre
+                      className="mono dim"
+                      style={{
+                        whiteSpace: "pre-wrap",
+                        fontSize: 12,
+                        lineHeight: 1.5,
+                        maxHeight: 320,
+                        overflowY: "auto",
+                        margin: 0,
+                      }}
+                    >
+                      {details.notes}
+                    </pre>
+                  )}
+                </div>
+              )}
+              </div>
+            );
+          })}
         </div>
       )}
     </Panel>

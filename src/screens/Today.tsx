@@ -305,8 +305,18 @@ function ForwardRow({
   // is empty/missing, importing a pack (Impl. Update v1.5, CR-6).
   const isVocab = item.generated?.kind === "vocab_batch";
   const vocabDeck = item.generated?.deck ?? null;
+  // A finished training cycle's action is uploading the next one (v1.6, CR-7).
+  const isCycleComplete = item.generated?.kind === "cycle_complete";
   return (
-    <div className="list-item" style={{ cursor: "default", alignItems: "flex-start" }}>
+    // A column: header row (title + primary action), then — for generated
+    // sessions — the steps list spanning the item's FULL width, so step pills
+    // and buttons right-align with the action button above rather than
+    // stopping short at the button column's left edge.
+    <div
+      className="list-item"
+      style={{ cursor: "default", flexDirection: "column", alignItems: "stretch", gap: 4 }}
+    >
+      <div className="row" style={{ alignItems: "flex-start", gap: 10 }}>
       <div className="grow">
         <div className="row" style={{ gap: 6, fontSize: 12 }}>
           <span className="muted">
@@ -318,24 +328,9 @@ function ForwardRow({
         <div style={{ fontSize: 15, fontWeight: 500 }}>{item.moduleName ?? "—"}</div>
 
         {item.generated ? (
-          <>
-            <div className="sub" style={{ marginTop: 2 }}>
-              {item.generated.title}
-            </div>
-            <div className="list" style={{ marginTop: 6 }}>
-              {item.generated.steps.map((s, i) => (
-                <div
-                  key={i}
-                  className="row spread"
-                  style={{ cursor: "default", padding: "3px 0", fontSize: 13 }}
-                >
-                  <span className="grow truncate">{s.exerciseOrStep}</span>
-                  {s.target && <Pill tone="accent">{s.target}</Pill>}
-                  {s.note && <span className="muted" style={{ fontSize: 11 }}>{s.note}</span>}
-                </div>
-              ))}
-            </div>
-          </>
+          <div className="sub" style={{ marginTop: 2 }}>
+            {item.generated.title}
+          </div>
         ) : item.nextUnitLabel ? (
           <div className="sub" style={{ marginTop: 2 }}>
             Next: {item.nextUnitLabel}
@@ -355,7 +350,11 @@ function ForwardRow({
         )}
       </div>
 
-      {lockedDone ? null : isVocab ? (
+      {lockedDone ? null : isCycleComplete ? (
+        <Btn variant="primary" onClick={onImportPack}>
+          Import next cycle
+        </Btn>
+      ) : isVocab ? (
         vocabDeck && vocabDeck.total > 0 ? (
           <Btn
             variant="primary"
@@ -402,6 +401,42 @@ function ForwardRow({
           )}
         </div>
       ) : null}
+      </div>
+
+      {item.generated && (
+        <div className="list">
+          {item.generated.steps.map((s, i) => (
+            <div
+              key={i}
+              className="row spread"
+              style={{ cursor: "default", padding: "3px 0", fontSize: 13 }}
+            >
+              <span className="grow truncate">{s.exerciseOrStep}</span>
+              {/* Muted note left of the pill: pills + actions form a
+                  right-aligned rail flush with the action button above. */}
+              {s.note && <span className="muted" style={{ fontSize: 11 }}>{s.note}</span>}
+              {s.target && <Pill tone="accent">{s.target}</Pill>}
+              {/* Reading steps (grammar chapter / workbook exercises) get
+                  their own Read + Done, mirroring prescribed-unit rows. */}
+              {s.resourceId != null &&
+                (isReadable(s.resourceFilePath) ? (
+                  <Btn variant="subtle" onClick={() => onRead(s.resourceId!)}>
+                    Read
+                  </Btn>
+                ) : (
+                  <Btn variant="subtle" onClick={() => onLinkFile(s.resourceId!)}>
+                    Link file
+                  </Btn>
+                ))}
+              {s.subunitId != null && (
+                <Btn variant="subtle" onClick={() => onCheck(s.subunitId!)}>
+                  Done
+                </Btn>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

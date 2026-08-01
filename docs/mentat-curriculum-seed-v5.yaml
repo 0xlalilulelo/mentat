@@ -79,8 +79,9 @@ pacing:
   Physical Conditioning: scheduled
 
 # Fixed weekday schedule for scheduled-pacing tracks (importer -> track.cadence).
+# Six days for the training-cycle shape (v1.6); Sunday is rest.
 schedule_days:
-  Physical Conditioning: [Mon, Wed, Fri]
+  Physical Conditioning: [Mon, Tue, Wed, Thu, Fri, Sat]
 
 tracks:
 

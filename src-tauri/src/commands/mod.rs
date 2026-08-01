@@ -2,6 +2,7 @@
 //! portable core. Each submodule owns one capability; all of them lock the
 //! single `AppState` mutex and operate on `&inner.conn` / `&inner.vault`.
 
+pub mod cycle;
 pub mod dashboard;
 pub mod data;
 pub mod graph;

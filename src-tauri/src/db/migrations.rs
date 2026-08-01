@@ -157,7 +157,40 @@ const SCHEMA_V10: &str = "\
 ALTER TABLE card ADD COLUMN position INTEGER;
 UPDATE module SET progression_json='{\"type\":\"vocab_batch\",\"new_per_day\":15,\"plus\":[\"next_grammar_unit\",\"paired: Mounce — Basics of Biblical Greek Workbook\"]}' WHERE name='Languages — Koine (NT) Greek';";
 
-const CURRENT_VERSION: i64 = 10;
+// v11 (Implementation Update v1.6): training cycles — periodized programs as
+// uploadable data. A `cycle` belongs to a module (`training_cycle` progression);
+// its ordered `cycle_session` slots are the plan. Progress is derived, never
+// stored: the next prescribed session is the first slot with no linked logged
+// session, so the plan is sequence-driven rather than calendar-locked. The
+// UPDATE widens the Physical track's weekday schedule to the 6-day cycle shape
+// (same by-name backfill pattern as v5/v10; the seed writes the same value for
+// fresh vaults).
+const SCHEMA_V11: &str = "\
+CREATE TABLE IF NOT EXISTS cycle (
+  id          INTEGER PRIMARY KEY,
+  module_id   INTEGER NOT NULL REFERENCES module(id) ON DELETE CASCADE,
+  name        TEXT NOT NULL,
+  weeks       INTEGER NOT NULL,
+  start_date  TEXT,
+  source_file TEXT,
+  notes       TEXT,
+  created_at  TEXT NOT NULL,
+  updated_at  TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS cycle_session (
+  id         INTEGER PRIMARY KEY,
+  cycle_id   INTEGER NOT NULL REFERENCES cycle(id) ON DELETE CASCADE,
+  week       INTEGER NOT NULL,
+  weekday    TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  sort_order INTEGER NOT NULL,
+  session_id INTEGER REFERENCES session(id) ON DELETE SET NULL,
+  plan_json  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cycle_session ON cycle_session(cycle_id, sort_order);
+UPDATE track SET cadence='Mon,Tue,Wed,Thu,Fri,Sat' WHERE name='Physical Conditioning';";
+
+const CURRENT_VERSION: i64 = 11;
 
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -199,6 +232,9 @@ pub fn migrate(conn: &Connection) -> Result<()> {
     }
     if version < 10 {
         apply_additive(conn, SCHEMA_V10)?;
+    }
+    if version < 11 {
+        apply_additive(conn, SCHEMA_V11)?;
     }
 
     // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
@@ -386,6 +422,16 @@ mod tests {
             conn.prepare("SELECT position FROM card").is_ok(),
             "card.position should exist after v10"
         );
+        // v11 training-cycle tables.
+        assert!(
+            conn.prepare(
+                "SELECT c.id, c.module_id, c.name, c.weeks, c.start_date, s.week, s.weekday,
+                        s.title, s.sort_order, s.session_id, s.plan_json
+                 FROM cycle c JOIN cycle_session s ON s.cycle_id=c.id"
+            )
+            .is_ok(),
+            "cycle + cycle_session should exist after v11"
+        );
 
         // Re-running migration is a no-op (idempotent), not an error.
         migrate(&conn).unwrap();
@@ -503,7 +549,12 @@ mod tests {
         let cadence: String = conn
             .query_row("SELECT cadence FROM track WHERE id=1", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(cadence, "Mon,Wed,Fri", "Physical cadence backfilled");
+        // v5 backfills Mon,Wed,Fri; v11 later widens it to the 6-day cycle
+        // schedule — the chain's end state is what an upgraded vault has.
+        assert_eq!(
+            cadence, "Mon,Tue,Wed,Thu,Fri,Sat",
+            "Physical cadence backfilled (v5) then widened (v11)"
+        );
 
         let prog: String = conn
             .query_row("SELECT progression_json FROM module WHERE id=10", [], |r| {
@@ -583,12 +634,13 @@ mod tests {
         assert_eq!(pacing("Memory & Mnemonics"), "daily");
         assert_eq!(pacing("Physical Conditioning"), "scheduled");
 
-        // Frequency cadences are gone; Physical keeps its weekday schedule.
+        // Frequency cadences are gone; Physical keeps a weekday schedule
+        // (v7 preserves Mon,Wed,Fri; v11 widens it to the 6-day cycle shape).
         assert_eq!(cadence("Philosophy"), None, "5x_week frequency cleared");
         assert_eq!(cadence("Languages"), None, "daily frequency cleared");
         assert_eq!(
             cadence("Physical Conditioning").as_deref(),
-            Some("Mon,Wed,Fri")
+            Some("Mon,Tue,Wed,Thu,Fri,Sat")
         );
 
         // No track is left with a frequency string.

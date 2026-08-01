@@ -141,6 +141,54 @@ export interface SubunitSyncReport {
   alreadyPresent: number;
 }
 
+// ---- Training cycles (Impl. Update v1.6) -----------------------------------
+
+export interface CycleBrief {
+  id: number;
+  moduleId: number;
+  trackId: number;
+  trackName: string;
+  name: string;
+  weeks: number;
+  startDate: string | null;
+  totalSlots: number;
+  loggedSlots: number;
+}
+
+export interface CycleImportReport {
+  cycleId: number;
+  moduleId: number;
+  name: string;
+  weeks: number;
+  slots: number;
+  sessionsImported: number;
+  resumeLabel: string | null;
+}
+
+export interface CycleTarget {
+  trackId: number;
+  trackName: string;
+}
+
+export interface CycleDeleteReport {
+  name: string;
+  deletedSessions: number;
+  keptSessions: number;
+}
+
+export interface CycleWeekProgress {
+  week: number;
+  logged: number;
+  total: number;
+}
+
+export interface CycleDetails {
+  name: string;
+  startDate: string | null;
+  notes: string;
+  weeks: CycleWeekProgress[];
+}
+
 export interface Note {
   id: number;
   title: string | null;
@@ -287,6 +335,11 @@ export interface GeneratedStep {
   target: string | null;
   metricJson: string | null;
   note: string | null;
+  // Set when the step prescribes reading a unit (grammar chapter / workbook):
+  // Today offers Read and Done directly on the step row.
+  resourceId: number | null;
+  resourceFilePath: string | null;
+  subunitId: number | null;
 }
 
 // Live deck counts behind a vocab_batch step (Impl. Update v1.5, CR-6).
@@ -298,12 +351,14 @@ export interface DeckSnapshot {
 }
 
 export interface GeneratedSession {
-  kind: string;
+  kind: string; // linear_progression | periodized | vocab_batch | training_cycle | cycle_complete
   title: string;
   steps: GeneratedStep[];
   note: string | null;
   // Present only for vocab_batch; null when the module has no deck.
   deck: DeckSnapshot | null;
+  // Present only for training_cycle: the plan slot this session fulfils.
+  cycleSessionId: number | null;
 }
 
 export interface ForwardItem {

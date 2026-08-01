@@ -10,6 +10,7 @@ mod backup;
 mod bench;
 mod card_pack;
 mod commands;
+mod cycle;
 mod db;
 mod domain;
 mod error;
@@ -235,6 +236,12 @@ pub fn run() {
             commands::data::restore_test,
             commands::data::record_offsite_copy,
             commands::data::durability_status,
+            commands::cycle::list_cycles,
+            commands::cycle::import_cycle_xlsx,
+            commands::cycle::delete_cycle,
+            commands::cycle::cycle_details,
+            commands::cycle::export_cycle_results,
+            commands::cycle::cycle_target_tracks,
             commands::data::sync_subunits_from_seed,
             commands::data::list_bundled_packs,
             commands::data::import_bundled_pack,

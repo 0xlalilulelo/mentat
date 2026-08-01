@@ -19,6 +19,10 @@
 # by path from the vault, never committed (see docs/curriculum-materials.md)
 /curriculum book list/
 
+# personal training-cycle workbooks (bodyweight/HR/logged sessions) — keep
+# local; the cycle end-to-end test skips when absent by design
+/docs/Cycle_*.xlsx
+
 # misc
 *.log
 .DS_Store

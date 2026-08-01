@@ -189,6 +189,10 @@ pub struct SessionInput {
     pub note: Option<String>,
     #[serde(default)]
     pub entries: Vec<EntryInput>,
+    /// The training-cycle plan slot this session fulfils (Impl. Update v1.6):
+    /// logging stamps the slot so the cycle's next session advances.
+    #[serde(default)]
+    pub cycle_session_id: Option<i64>,
 }
 
 #[tauri::command]
@@ -219,7 +223,17 @@ pub fn log_session(state: State<AppState>, input: SessionInput) -> Result<i64> {
             params![session_id, e.exercise_or_step, e.metric_json, i as i64],
         )?;
     }
+    // Training cycles (Impl. Update v1.6): stamp the fulfilled plan slot in the
+    // same transaction, then — if that was the cycle's last pending slot — run
+    // the module-completion chain after commit (it reconciles on its own).
+    let completed_module = match input.cycle_session_id {
+        Some(slot_id) => crate::cycle::stamp_slot(&tx, slot_id, session_id)?,
+        None => None,
+    };
     tx.commit()?;
+    if let Some(module_id) = completed_module {
+        crate::active_set::complete_module(&g.conn, module_id)?;
+    }
     Ok(session_id)
 }
 

@@ -6,6 +6,11 @@ import type {
   BundledPack,
   ConsolidationItem,
   CurriculumStats,
+  CycleBrief,
+  CycleDeleteReport,
+  CycleDetails,
+  CycleImportReport,
+  CycleTarget,
   Dashboard,
   Deck,
   DurabilityStatus,
@@ -361,6 +366,8 @@ export interface SessionInput {
   templateId?: number | null;
   moduleId?: number | null;
   unitId?: number | null;
+  // Training-cycle plan slot this session fulfils (Impl. Update v1.6).
+  cycleSessionId?: number | null;
   date?: string;
   durationMin?: number;
   selfRating?: number;
@@ -389,6 +396,17 @@ export const applyLinks = (links: { resourceId: number; filePath: string }[]) =>
 export const curriculumSeeded = () => invoke<boolean>("curriculum_seeded");
 export const syncSubunitsFromSeed = () =>
   invoke<SubunitSyncReport>("sync_subunits_from_seed");
+// ---- Training cycles (Impl. Update v1.6) -----------------------------------
+export const listCycles = () => invoke<CycleBrief[]>("list_cycles");
+export const cycleTargetTracks = () => invoke<CycleTarget[]>("cycle_target_tracks");
+export const importCycleXlsx = (path: string, trackId: number, startDate: string) =>
+  invoke<CycleImportReport>("import_cycle_xlsx", { path, trackId, startDate });
+export const deleteCycle = (cycleId: number) =>
+  invoke<CycleDeleteReport>("delete_cycle", { cycleId });
+export const cycleDetails = (cycleId: number) =>
+  invoke<CycleDetails>("cycle_details", { cycleId });
+export const exportCycleResults = (cycleId: number) =>
+  invoke<string>("export_cycle_results", { cycleId });
 // ---- Card packs (additive + idempotent — safe on a live vault) -------------
 export const listBundledPacks = () => invoke<BundledPack[]>("list_bundled_packs");
 export const importBundledPack = (pack: string) =>

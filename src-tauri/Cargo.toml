@@ -27,6 +27,8 @@ rs-fsrs = { version = "1", features = ["serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 thiserror = "1"
 walkdir = "2"
+# Training-cycle workbook import (Impl. Update v1.6) — pure-Rust xlsx reader.
+calamine = "0.26"
 
 [profile.release]
 panic = "abort"

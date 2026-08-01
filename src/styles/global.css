@@ -385,6 +385,13 @@ textarea {
   gap: 10px;
   align-items: center;
 }
+/* Flex-fill utility. Previously only defined inside .list-item, which left the
+   Train logger's set grid (header spans + exercise/note inputs) unflexed —
+   labels packed left, inputs default-width (v1.6 fix). */
+.grow {
+  flex: 1;
+  min-width: 0;
+}
 .row-wrap {
   flex-wrap: wrap;
 }
@@ -998,7 +1005,13 @@ textarea {
   width: 70px;
   flex: none;
 }
+/* The width must ALSO live on the input-qualified selector: the base form rule
+   (input[type="number"] … { width: 100% }) is more specific than `.set-num`
+   alone, which blew the kg/reps/RPE inputs up to fill-width and crushed the
+   flexing exercise/note inputs beside them (v1.6 fix). */
 input.set-num {
+  width: 70px;
+  flex: none;
   text-align: center;
   font-family: var(--serif);
   font-size: 16px;

@@ -20,6 +20,9 @@ interface Prefill {
   title: string;
   moduleId: number | null;
   templateId: number | null;
+  // Training-cycle plan slot this session fulfils (Impl. Update v1.6):
+  // logging stamps it so the cycle's next session advances.
+  cycleSessionId?: number | null;
   rows: Row[];
 }
 
@@ -127,6 +130,7 @@ export default function Train({
         title: focus.title,
         moduleId: focus.moduleId,
         templateId: focus.templateId,
+        cycleSessionId: focus.generated.cycleSessionId,
         rows: generatedToRows(focus.generated),
       }
     : (consol ?? undefined);
@@ -372,6 +376,7 @@ function Logger({
       await api.logSession({
         templateId,
         moduleId,
+        cycleSessionId: prefill?.cycleSessionId ?? undefined,
         durationMin: duration ? Number(duration) : undefined,
         selfRating: Number(rating),
         note: note.trim() || undefined,

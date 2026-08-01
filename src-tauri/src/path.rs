@@ -13,7 +13,7 @@ use crate::error::Result;
 use crate::metrics;
 use crate::settings;
 use chrono::{Datelike, NaiveDate, Weekday};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 
 // ---- Weekday schedule (pure) ----------------------------------------------
@@ -68,6 +68,10 @@ enum Progression {
         #[serde(default)]
         plus: Option<PlusSpec>,
     },
+    /// An imported periodized program (Impl. Update v1.6): the plan lives in
+    /// the cycle/cycle_session tables keyed by module, so the rule itself
+    /// carries no parameters.
+    TrainingCycle,
 }
 
 /// The vocab step's extra prescriptions (Impl. Update v1.5, CR-9). Accepts the
@@ -281,19 +285,21 @@ fn lift_histories(conn: &Connection, module_id: i64) -> Result<Vec<LiftHistory>>
 }
 
 /// A unit's step label at sub-unit grain: "Unit — next division" plus a
-/// done/total tally when the unit has sub-units, else just the unit name.
+/// done/total tally and the next division's id (for the step's Done action)
+/// when the unit has sub-units, else just the unit name.
 fn subunit_step_label(
     conn: &Connection,
     unit_id: i64,
     unit_name: &str,
-) -> Result<(String, Option<String>)> {
+) -> Result<(String, Option<String>, Option<i64>)> {
     let (next_sub, done, total) = next_subunit(conn, unit_id)?;
     Ok(match next_sub {
-        Some((_, sname)) => (
+        Some((sid, sname)) => (
             format!("{unit_name} — {sname}"),
             Some(format!("{done}/{total} done")),
+            Some(sid),
         ),
-        None => (unit_name.to_string(), None),
+        None => (unit_name.to_string(), None, None),
     })
 }
 
@@ -308,7 +314,31 @@ fn step(
         target: Some(target),
         metric_json,
         note,
+        resource_id: None,
+        resource_file_path: None,
+        subunit_id: None,
     }
+}
+
+/// A generated step that prescribes reading a unit: carries the backing
+/// resource (for the in-app Read action) and the next sub-unit (for Done).
+fn unit_step(
+    conn: &Connection,
+    kind_label: &str,
+    unit_id: i64,
+    unit_name: &str,
+) -> Result<GeneratedStep> {
+    let (label, tally, subunit_id) = subunit_step_label(conn, unit_id, unit_name)?;
+    let (resource_id, resource_file_path) = unit_resource(conn, unit_id)?;
+    Ok(GeneratedStep {
+        exercise_or_step: kind_label.to_string(),
+        target: Some(label),
+        metric_json: None,
+        note: tally,
+        resource_id,
+        resource_file_path,
+        subunit_id,
+    })
 }
 
 fn generate(
@@ -341,6 +371,7 @@ fn generate(
                     )],
                     note: Some(format!("Log each lift at {sets}×{reps}.")),
                     deck: None,
+                    cycle_session_id: None,
                 });
             }
             let steps = hist
@@ -365,6 +396,7 @@ fn generate(
                     trim_num(*increment_kg)
                 )),
                 deck: None,
+                cycle_session_id: None,
             })
         }
         Progression::Periodized {
@@ -415,6 +447,7 @@ fn generate(
                 steps,
                 note: is_deload.then(|| "Deload week: prioritize quality and recovery.".into()),
                 deck: None,
+                cycle_session_id: None,
             })
         }
         Progression::VocabBatch { new_per_day, plus } => {
@@ -496,9 +529,9 @@ fn generate(
                 if entry == "next_grammar_unit" {
                     if let Some((uid, uname)) = next_unit(conn, module_id)? {
                         // Sub-unit grain (v1.4 CR-4 applied here too): name the
-                        // next chapter of the grammar, not the whole book.
-                        let (label, tally) = subunit_step_label(conn, uid, &uname)?;
-                        steps.push(step("Next grammar unit", label, None, tally));
+                        // next chapter of the grammar, not the whole book —
+                        // with Read/Done affordances on the step itself.
+                        steps.push(unit_step(conn, "Next grammar unit", uid, &uname)?);
                     }
                 } else if let Some(name) = entry.strip_prefix("paired:") {
                     // CR-9: the named sibling unit (e.g. the workbook) advances
@@ -513,8 +546,7 @@ fn generate(
                         )
                         .ok();
                     if let Some((uid, uname)) = paired {
-                        let (label, tally) = subunit_step_label(conn, uid, &uname)?;
-                        steps.push(step("Paired exercises", label, None, tally));
+                        steps.push(unit_step(conn, "Paired exercises", uid, &uname)?);
                     }
                 }
             }
@@ -524,9 +556,105 @@ fn generate(
                 steps,
                 note: None,
                 deck,
+                cycle_session_id: None,
             })
         }
+        Progression::TrainingCycle => training_cycle_session(conn, module_id),
     }
+}
+
+/// The next prescribed session of an imported training cycle (Impl. Update
+/// v1.6): the first plan slot with no linked logged session — sequence-driven,
+/// not calendar-locked, so a missed day shifts forward instead of skipping.
+/// All slots logged → a `cycle_complete` call-to-action (import the next one).
+fn training_cycle_session(conn: &Connection, module_id: i64) -> Result<GeneratedSession> {
+    type SlotRow = (i64, i64, String, String, String);
+    let slot: Option<SlotRow> = conn
+        .query_row(
+            "SELECT s.id, s.week, s.weekday, s.title, s.plan_json
+             FROM cycle_session s JOIN cycle c ON c.id=s.cycle_id
+             WHERE c.module_id=?1 AND s.session_id IS NULL
+             ORDER BY s.sort_order LIMIT 1",
+            params![module_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+        )
+        .optional()?;
+
+    let Some((slot_id, week, weekday, title, plan_json)) = slot else {
+        return Ok(GeneratedSession {
+            kind: "cycle_complete".into(),
+            title: "Cycle complete".into(),
+            steps: vec![step(
+                "Import the next cycle",
+                "every session in this cycle is logged".into(),
+                None,
+                Some("Settings → Training cycles".into()),
+            )],
+            note: None,
+            deck: None,
+            cycle_session_id: None,
+        });
+    };
+
+    let (total, done): (i64, i64) = conn.query_row(
+        "SELECT COUNT(*), COALESCE(SUM(session_id IS NOT NULL),0)
+         FROM cycle_session s JOIN cycle c ON c.id=s.cycle_id WHERE c.module_id=?1",
+        params![module_id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+
+    let plan: Vec<crate::cycle::PlanStep> = serde_json::from_str(&plan_json)?;
+    let mut steps = Vec::new();
+    for p in &plan {
+        if p.sets.is_empty() {
+            // Free-text prescription (aerobic, hangboard, carries…). No detail
+            // → no metric prefill (never store a literal {"text":null}).
+            let metric = p
+                .detail
+                .as_deref()
+                .filter(|d| !d.trim().is_empty())
+                .map(|d| serde_json::json!({ "text": d }).to_string());
+            steps.push(step(
+                &p.name,
+                p.detail.clone().unwrap_or_default(),
+                metric,
+                None,
+            ));
+        } else {
+            // One loggable row per set, prescribed load prefilled.
+            for s in &p.sets {
+                let reps_num: i64 = s
+                    .reps
+                    .chars()
+                    .take_while(char::is_ascii_digit)
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0);
+                let target = match (&s.prescribed, &s.pct) {
+                    (Some(w), Some(pct)) => format!("{} × {} ({pct})", trim_num(*w), s.reps),
+                    (Some(w), None) => format!("{} × {}", trim_num(*w), s.reps),
+                    _ => s.reps.clone(),
+                };
+                let metric = s
+                    .prescribed
+                    .map(|w| serde_json::json!({ "weight": w, "reps": reps_num }).to_string());
+                steps.push(step(
+                    &format!("{} · {}", p.name, s.label),
+                    target,
+                    metric,
+                    s.note.clone(),
+                ));
+            }
+        }
+    }
+    Ok(GeneratedSession {
+        kind: "training_cycle".into(),
+        title: format!("Wk {week} · {weekday} — {title}"),
+        steps,
+        note: Some(format!("Session {} of {total} in this cycle", done + 1)),
+        deck: None,
+        cycle_session_id: Some(slot_id),
+    })
 }
 
 /// Assemble one track's forward step: a generated session when the module has a
@@ -882,6 +1010,11 @@ mod tests {
             .find(|s| s.exercise_or_step == "Next grammar unit")
             .expect("grammar step present");
         assert_eq!(grammar.target.as_deref(), Some("Grammar — Ch 2"));
+        assert_eq!(
+            grammar.subunit_id,
+            Some(2),
+            "step carries the next chapter's id for its Done action"
+        );
         let paired = gen
             .steps
             .iter()
@@ -892,6 +1025,7 @@ mod tests {
             Some("Workbook — Ch 1"),
             "workbook advances by its own progress, one chapter behind"
         );
+        assert_eq!(paired.subunit_id, Some(3));
 
         // Back-compat: the pre-v10 plus-string still yields the grammar step.
         conn.execute(
@@ -920,6 +1054,62 @@ mod tests {
                 .any(|s| s.exercise_or_step == "Paired exercises"),
             "no paired step without a paired entry"
         );
+    }
+
+    /// v1.6: a training_cycle module surfaces the first pending slot with
+    /// prescribed loads prefilled; when every slot is logged it flips to the
+    /// cycle_complete call-to-action instead of vanishing.
+    #[test]
+    fn training_cycle_prescribes_next_slot_then_completion_cta() {
+        let conn = fixture();
+        let now = "2026-06-25T00:00:00Z";
+        let plan = r#"[{"name":"Back Squat — main","sets":[
+            {"label":"Set 1","pct":"65%","reps":"5","prescribed":145.0},
+            {"label":"Set 2","pct":"75%","reps":"5","prescribed":165.0},
+            {"label":"Set 3","pct":"85%","reps":"5+","prescribed":185.0}]},
+            {"name":"MAF run","detail":"30-40 min. ≤146 bpm."}]"#;
+        conn.execute_batch(&format!(
+            "UPDATE module SET progression_json='{{\"type\":\"training_cycle\"}}' WHERE id=40;
+             INSERT INTO cycle(id,module_id,name,weeks,created_at,updated_at)
+               VALUES (1,40,'Cycle T',1,'{now}','{now}');
+             INSERT INTO cycle_session(id,cycle_id,week,weekday,title,sort_order,session_id,plan_json) VALUES
+               (10,1,1,'Mon','Strength A',0,NULL,'{}'),
+               (11,1,1,'Wed','Strength B',1,NULL,'[]');",
+            plan.replace('\'', "''")
+        ))
+        .unwrap();
+
+        let wed = NaiveDate::from_ymd_opt(2026, 6, 24).unwrap();
+        let fplan = forward_plan(&conn, wed).unwrap();
+        let phys = fplan.scheduled.iter().find(|i| i.track_id == 4).unwrap();
+        let gen = phys.generated.as_ref().unwrap();
+        assert_eq!(gen.kind, "training_cycle");
+        assert_eq!(gen.title, "Wk 1 · Mon — Strength A");
+        assert_eq!(gen.cycle_session_id, Some(10));
+        assert_eq!(gen.steps.len(), 4, "3 squat sets + 1 free-text step");
+        // The logger prefill depends on every field: the exercise NAME (row
+        // label), the target, and the metric — regression-pin all three.
+        assert_eq!(gen.steps[2].exercise_or_step, "Back Squat — main · Set 3");
+        assert_eq!(gen.steps[3].exercise_or_step, "MAF run");
+        assert_eq!(gen.steps[2].target.as_deref(), Some("185 × 5+ (85%)"));
+        assert_eq!(
+            gen.steps[2].metric_json.as_deref(),
+            Some(r#"{"reps":5,"weight":185.0}"#),
+            "prescribed load prefills the logger"
+        );
+        assert_eq!(gen.note.as_deref(), Some("Session 1 of 2 in this cycle"));
+
+        // Log both slots → the step becomes the import-next-cycle CTA.
+        conn.execute_batch(&format!(
+            "INSERT INTO session(id,module_id,date,created_at) VALUES (900,40,'{now}','{now}');
+             UPDATE cycle_session SET session_id=900 WHERE id IN (10,11);"
+        ))
+        .unwrap();
+        let fplan = forward_plan(&conn, wed).unwrap();
+        let phys = fplan.scheduled.iter().find(|i| i.track_id == 4).unwrap();
+        let gen = phys.generated.as_ref().unwrap();
+        assert_eq!(gen.kind, "cycle_complete");
+        assert!(gen.cycle_session_id.is_none());
     }
 
     #[test]
