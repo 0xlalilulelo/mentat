@@ -105,6 +105,7 @@ function DependencyGraph() {
 // ---- Map view -------------------------------------------------------------
 
 function MapView() {
+  const toast = useToast();
   const tracks = useAsync(() => api.listTracks(), []);
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -126,12 +127,44 @@ function MapView() {
                 <div
                   key={t.id}
                   className={`list-item ${selected === t.id ? "selected" : ""}`}
+                  style={t.archived ? { opacity: 0.55 } : undefined}
                   onClick={() => setSelected(t.id)}
                 >
                   <div className="grow">
-                    <div className="title">{t.name}</div>
+                    <div className="title">
+                      {t.name}
+                      {t.archived && (
+                        <span className="muted" style={{ fontSize: 11, marginLeft: 8 }}>
+                          archived
+                        </span>
+                      )}
+                    </div>
                     {t.goal && <div className="sub truncate">{t.goal}</div>}
                   </div>
+                  {/* Archive hides a track everywhere (Today, rotation,
+                      dashboards) without touching its data — reversible. */}
+                  <Btn
+                    variant="ghost"
+                    onClick={async (e) => {
+                      e.stopPropagation();
+                      if (
+                        !t.archived &&
+                        !window.confirm(
+                          `Archive "${t.name}"? It disappears from Today and the ` +
+                            "rotation; all its data is kept and this is reversible.",
+                        )
+                      )
+                        return;
+                      try {
+                        await api.archiveTrack(t.id, !t.archived);
+                        void tracks.reload();
+                      } catch (err) {
+                        toast(getErrorMessage(err), true);
+                      }
+                    }}
+                  >
+                    {t.archived ? "Unarchive" : "Archive"}
+                  </Btn>
                 </div>
               ))}
             </div>

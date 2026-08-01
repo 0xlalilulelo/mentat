@@ -26,8 +26,9 @@
 #     for algorithmic domains (strength weights, daily vocab batch). Reading/study
 #     modules omit it — Today just advances to the next unit.
 #
-# TRACKS: 15 content tracks (the curriculum) + 3 capacity/meta tracks
-# (Physical Conditioning, Memory & Mnemonics, Method & Meta-Learning).
+# TRACKS: 15 content tracks (the curriculum) + 2 capacity/meta tracks
+# (Memory & Mnemonics, Method & Meta-Learning). Physical conditioning was
+# removed 2026-07-31 — fitness is tracked outside the app.
 # Synthesis (Zettelkasten) is embodied in the app's Notes feature, not a track.
 # =============================================================================
 
@@ -52,7 +53,6 @@ sort_order:
   Engineering: 15
   Languages: 16              # daily — outside the rotation; order doesn't affect activation
   Memory & Mnemonics: 17     # daily — "
-  Physical Conditioning: 18  # scheduled — "
 
 # Pacing class per track (how a track is paced):
 #   completion = rotates through the active set; advances when you finish a module
@@ -76,12 +76,10 @@ pacing:
   Engineering: completion
   Languages: daily
   Memory & Mnemonics: daily
-  Physical Conditioning: scheduled
 
 # Fixed weekday schedule for scheduled-pacing tracks (importer -> track.cadence).
-# Six days for the training-cycle shape (v1.6); Sunday is rest.
-schedule_days:
-  Physical Conditioning: [Mon, Tue, Wed, Thu, Fri, Sat]
+# Currently unused — no scheduled-pacing tracks in the seed.
+schedule_days: {}
 
 tracks:
 
@@ -5312,7 +5310,7 @@ tracks:
       - 70 - The End of the War—The March to Washington—One of Lincoln’s ...
       - EXPLANATORY NOTES
   - name: Military — Practical & Physical Skills
-    outcome: Hands-on competence and the warrior mindset; the physical strand is trained in person and paired with the Physical Conditioning track.
+    outcome: Hands-on competence and the warrior mindset; the physical strand is trained in person (fitness itself is tracked outside the app).
     units:
     - name: "Train Brazilian Jiu-Jitsu 2–4×/week (in person, resisting sparring)"
     - name: "Train striking — boxing and/or Muay Thai (in person)"
@@ -5885,29 +5883,9 @@ tracks:
   # ===========================================================================
   # CAPACITY / META TRACKS
   # ===========================================================================
-- name: Physical Conditioning
-  goal: A periodized multi-year strength and conditioning base — the "sound mind in sound body" foundation — logged with the same session machinery as study.
-  modules:
-  - name: Physical — Novice Linear Progression
-    outcome: ~3–6 months of fast newbie gains on a barbell program until stalls signal readiness for periodization.
-    progression: {type: linear_progression, increment_kg: 2.5, sets: 3, reps: 5, deload_pct: 10, deload_after_misses: 3}
-    units:
-    - name: "Run a novice linear-progression program (3×5), logging every session"
-    - name: "Rippetoe — Starting Strength: Basic Barbell Training"
-      resource: {title: "Starting Strength: Basic Barbell Training", author: "Mark Rippetoe", edition: "3rd ed., Aasgaard", isbn: "9780982522752"}
-  - name: Physical — Intermediate Periodization
-    prereqs: [Physical — Novice Linear Progression]
-    progression: {type: periodized, model: "5/3/1", cycle_weeks: 4, deload_week: 4}
-    units:
-    - name: "Transition to an intermediate periodized program (Texas Method / 5-3-1)"
-    - name: "Wendler — 5/3/1: The Simplest and Most Effective Training System"
-      resource: {title: "5/3/1: The Simplest and Most Effective Training System for Raw Strength", author: "Jim Wendler", edition: "2nd ed., Jim Wendler LLC"}
-  - name: Physical — Conditioning & Mobility (ongoing)
-    units:
-    - name: "Zone-2 cardio + intervals, scheduled weekly"
-    - name: "Daily mobility work"
-
-  # ===========================================================================
+  # (Physical Conditioning removed 2026-07-31 — Mentat is a learning engine;
+  # fitness tracking lives elsewhere. The generic session/cycle machinery
+  # remains in code, dormant.)
 - name: Memory & Mnemonics
   goal: Train the method of loci and number systems, then maintain encoded material long-term via spaced repetition. Palaces are first-class review objects.
   modules:
@@ -5962,7 +5940,6 @@ phases:
   - Mathematics — Calculus
   - Theology — Scripture
   - Theology — Patristics
-  - Physical — Novice Linear Progression
   - Memory — Method of Loci Foundations
 
 - name: "Years 3–5 / Building (Logic stage)"
@@ -5992,8 +5969,6 @@ phases:
   - Military — Theory & Strategy
   - Military — History
   - Military — Practical & Physical Skills
-  - Physical — Intermediate Periodization
-  - Physical — Conditioning & Mobility (ongoing)
   - Memory — Systems & Application
 
 - name: "Years 6–9+ / Mastery (Rhetoric stage)"

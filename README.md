@@ -6,7 +6,7 @@ visualize — and the fifteen-track, multi-year curriculum is loaded as **seed
 data**, never hard-coded. See [`docs/Mentat-Training-App-PRD.md`](docs/Mentat-Training-App-PRD.md).
 
 > Engine, with the curriculum as data. Nothing in the code knows what
-> "theology" or "deadlift" is — they are rows in generic tables.
+> "theology" or "rhetoric" is — they are rows in generic tables.
 
 ## Stack
 
@@ -55,7 +55,7 @@ compiles `docs/packs/*.yaml` → `src-tauri/resources/packs/*.json`.
 
 On first run the app creates a vault under the OS app-data dir
 (`…/com.mentat.app/MentatVault`), runs migrations, and imports the curriculum
-seed (18 tracks, 86 modules, 346 units, 4,675 chapter sub-units, 3 phases). The
+seed (17 tracks, 83 modules, 340 units, 4,675 chapter sub-units, 3 phases). The
 vault location is recorded in `vault_path.txt` in the app-config dir.
 
 ## What's implemented
@@ -93,14 +93,13 @@ one-tap deck-scoped review, the next grammar chapter and paired workbook
 exercises (with Read/Done on the step), and an import call-to-action when the
 deck is empty.
 
-**Training cycles (v1.6):** periodized programs authored as Excel workbooks
-import into the Physical track — each cycle becomes a module whose sessions are
-prescribed in sequence (not calendar-locked) with loads prefilled into the
-Train logger; actuals already in the sheet import as dated history. Cycle
-completion surfaces an "Import next cycle" call-to-action; Settings offers
-per-cycle details (plan notes, weekly progress), a Markdown **results export**
-(best set per week + Epley e1RM per exercise, to seed the next cycle's training
-maxes), and safe delete/re-import recovery.
+**Training cycles (v1.6, dormant):** generic machinery for periodized programs
+authored as Excel workbooks — each cycle becomes a module on a scheduled track,
+its sessions prescribed in sequence with loads prefilled into the Train logger,
+plus per-cycle details, a Markdown results export (best set per week + Epley
+e1RM), and safe delete/re-import. The seed no longer ships a physical track
+(Mentat is a learning engine; fitness is tracked elsewhere), so this capability
+is currently unused and slated for removal.
 
 **Dashboards:** Progress (retention, card states, heatmap), per-track tiles,
 durability status (3-2-1 backup nudges), streak + consistency.
