@@ -6,16 +6,19 @@ visualize — and the fifteen-track, multi-year curriculum is loaded as **seed
 data**, never hard-coded. See [`docs/Mentat-Training-App-PRD.md`](docs/Mentat-Training-App-PRD.md).
 
 > Engine, with the curriculum as data. Nothing in the code knows what
-> "theology" or "statics" is — they are rows in generic tables.
+> "theology" or "deadlift" is — they are rows in generic tables.
 
 ## Stack
 
 - **Shell:** Tauri 2 (Rust core + system WebView).
 - **Core (portable):** Rust — SQLite via `rusqlite` (bundled), FSRS scheduling
-  via `rs-fsrs`. The domain layer (`db`, `domain`, `fsrs`, `seed`, `backup`) is
-  UI- and platform-independent so a future native/mobile client can reuse it
+  via `rs-fsrs`, `.xlsx` parsing via `calamine`. The domain layer (`db`,
+  `domain`, `fsrs`, `seed`, `backup`, `path`, `card_pack`, `cycle`, …) is UI-
+  and platform-independent so a future native/mobile client can reuse it
   (PRD §8).
 - **Frontend:** React + TypeScript + Vite. A thin UI over Tauri commands.
+  Self-hosted fonts (Inter, Newsreader, Gentium Book Plus for polytonic Greek);
+  in-app EPUB (epub.js) and PDF (pdf.js) readers.
 - **Storage:** a *vault* folder — `mentat.db` (SQLite) + `notes/` + `resources/`
   + `exports/` + `backups/` — strictly on-device, no cloud, no network.
 
@@ -33,6 +36,9 @@ data**, never hard-coded. See [`docs/Mentat-Training-App-PRD.md`](docs/Mentat-Tr
   ```
 
   Open a fresh terminal afterward so the toolchain is on `PATH`.
+- **Optional — content tooling:** Python 3 (with `openpyxl`, `pymupdf`, `pyyaml`)
+  for regenerating the vocabulary pack and extracting book TOCs. Not needed to
+  build or run the app.
 
 ## Develop & build
 
@@ -42,47 +48,82 @@ pnpm tauri dev          # run the app (builds the Rust core; first build is slow
 pnpm tauri build        # produce a distributable bundle
 ```
 
-`pnpm dev` / `pnpm build` regenerate the curriculum seed first
-(`scripts/build-seed.mjs` converts `docs/mentat-curriculum-seed.yaml` →
-`src-tauri/resources/mentat-curriculum.json`, the bundled Tauri resource).
+`pnpm dev` / `pnpm build` regenerate the bundled resources first:
+`scripts/build-seed.mjs` converts `docs/mentat-curriculum-seed-v5.yaml` →
+`src-tauri/resources/mentat-curriculum.json`, and `scripts/build-packs.mjs`
+compiles `docs/packs/*.yaml` → `src-tauri/resources/packs/*.json`.
 
 On first run the app creates a vault under the OS app-data dir
 (`…/com.mentat.app/MentatVault`), runs migrations, and imports the curriculum
-seed (18 tracks, 86 modules, 338 units, 3 phases). The vault location is recorded
-in `vault_path.txt` in the app-config dir.
+seed (18 tracks, 86 modules, 346 units, 4,675 chapter sub-units, 3 phases). The
+vault location is recorded in `vault_path.txt` in the app-config dir.
 
 ## What's implemented
 
-**Phase 0 — Foundations:** vault + SQLite schema + migrations; YAML→JSON seed
+**Foundations:** vault + SQLite schema + additive migrations; YAML→JSON seed
 import; backup (GFS rotation, online-backup snapshots paired with file copies),
-restore (with safety snapshot), and open-format export.
+restore (with safety snapshot), tested-restore discipline, open-format export.
 
-**Phase 1 — MVP core:** FSRS review engine (basic + cloze, four-button grading
-with interval previews, new-cards/day budget, time-box hint, full `review_log`);
-Today/Guide surface (due count, forgiving streak + consistency, one next step,
-suggested sessions); Note → Card; unified Plan (Tracks/Modules/Units/Phases) with
-status + Dreyfus mastery editing; Session logging with previous-performance
-autofill; Progress dashboard (retention, card-state breakdown, heatmap); global
-search; settings (retention / new-card budget / time-box).
+**Review (PRD §6.3):** FSRS engine with basic, cloze, and image-occlusion
+cards; four-button grading with interval previews; the new-cards/day budget as
+the sole throttle (catch-up mode pauses new cards after a gap); deck
+interleaving; optional deck-scoped sessions; full `review_log`.
 
-Deferred (PRD P2/P3): highlights resurfacing, image-occlusion, periodization
-prompts, memory palaces, incremental reading, dependency-graph view.
+**The forward engine (v1.2–v1.4):** Today is computed, never stored — each
+track surfaces by pacing class (`completion` | `daily` | `scheduled`), a capped
+**active set** rotates completion-paced modules as they finish, and works are
+tracked at **chapter sub-unit** grain (extracted from each book's own TOC) with
+the done-cascade sub-unit → unit → module → Dreyfus mastery → rotation. Train
+is consolidation-first: due decks and completed units to re-work, with
+previous-performance autofill and progressive-overload/deload prompts.
+
+**Library & knowledge:** resource catalog with editions/ISBNs; in-app EPUB/PDF
+readers with position tracking and in-reader highlighting; highlight
+resurfacing; incremental reading (extracts → cloze); Zettelkasten notes with
+typed links, note→card, graphs; memory palaces; global FTS5 search.
+
+**Language learning (v1.5):** versioned **card packs** — bulk decks imported
+additively and idempotently into a live vault (upsert by external key, FSRS
+state never touched, introduction order maintained on re-import). Ships a
+1,136-card Koine Greek pack generated from open data (MorphGNT SBLGNT +
+morphological-lexicon, CC BY-SA): frequency-ordered vocabulary with full
+lexical forms, Erasmian pronunciation, and paradigm cloze cards spliced at
+pedagogically-timed positions. Today's vocab step shows live deck counts,
+one-tap deck-scoped review, the next grammar chapter and paired workbook
+exercises (with Read/Done on the step), and an import call-to-action when the
+deck is empty.
+
+**Training cycles (v1.6):** periodized programs authored as Excel workbooks
+import into the Physical track — each cycle becomes a module whose sessions are
+prescribed in sequence (not calendar-locked) with loads prefilled into the
+Train logger; actuals already in the sheet import as dated history. Cycle
+completion surfaces an "Import next cycle" call-to-action; Settings offers
+per-cycle details (plan notes, weekly progress), a Markdown **results export**
+(best set per week + Epley e1RM per exercise, to seed the next cycle's training
+maxes), and safe delete/re-import recovery.
+
+**Dashboards:** Progress (retention, card states, heatmap), per-track tiles,
+durability status (3-2-1 backup nudges), streak + consistency.
 
 ## Project layout
 
 ```
-docs/                         PRD + curriculum source (YAML, Markdown)
-scripts/                      build-seed.mjs, make-icon.py
+docs/                         PRD, implementation updates, curriculum seed (YAML), card packs
+scripts/                      build-seed.mjs, build-packs.mjs, copy-pdfjs-assets.mjs,
+                              build_vocab_pack.py, extract_subunits.py
 src/                          React frontend
   api/                        typed invoke() wrappers + DTO types
-  components/                 ui primitives, toast
-  screens/                    Today, Review, Curriculum, Library, Train, Progress, Settings
+  components/                 ui primitives, readers (EPUB/PDF), toast, search overlay
+  screens/                    Today, Review, Curriculum, Library, Palaces, Train, Progress, Settings
 src-tauri/                    Rust core + Tauri shell
   src/
     db/                       connection, migrations, schema.sql
     commands/                 Tauri command handlers (one module per capability)
-    fsrs.rs domain.rs seed/ backup/ vault.rs state.rs settings.rs error.rs util.rs
-  resources/                  bundled curriculum JSON (generated)
+    path.rs                   the forward engine (cadence, progressions, generated sessions)
+    active_set.rs subunit.rs  completion-driven rotation + chapter-grain cascade
+    card_pack.rs cycle.rs     bulk deck import · training-cycle workbook import
+    fsrs.rs mastery.rs domain.rs seed/ backup/ vault.rs state.rs settings.rs
+  resources/                  bundled curriculum + packs JSON (generated)
   tauri.conf.json, capabilities/
 ```
 
@@ -95,3 +136,8 @@ rotation (≈7 daily / 4 weekly / 12 monthly, FIFO), and pair the DB with copies
 now** triggers one manually, and **Restore** takes a safety snapshot first. Export
 writes Markdown notes + structured JSON + CSV to `exports/`. For full safety follow
 the PRD's 3-2-1 placement (internal + external drive + one off-site copy).
+
+Personal content stays out of the repo by design: curriculum book files and
+training-cycle workbooks (`docs/Cycle_*.xlsx`) are gitignored; the bundled
+Koine Greek pack is derived from openly licensed sources (CC BY-SA 3.0,
+attribution in `docs/packs/`).
