@@ -17,8 +17,8 @@ data**, never hard-coded. See [`docs/Mentat-Training-App-PRD.md`](docs/Mentat-Tr
   and platform-independent so a future native/mobile client can reuse it
   (PRD §8).
 - **Frontend:** React + TypeScript + Vite. A thin UI over Tauri commands.
-  Self-hosted fonts (Inter, Newsreader, Gentium Book Plus for polytonic Greek);
-  in-app EPUB (epub.js) and PDF (pdf.js) readers.
+  Self-hosted fonts (Inter, Newsreader, Gentium Book Plus for polytonic Greek,
+  JetBrains Mono for numerals); in-app EPUB (epub.js) and PDF (pdf.js) readers.
 - **Storage:** a *vault* folder — `mentat.db` (SQLite) + `notes/` + `resources/`
   + `exports/` + `backups/` — strictly on-device, no cloud, no network.
 
@@ -103,6 +103,20 @@ is currently unused and slated for removal.
 
 **Dashboards:** Progress (retention, card states, heatmap), per-track tiles,
 durability status (3-2-1 backup nudges), streak + consistency.
+
+**Design system — Brand Language rev 1.0:** two themes, one token set — dark
+**obsidian** (the default) and light **paper**, switched from the title-bar
+toggle or Settings → Appearance (light / dark / system, resolved before first
+paint in `src/lib/theme.ts`). Elevation is four planes (sunken · base · raised ·
+overlay) bounded by 1px rules — no shadows, blur, gradients, or rounded corners;
+motion is capped at 200 ms and honors `prefers-reduced-motion`. Newsreader
+carries headings, reading surfaces, and Greek (weight 400, generous leading, no
+letter-spacing); Inter carries the interface with tracked all-caps labels;
+JetBrains Mono carries every comparable numeral, tabular. The app icon is the
+brand's **M-plate monogram**, generated from type at each size (below 24 px the
+inner rule is dropped and the frame takes the gold, per the construction spec).
+Canonical tokens live in `src/styles/global.css`; the brand document is
+maintained as a claude.ai/design project.
 
 ## Project layout
 
