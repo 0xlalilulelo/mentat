@@ -23,6 +23,9 @@
 # local; the cycle end-to-end test skips when absent by design
 /docs/Cycle_*.xlsx
 
+# Claude Code local session config (machine-specific permissions/paths)
+/.claude/settings.local.json
+
 # misc
 *.log
 .DS_Store

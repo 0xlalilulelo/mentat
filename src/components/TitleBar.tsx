@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { onThemeChange, resolvedTheme, toggleTheme, type ResolvedTheme } from "../lib/theme";
 
 // Custom title bar for the frameless window (decorations: false), styled to match
 // the Scholarly Instrument theme. The drag region moves the window; the controls
@@ -35,6 +36,30 @@ function CloseIcon() {
     </svg>
   );
 }
+// Counterchanged square — an engraved mark for the two themes (Brand §05: 90°
+// angles, no circles, currentColor).
+function ThemeIcon() {
+  return (
+    <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="8" height="8" fill="none" stroke="currentColor" strokeWidth="1" />
+      <path d="M5.5 2H9V9H5.5Z" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+// Always-visible light/dark toggle: flips the theme as an explicit choice and
+// stays in sync with Settings → Appearance via the shared theme event.
+function ThemeToggle() {
+  const [theme, setTheme] = useState<ResolvedTheme>(() => resolvedTheme());
+  useEffect(() => onThemeChange(() => setTheme(resolvedTheme())), []);
+  const next = theme === "dark" ? "light" : "dark";
+  const label = `Switch to ${next} theme`;
+  return (
+    <button className="win-btn" aria-label={label} title={label} onClick={toggleTheme}>
+      <ThemeIcon />
+    </button>
+  );
+}
 
 export function TitleBar() {
   const [maximized, setMaximized] = useState(false);
@@ -57,6 +82,7 @@ export function TitleBar() {
       <div className="titlebar-brand">MENTAT</div>
       <div className="titlebar-drag" data-tauri-drag-region />
       <div className="win-controls">
+        <ThemeToggle />
         <button className="win-btn" aria-label="Minimize" onClick={() => void appWindow.minimize()}>
           <MinIcon />
         </button>

@@ -17,7 +17,15 @@ import "@fontsource/gentium-book-plus/greek-ext-400.css";
 import "@fontsource/gentium-book-plus/greek-ext-700.css";
 import "@fontsource/gentium-book-plus/greek-400-italic.css";
 import "@fontsource/gentium-book-plus/greek-ext-400-italic.css";
+// JetBrains Mono carries every comparable numeral — intervals, counts, dates,
+// retention (Brand Language §04) — self-hosted like the rest.
+import "@fontsource-variable/jetbrains-mono";
 import "./styles/global.css";
+import { initTheme } from "./lib/theme";
+
+// Resolve the theme before first paint so the window never flashes the wrong
+// palette. Dark obsidian is the brand default; Settings can pin light/system.
+initTheme();
 
 const el = document.getElementById("root");
 if (el) {

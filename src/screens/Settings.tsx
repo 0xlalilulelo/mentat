@@ -19,6 +19,7 @@ import type {
   VaultInfo,
 } from "../api/types";
 import { useAsync, getErrorMessage } from "../lib/useAsync";
+import { applyChoice, onThemeChange, storedChoice, type ThemeChoice } from "../lib/theme";
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../components/ui";
 
@@ -26,6 +27,44 @@ function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
   return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+// Theme choice (Brand Language §03): dark obsidian is the default; "system"
+// follows the OS preference live (theme.ts subscribes to the media query).
+function Appearance() {
+  const [choice, setChoice] = useState<ThemeChoice>(() => storedChoice());
+
+  // The title-bar toggle changes the stored choice too — mirror it here.
+  useEffect(() => onThemeChange(() => setChoice(storedChoice())), []);
+
+  const select = (next: ThemeChoice) => {
+    setChoice(next);
+    applyChoice(next);
+  };
+
+  const OPTIONS: { id: ThemeChoice; label: string; hint: string }[] = [
+    { id: "dark", label: "Dark", hint: "obsidian & gold — the default" },
+    { id: "light", label: "Light", hint: "paper & ink" },
+    { id: "system", label: "System", hint: "follow the OS" },
+  ];
+
+  return (
+    <Panel title="Appearance">
+      <div className="row">
+        {OPTIONS.map((o) => (
+          <Btn
+            key={o.id}
+            variant={choice === o.id ? "primary" : "ghost"}
+            title={o.hint}
+            aria-pressed={choice === o.id}
+            onClick={() => select(o.id)}
+          >
+            {o.label}
+          </Btn>
+        ))}
+      </div>
+    </Panel>
+  );
 }
 
 export default function Settings() {
@@ -43,6 +82,8 @@ export default function Settings() {
           <div className="subtitle">Durability is a first-class feature here.</div>
         </div>
       </div>
+
+      <Appearance />
 
       {stats.data && (
         <Panel

@@ -1,42 +1,125 @@
-/* Mentat — "Scholarly Instrument": a war room for the mind.
-   Restrained dark academia — deep warm charcoal, antique gold, parchment text.
-   Newsreader serif for headlines + numerals; Inter for the interface.
-   Tonal layering (no drop shadows); hairline dividers; every mark has a purpose. */
+/* Mentat — Brand Language rev 1.0 (docs/brand.md · "Mentat Brand Language.dc.html").
+   A private study instrument: editorial authority, technical rigor, no ornament.
+   Two themes, one token set — dark obsidian is the DEFAULT; light paper is the
+   [data-theme="light"] override (resolved before first paint in src/lib/theme.ts).
+   Elevation is four planes (sunken · base · raised · overlay) bounded by 1px
+   rules — no blur, no shadow, no gradient, no rounded corner, ever (§03).
+   Newsreader for headings, reading surfaces, and Greek; Inter for the interface;
+   JetBrains Mono for every comparable numeral, tabular by default (§04). */
 
 :root {
-  /* Warm-charcoal tonal layers (DESIGN.md surface tokens) */
-  --bg: #15130b; /* background / surface-dim */
-  --bg-1: #1e1c13; /* surface-container-low — main cards & panels */
-  --bg-2: #222017; /* surface-container — inputs, sub-cards, hover */
-  --bg-3: #2c2a21; /* surface-container-high — chips, scrollbar */
-  --line: #393327; /* hairline divider — present but quiet on warm charcoal */
-  --line-2: #4d4639; /* outline-variant — a stronger border */
-
-  --text: #e8e2d4; /* warm parchment */
-  --text-dim: #d0c5b4; /* on-surface-variant */
-  --text-faint: #999080; /* muted warm gray — metadata */
-
-  --accent: #e4c376; /* antique gold (primary) — illumination & insight */
-  --accent-2: #c2a35a; /* primary-container — a deeper gold */
-  --accent-bright: #ffdf98; /* primary-fixed — hover lift */
-  --accent-ink: #3e2e00; /* on-primary — dark text on gold */
-  --accent-soft: rgba(228, 195, 118, 0.13);
-
-  --good: #e4c376; /* positive / active / mature = gold */
-  --warn: #c2a35a; /* caution / consolidating = muted gold */
-  --bad: #ffb3af; /* oxblood — failure / error states only */
-  --bad-soft: rgba(255, 179, 175, 0.12);
-
-  --radius: 0.5rem; /* 8px — the approachable, organic base */
-  --radius-sm: 0.25rem; /* 4px */
-  --radius-lg: 0.75rem; /* 12px — large cards (the flashcard) */
-  --titlebar-h: 32px; /* custom frameless title bar */
-  --shadow: 0 16px 48px rgba(0, 0, 0, 0.5); /* overlays only */
-
+  /* ---- Theme-invariant (Brand §08) ---- */
   --font: "Inter Variable", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   /* Gentium Book Plus fills the Greek/polytonic ranges Newsreader lacks (v1.5 CR-7). */
   --serif: "Newsreader Variable", "Newsreader", "Gentium Book Plus", Georgia, "Times New Roman", serif;
-  --mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+  --mono: "JetBrains Mono Variable", "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+
+  --radius: 0;
+  --radius-sm: 0;
+  --radius-lg: 0;
+  --hairline: 1px;
+  --shadow: none;
+  --titlebar-h: 32px; /* custom frameless title bar */
+  --label-tracking: 0.08em; /* tracked all-caps label — the technical register */
+
+  /* Motion explains a state change, never decorates one (§07). */
+  --motion-fast: 90ms; /* hover, focus, press */
+  --motion-base: 140ms; /* card reveal, panel open, route change */
+  --motion-slow: 200ms; /* the ceiling — dialogs, palette */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1); /* entrances, everything by default */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1); /* exits only */
+
+  /* ---- Dark — obsidian (default) ---- */
+  --bg: #131313; /* base canvas */
+  --bg-raised: #191919; /* cards, panels, review card */
+  --bg-sunken: #0e0e0e; /* wells, code, sidebar */
+  --bg-overlay: #1f1f1f; /* dialogs, menus, palette */
+  --ink: #e8e6e1; /* silver ink — body, headings · 15.2:1 */
+  --ink-muted: #a3a099; /* secondary, metadata · 7.4:1 */
+  --ink-faint: #6f6d68; /* labels ≥11px, disabled · 3.6:1 */
+  --ink-inverse: #131313; /* text on an accent plate */
+  --accent: #d4af37; /* antique gold — place, focus · 8.9:1 */
+  --accent-dim: #8a7223; /* rules, inactive accent */
+  --accent-bright: #e6c65a; /* hover lift on gold fills/links */
+  --rule: #2c2c2c; /* default 1px hairline */
+  --rule-strong: #3d3d3d; /* structural divisions */
+  --selection: rgb(212 175 55 / 0.22);
+  --hover: #191919; /* one step up, never colour */
+  --focus: #d4af37; /* keyboard ring, 2px, 0 offset */
+  --caution: #c9a227; /* ochre, lightened for slate · 7.7:1 */
+  --failure: #d8474c; /* editorial red, lightened · 5.1:1 */
+  --scrim: rgb(0 0 0 / 0.6);
+
+  /* Derived tints (soft fills / hairline borders for banners and pills) */
+  --accent-soft: rgb(212 175 55 / 0.1);
+  --accent-border: rgb(212 175 55 / 0.35);
+  --caution-soft: rgb(201 162 39 / 0.1);
+  --caution-border: rgb(201 162 39 / 0.4);
+  --failure-soft: rgb(216 71 76 / 0.1);
+  --failure-border: rgb(216 71 76 / 0.4);
+
+  /* Activity-heatmap intensity ramp (Progress) — gold on obsidian */
+  --heat-1: rgb(212 175 55 / 0.25);
+  --heat-2: rgb(212 175 55 / 0.45);
+  --heat-3: rgb(212 175 55 / 0.7);
+  --heat-4: #d4af37;
+
+  /* ---- Legacy aliases (older component rules consume these names) ---- */
+  --bg-1: var(--bg-raised);
+  --bg-2: var(--bg-overlay);
+  --bg-3: #2c2c2c;
+  --line: var(--rule);
+  --line-2: var(--rule-strong);
+  --text: var(--ink);
+  --text-dim: var(--ink-muted);
+  --text-faint: var(--ink-faint);
+  --accent-2: var(--accent-dim);
+  --accent-ink: var(--ink-inverse);
+  --good: var(--accent);
+  --warn: var(--caution);
+  --warn-soft: var(--caution-soft);
+  --warn-border: var(--caution-border);
+  --bad: var(--failure);
+  --bad-soft: var(--failure-soft);
+  --bad-border: var(--failure-border);
+}
+
+/* ---- Light — paper (§03/§08) ---- */
+:root[data-theme="light"] {
+  --bg: #f9f9f9;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f1f0ed;
+  --bg-overlay: #ffffff; /* + rule-strong border carries the elevation */
+  --ink: #131313; /* 16.4:1 */
+  --ink-muted: #4a4844; /* 8.9:1 */
+  --ink-faint: #7a7772; /* 4.6:1 */
+  --ink-inverse: #f9f9f9;
+  --accent: #000000; /* absolute black · 19.6:1 */
+  --accent-dim: #33312e; /* gold survives only as --caution on small marks */
+  --accent-bright: #2e2e2e;
+  --rule: #dcdad5;
+  --rule-strong: #b8b5af;
+  --selection: rgb(138 109 27 / 0.18);
+  --hover: #f1f0ed;
+  --focus: #000000;
+  --caution: #8a6d1b; /* 4.9:1 */
+  --failure: #a31d22; /* 7.1:1 */
+  --scrim: rgb(19 19 19 / 0.4);
+
+  --accent-soft: rgb(0 0 0 / 0.05);
+  --accent-border: rgb(0 0 0 / 0.3);
+  --caution-soft: rgb(138 109 27 / 0.08);
+  --caution-border: rgb(138 109 27 / 0.35);
+  --failure-soft: rgb(163 29 34 / 0.07);
+  --failure-border: rgb(163 29 34 / 0.4);
+
+  /* ink on paper */
+  --heat-1: rgb(0 0 0 / 0.14);
+  --heat-2: rgb(0 0 0 / 0.32);
+  --heat-3: rgb(0 0 0 / 0.55);
+  --heat-4: rgb(0 0 0 / 0.85);
+
+  --bg-3: #eceae6;
 }
 
 * {
@@ -59,7 +142,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Headlines are typeset in the serif, with the generous leading of a monograph. */
+/* Headlines are typeset in the serif — the masthead register of a broadsheet. */
 h1,
 h2,
 h3 {
@@ -78,13 +161,32 @@ textarea {
   color: inherit;
 }
 
+/* Gold marks the reader's place — including their selection (§03). */
+::selection {
+  background: var(--selection);
+}
+
+/* Keyboard focus: a 2px ring at zero offset, nothing else (§03 --focus).
+   Inputs opt out via their own focused-border treatment (outline: none). */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+/* Reduced motion: remove travel, halve durations; nothing loses function (§07). */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 45ms !important;
+    animation: none !important;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--line-2);
-  border-radius: 6px;
 }
 
 /* ---- App shell ---------------------------------------------------------- */
@@ -114,12 +216,16 @@ textarea {
   border-bottom: 1px solid var(--line);
   user-select: none;
 }
+/* The wordmark is set, not drawn: Newsreader, all caps, generously tracked —
+   never Inter, tracking never below 0.18em (§02). */
 .titlebar-brand {
   padding: 0 14px;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  color: var(--accent);
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--text);
 }
 .titlebar-drag {
   flex: 1;
@@ -138,15 +244,16 @@ textarea {
   background: none;
   color: var(--text-faint);
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .win-btn:hover {
   background: var(--bg-3);
   color: var(--text);
 }
 .win-close:hover {
-  background: #b3403a;
-  color: #fff;
+  background: var(--bad);
+  /* --accent-ink is paper on light, obsidian on dark — legible on both reds. */
+  color: var(--accent-ink);
 }
 
 /* Transparent edge/corner grips that restore native resize on a frameless window. */
@@ -211,8 +318,9 @@ textarea {
   cursor: nesw-resize;
 }
 
+/* Fixed left rail on the sunken plane, separated by a single 1px rule (§03). */
 .sidebar {
-  background: var(--bg);
+  background: var(--bg-sunken);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -220,57 +328,58 @@ textarea {
   gap: 4px;
 }
 
+/* Nav entries are tracked all-caps technical labels. */
 .nav-item {
   position: relative;
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 12px;
-  border-radius: var(--radius-sm);
+  padding: 10px 12px;
   color: var(--text-dim);
   cursor: pointer;
-  border: none;
+  border: 1px solid transparent;
   background: none;
   width: 100%;
   text-align: left;
-  letter-spacing: 0.01em;
-  transition: background 0.12s, color 0.12s;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--label-tracking);
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out);
 }
 .nav-item:hover {
   background: var(--bg-3);
   color: var(--text);
 }
+/* Active state: high-contrast solid fill (black on paper, gold on obsidian)
+   with inverted text — a plate, not a highlight. */
 .nav-item.active {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 .nav-item.active .ico {
-  color: var(--accent);
-}
-/* The active marker is a hairline gold bar — illumination, not a heavy fill. */
-.nav-item.active::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--accent);
+  color: var(--accent-ink);
 }
 .nav-item .ico {
   width: 18px;
   text-align: center;
   opacity: 0.95;
 }
+/* Counts sit beside the label in JetBrains Mono (§05). */
 .nav-badge {
   margin-left: auto;
   background: var(--accent);
   color: var(--accent-ink);
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  font-weight: 700;
-  border-radius: 10px;
+  font-weight: 500;
   padding: 1px 7px;
+}
+/* On the inverted active plate the badge inverts back, so the count stays legible. */
+.nav-item.active .nav-badge {
+  background: var(--accent-ink);
+  color: var(--accent);
 }
 
 .sidebar-foot {
@@ -319,20 +428,20 @@ textarea {
 
 /* ---- Panels & layout ---------------------------------------------------- */
 
+/* Cards: 1px rule, no shadow, generous internal padding — atmospheric whitespace. */
 .panel {
   background: var(--bg-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
   margin-bottom: 18px;
 }
 .panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--line);
 }
-/* Section markers: the small-caps tracked label of an archival catalogue. */
+/* Section markers: the tracked all-caps label of a technical journal. */
 .panel-head h2 {
   font-family: var(--font);
   font-size: 12px;
@@ -342,7 +451,7 @@ textarea {
   letter-spacing: 0.1em;
 }
 .panel-body {
-  padding: 18px;
+  padding: 24px;
 }
 
 .grid {
@@ -387,22 +496,20 @@ textarea {
 /* ---- Stats -------------------------------------------------------------- */
 
 .stat {
-  background: var(--bg-2);
+  background: var(--bg-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 16px 18px;
+  padding: 20px 22px;
 }
 .stat-accent {
-  background: var(--accent-soft);
-  border-color: var(--line-2);
+  border-color: var(--accent-border);
 }
-/* Numerals are set in the serif — the gravity of a printed figure. */
+/* Comparable numerals are JetBrains Mono, tabular by default (§04). */
 .stat-value {
-  font-family: var(--serif);
-  font-size: 34px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 28px;
   font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+  line-height: 1.15;
 }
 .stat-accent .stat-value {
   color: var(--accent);
@@ -411,7 +518,7 @@ textarea {
   color: var(--text-dim);
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-tracking);
   margin-top: 6px;
 }
 .stat-hint {
@@ -422,20 +529,22 @@ textarea {
 
 /* ---- Buttons ------------------------------------------------------------ */
 
+/* Sharp-cornered, tracked all-caps. Primary = solid fill; secondary = ghost. */
 .btn {
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 8px 16px;
+  padding: 9px 18px;
   cursor: pointer;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: background 0.12s, border-color 0.12s, color 0.12s, opacity 0.12s;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  transition: background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), opacity var(--motion-fast) var(--ease-out);
 }
 .btn:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
-/* Primary: solid antique gold, dark ink — no gradient. */
+/* Primary: solid high-contrast fill (black on paper, gold on obsidian). */
 .btn-primary {
   background: var(--accent);
   color: var(--accent-ink);
@@ -443,14 +552,14 @@ textarea {
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-bright);
 }
-/* Secondary: ghost with a hairline border that warms to gold on hover. */
+/* Secondary: ghost with a 1px rule that sharpens to the primary on hover. */
 .btn-ghost {
   background: transparent;
   color: var(--text-dim);
   border-color: var(--line-2);
 }
 .btn-ghost:hover:not(:disabled) {
-  color: var(--accent);
+  color: var(--text);
   border-color: var(--accent);
 }
 .btn-subtle {
@@ -462,11 +571,11 @@ textarea {
   background: var(--bg-3);
   border-color: var(--text-faint);
 }
-/* Oxblood is reserved for destructive actions. */
+/* Editorial red is reserved for destructive actions. */
 .btn-danger {
   background: transparent;
   color: var(--bad);
-  border-color: rgba(255, 179, 175, 0.4);
+  border-color: var(--bad-border);
 }
 .btn-danger:hover:not(:disabled) {
   background: var(--bad-soft);
@@ -474,8 +583,7 @@ textarea {
 
 /* ---- Inputs ------------------------------------------------------------- */
 
-/* Minimalist bottom-border at rest; transforms into a full hairline box on
-   focus, lit by a gold caret (DESIGN.md §Components). */
+/* Minimalist bottom rule at rest; a full 1px box on focus, hard-edged. */
 input[type="text"],
 input[type="number"],
 input[type="search"],
@@ -489,14 +597,13 @@ textarea {
   width: 100%;
   outline: none;
   caret-color: var(--accent);
-  transition: border-color 0.12s, border-radius 0.12s, background 0.12s;
+  transition: border-color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
 }
 input:focus,
 select:focus,
 textarea:focus {
   background: var(--bg-2);
   border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
 }
 textarea {
   resize: vertical;
@@ -515,7 +622,7 @@ textarea {
   font-size: 11px;
   color: var(--text-dim);
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-tracking);
 }
 .field-hint {
   font-size: 11px;
@@ -524,40 +631,40 @@ textarea {
 
 /* ---- Pills / tags ------------------------------------------------------- */
 
+/* Rectangular index tags — hard edges, tracked caps. */
 .pill {
   display: inline-flex;
   align-items: center;
   margin-left: 8px;
   padding: 2px 9px;
-  border-radius: 999px;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   background: var(--bg-3);
   color: var(--text-dim);
   border: 1px solid var(--line-2);
 }
-/* Active / proficient = gold; done = a calm parchment-gray (distinct from gold);
-   consolidating = a muted gold. */
+/* Active / proficient = primary; done = a calm neutral; consolidating = ochre. */
 .pill-active {
   background: var(--accent-soft);
   color: var(--accent);
-  border-color: transparent;
+  border-color: var(--accent-border);
 }
 .pill-done {
-  background: rgba(205, 197, 188, 0.12);
+  background: var(--bg-3);
   color: var(--text-dim);
   border-color: transparent;
 }
 .pill-consolidating {
-  background: rgba(194, 163, 90, 0.16);
+  background: var(--warn-soft);
   color: var(--warn);
-  border-color: transparent;
+  border-color: var(--warn-border);
 }
 .pill-accent {
   background: var(--accent-soft);
   color: var(--accent);
-  border-color: transparent;
+  border-color: var(--accent-border);
 }
 
 /* ---- Lists -------------------------------------------------------------- */
@@ -587,7 +694,7 @@ textarea {
   flex: 1;
   min-width: 0;
 }
-/* Primary list items in the serif; metadata in the sans (DESIGN.md). */
+/* Primary list items in the serif; metadata in the sans. */
 .list-item .title {
   font-family: var(--serif);
   font-size: 16px;
@@ -622,7 +729,6 @@ textarea {
 .spinner-dot {
   width: 9px;
   height: 9px;
-  border-radius: 50%;
   background: var(--accent);
   animation: pulse 1s ease-in-out infinite;
 }
@@ -641,9 +747,8 @@ textarea {
   justify-content: space-between;
   gap: 12px;
   background: var(--bad-soft);
-  border: 1px solid rgba(255, 179, 175, 0.3);
+  border: 1px solid var(--bad-border);
   color: var(--bad);
-  border-radius: var(--radius-sm);
   padding: 10px 14px;
   margin-bottom: 16px;
 }
@@ -651,16 +756,14 @@ textarea {
   position: fixed;
   bottom: 22px;
   right: 22px;
-  background: var(--bg-3);
-  border: 1px solid var(--line-2);
-  box-shadow: var(--shadow);
-  border-radius: var(--radius-sm);
+  background: var(--bg-overlay);
+  border: 1px solid var(--rule-strong);
   padding: 12px 16px;
   z-index: 50;
   max-width: 380px;
 }
 .toast.err {
-  border-color: rgba(255, 179, 175, 0.4);
+  border-color: var(--bad-border);
 }
 
 /* ---- Review session ----------------------------------------------------- */
@@ -672,7 +775,6 @@ textarea {
 .flashcard {
   background: var(--bg-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
   padding: 48px 36px;
   min-height: 248px;
   display: flex;
@@ -683,11 +785,13 @@ textarea {
   gap: 20px;
   cursor: pointer;
 }
+/* Card faces carry polytonic Greek: generous leading so diacritics never
+   collide across lines; weight 400 only (§04). */
 .flashcard .front {
   font-family: var(--serif);
-  font-size: 34px;
+  font-size: 30px;
   font-weight: 400;
-  line-height: 1.2;
+  line-height: 1.8;
 }
 .flashcard .divider {
   width: 64px;
@@ -714,11 +818,10 @@ textarea {
   align-items: center;
   gap: 3px;
   padding: 13px;
-  border-radius: var(--radius-sm);
   border: 1px solid var(--line-2);
   background: transparent;
   cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
 }
 .grade-btn:hover {
   border-color: var(--accent);
@@ -727,10 +830,12 @@ textarea {
   font-weight: 600;
 }
 .grade-btn .g-int {
-  font-size: 12px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
   color: var(--text-faint);
 }
-/* The recommended answer is the only filled key — a single point of gold. */
+/* The recommended answer is the only filled key — a single high-contrast plate. */
 .grade-good {
   background: var(--accent);
   border-color: var(--accent);
@@ -743,9 +848,9 @@ textarea {
 .grade-good:hover {
   background: var(--accent-bright);
 }
-/* "Again" is the failure state — a quiet oxblood. */
+/* "Again" is the failure state — a quiet editorial red. */
 .grade-again {
-  border-color: rgba(255, 179, 175, 0.35);
+  border-color: var(--bad-border);
 }
 .grade-again .g-label {
   color: var(--bad);
@@ -757,7 +862,6 @@ textarea {
 .progressbar {
   height: 4px;
   background: var(--bg-3);
-  border-radius: 4px;
   overflow: hidden;
   margin-bottom: 20px;
 }
@@ -780,7 +884,6 @@ textarea {
 .heat-cell {
   width: 13px;
   height: 13px;
-  border-radius: 3px;
   background: var(--bg-3);
 }
 
@@ -809,7 +912,6 @@ textarea {
 }
 .tree-module {
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   margin-bottom: 10px;
 }
 .tree-module-head {
@@ -818,7 +920,6 @@ textarea {
   gap: 10px;
   padding: 11px 14px;
   background: var(--bg-2);
-  border-radius: var(--radius-sm);
 }
 .tree-units {
   padding: 4px 14px 10px 32px;
@@ -834,10 +935,10 @@ textarea {
 .tree-unit:last-child {
   border-bottom: none;
 }
+/* Status markers are square ticks — hard edges down to the smallest mark. */
 .dot {
   width: 7px;
   height: 7px;
-  border-radius: 50%;
   background: var(--text-faint);
   flex: none;
 }
@@ -854,7 +955,6 @@ textarea {
 .mastery-seg {
   width: 22px;
   height: 5px;
-  border-radius: 2px;
   background: var(--bg-3);
 }
 .mastery-seg.on {
@@ -866,7 +966,6 @@ textarea {
 .mastery-box {
   background: var(--bg-2);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   padding: 8px 12px;
 }
 
@@ -890,7 +989,6 @@ textarea {
   margin-top: 8px;
   padding: 10px 12px;
   background: var(--bg-2);
-  border-radius: var(--radius-sm);
 }
 .context-col {
   min-width: 0;
@@ -904,12 +1002,11 @@ textarea {
 /* Cross-domain dashboard tiles */
 .tile {
   text-align: left;
-  background: var(--bg-2);
+  background: var(--bg-1);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px 16px;
+  padding: 18px 20px;
   cursor: pointer;
-  transition: border-color 0.12s, background 0.12s;
+  transition: border-color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -941,33 +1038,33 @@ textarea {
   font-size: 11px;
 }
 
-/* Toggle chips (phase membership, tag filters) — pill shaped, muted gold. */
+/* Toggle chips (phase membership, tag filters) — rectangular, tracked caps. */
 .chip {
   background: var(--bg-3);
   border: 1px solid var(--line-2);
   color: var(--text-dim);
-  border-radius: 999px;
   padding: 4px 12px;
-  font-size: 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition: background var(--motion-fast) var(--ease-out), color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
 .chip:hover {
   border-color: var(--text-faint);
   color: var(--text);
 }
 .chip-on {
-  background: var(--accent-soft);
-  color: var(--accent);
-  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 
-/* Catch-up / deload banner — a muted-gold caution. */
+/* Catch-up / deload banner — a restrained ochre caution. */
 .catchup-banner {
-  background: rgba(194, 163, 90, 0.1);
-  border: 1px solid rgba(194, 163, 90, 0.3);
+  background: var(--warn-soft);
+  border: 1px solid var(--warn-border);
   color: var(--warn);
-  border-radius: var(--radius-sm);
   padding: 11px 14px;
   margin-bottom: 16px;
   font-size: 13px;
@@ -977,7 +1074,7 @@ textarea {
 .set-head {
   font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--label-tracking);
   color: var(--text-dim);
   padding-bottom: 2px;
 }
@@ -993,8 +1090,9 @@ input.set-num {
   width: 70px;
   flex: none;
   text-align: center;
-  font-family: var(--serif);
-  font-size: 16px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
 }
 
 /* ---- Phase 3: tags, graphs, palaces, incremental reading, themes -------- */
@@ -1013,7 +1111,7 @@ input.set-num {
   gap: 4px;
   background: var(--accent-soft);
   color: var(--accent);
-  border-radius: 999px;
+  border: 1px solid var(--accent-border);
   padding: 2px 8px;
   font-size: 11px;
   font-weight: 600;
@@ -1037,7 +1135,7 @@ input.set-num {
   font-size: 12px;
   background: var(--bg-2);
   border: 1px dashed var(--line-2) !important;
-  border-radius: 999px !important;
+  border-radius: 0 !important;
 }
 
 /* Graph views (hand-rolled SVG) */
@@ -1046,7 +1144,6 @@ input.set-num {
   max-width: 100%;
   background: var(--bg-2);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   padding: 8px;
 }
 .graph-node {
@@ -1081,12 +1178,11 @@ input.set-num {
 }
 
 /* ---- Guide / How-to (reusable collapsible help surface) ----------------- */
-/* A marginalia note in the monograph: hairline gold rule, foldable once read. */
+/* A marginalia note: a hairline box with a 2px editorial rule at its left edge. */
 .guide {
   background: var(--accent-soft);
-  border: 1px solid rgba(228, 195, 118, 0.28);
-  border-left: 2px solid var(--accent-2);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--accent);
   margin-bottom: 18px;
 }
 .guide-head {
@@ -1148,8 +1244,7 @@ input.set-num {
   flex: none;
   width: 26px;
   height: 26px;
-  border-radius: 999px;
-  border: 1px solid var(--accent-2);
+  border: 1px solid var(--accent-border);
   color: var(--accent);
   font-family: var(--serif);
   font-size: 15px;
@@ -1176,19 +1271,20 @@ input.set-num {
   font-size: 12.5px;
 }
 
-/* Incremental reading text pane — the body of a monograph. */
+/* Incremental reading text pane — the reading register: Newsreader 19/31,
+   ragged edge, on the sunken plane (§04). */
 .reading-text {
-  background: var(--bg-2);
+  background: var(--bg-sunken);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   padding: 16px 18px;
   max-height: 320px;
   overflow-y: auto;
   white-space: pre-wrap;
   font-family: var(--serif);
-  font-size: 16px;
-  line-height: 1.8;
-  color: var(--text-dim);
+  font-size: 19px;
+  line-height: 1.63;
+  max-width: 72ch;
+  color: var(--text);
 }
 
 /* Theme workspace fragments */
@@ -1212,7 +1308,6 @@ input.set-num {
   display: inline-block;
   max-width: 100%;
   line-height: 0;
-  border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--line);
 }
@@ -1252,7 +1347,6 @@ input.set-num {
   font-weight: 600;
   line-height: 1.3;
   padding: 1px 5px;
-  border-radius: 4px;
   white-space: nowrap;
 }
 .occl-del {
@@ -1261,7 +1355,6 @@ input.set-num {
   right: -9px;
   width: 18px;
   height: 18px;
-  border-radius: 999px;
   border: none;
   background: var(--bad);
   color: var(--bg);
@@ -1282,7 +1375,6 @@ input.set-num {
   padding: 9px 12px;
   margin-bottom: 6px;
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   background: var(--bg-2);
   color: var(--text-dim);
   cursor: pointer;
@@ -1300,16 +1392,13 @@ input.set-num {
   font-size: 10px;
   color: var(--text-faint);
   border: 1px solid var(--line-2);
-  border-radius: 4px;
   padding: 1px 5px;
 }
-/* Modal backdrop: a quiet blur rather than a heavy dark overlay (DESIGN.md). */
+/* Modal scrim: a flat veil beneath the overlay plane — no blur, ever (§03). */
 .overlay-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(10, 9, 5, 0.55);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: var(--scrim);
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -1318,10 +1407,8 @@ input.set-num {
 }
 .search-overlay {
   width: min(640px, 92vw);
-  background: var(--bg-1);
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--bg-overlay);
+  border: 1px solid var(--rule-strong);
   overflow: hidden;
 }
 .search-input {
@@ -1363,7 +1450,6 @@ input.set-num {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 2px 7px;
-  border-radius: 999px;
   background: var(--bg-3);
   color: var(--text-dim);
 }
@@ -1397,12 +1483,11 @@ input.set-num {
 .durability-card {
   background: var(--bg-2);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
   padding: 14px;
 }
 .durability-card.due {
-  border-color: rgba(194, 163, 90, 0.45);
-  background: rgba(194, 163, 90, 0.07);
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
 }
 .due-flag {
   font-size: 12px;
@@ -1415,9 +1500,8 @@ input.set-num {
   justify-content: space-between;
   gap: 12px;
   background: var(--accent-soft);
-  border: 1px solid rgba(228, 195, 118, 0.3);
+  border: 1px solid var(--line);
   color: var(--text);
-  border-radius: var(--radius-sm);
   padding: 11px 14px;
   margin-bottom: 16px;
   font-size: 13px;
@@ -1449,8 +1533,9 @@ input.set-num {
   font-size: 16px;
 }
 .reader-pct {
-  font-family: var(--serif);
-  font-size: 14px;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
   color: var(--accent);
 }
 .reader-stage {
@@ -1460,13 +1545,13 @@ input.set-num {
   align-items: stretch;
   min-height: 0;
 }
-/* A warm parchment reading surface behind the EPUB's own (usually light) page. */
+/* The book page stays paper-white in both themes — print is print. */
 .reader-viewer {
   flex: 1;
   min-width: 0;
-  background: #f5efe0;
+  background: #ffffff;
 }
-/* PDF: a scrollable, centered page on the parchment surface. */
+/* PDF: a scrollable, centered page on the reading surface. */
 .reader-pdf {
   overflow: auto;
   display: flex;
@@ -1476,7 +1561,7 @@ input.set-num {
 }
 .reader-pdf canvas {
   background: #fff;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--line);
 }
 .reader-nav {
   width: 52px;
@@ -1487,7 +1572,7 @@ input.set-num {
   font-size: 34px;
   font-family: var(--serif);
   cursor: pointer;
-  transition: color 0.12s, background 0.12s;
+  transition: color var(--motion-fast) var(--ease-out), background var(--motion-fast) var(--ease-out);
 }
 .reader-nav:hover {
   color: var(--accent);
@@ -1555,13 +1640,11 @@ input.set-num {
   font-size: 13px;
   background: var(--bg-2);
   border: 1px solid var(--line);
-  border-radius: 6px;
 }
 
 /* Inline reading-progress bar on a Library resource. */
 .read-bar {
   height: 4px;
-  border-radius: 999px;
   background: var(--bg-3);
   overflow: hidden;
   flex: 1;
