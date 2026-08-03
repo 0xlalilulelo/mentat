@@ -135,7 +135,8 @@ export default function Today({
           label="Due to review"
           hint={`≈ ${data.estimatedMinutes} min · ${data.newAvailable} new`}
         />
-        <Stat value={`${data.streakDays}🔥`} label="Day streak" hint={`${consistency}% of last 30 days`} />
+        {/* Digits only — the brand bans emoji on every surface (Brand §05/§06). */}
+        <Stat value={data.streakDays} label="Day streak" hint={`${consistency}% of last 30 days`} />
         <Stat value={data.reviewsToday} label="Reviews done today" />
         <Stat value={data.sessionsToday} label="Sessions logged today" />
       </div>
