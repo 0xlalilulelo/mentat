@@ -8,6 +8,8 @@ data**, never hard-coded. See [`docs/Mentat-Training-App-PRD.md`](docs/Mentat-Tr
 > Engine, with the curriculum as data. Nothing in the code knows what
 > "theology" or "rhetoric" is — they are rows in generic tables.
 
+![The Today view — dark obsidian theme, Brand Language rev 1.0](docs/screenshot-today.png)
+
 ## Stack
 
 - **Shell:** Tauri 2 (Rust core + system WebView).
