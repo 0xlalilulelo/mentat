@@ -334,7 +334,9 @@ def main() -> int:
 
     pack = {
         "pack": "koine-greek-nt-vocab",
-        "version": 1,
+        # v2 (v1.7 CR-2): multi-blank paradigm clozes import as one sibling
+        # card per blank; a studied v1 row keeps its history as sibling #1.
+        "version": 2,
         "deck": {
             "name": "Languages — Koine (NT) Greek",
             "track": "Languages",
