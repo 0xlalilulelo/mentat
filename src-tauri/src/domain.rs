@@ -247,7 +247,8 @@ dto!(Deck {
     new_per_day: Option<i64>,
 });
 
-// A single card presented in a review session.
+// A single card presented in a review session. `cloze_index` (v1.7 CR-2) is
+// the 1-based {{blank}} this card occludes; NULL = occlude every blank (legacy).
 dto!(ReviewCard {
     id: i64,
     deck_id: i64,
@@ -256,7 +257,27 @@ dto!(ReviewCard {
     front: Option<String>,
     back: Option<String>,
     cloze_text: Option<String>,
+    cloze_index: Option<i64>,
     state: i64,
+});
+
+// Result of grading a card (v1.7 CR-1): whether this grade tripped the leech
+// threshold and auto-suspended the card, so the UI can say so.
+dto!(GradeOutcome {
+    leech: bool,
+});
+
+// A leech-suspended card, for the Settings management list (v1.7 CR-1).
+// `cloze_index` distinguishes leeched siblings of one multi-blank cloze.
+dto!(LeechCard {
+    id: i64,
+    deck_id: i64,
+    deck_name: String,
+    front: Option<String>,
+    cloze_text: Option<String>,
+    cloze_index: Option<i64>,
+    lapses: i64,
+    reps: i64,
 });
 
 // Interval preview shown on each of the four grade buttons.
@@ -417,6 +438,9 @@ dto!(ProgressStats {
     sessions_total: i64,
     sessions_this_week: i64,
     heatmap: Vec<HeatDay>,
+    // Review forecast (v1.7 CR-3): due cards per day, next 30 days; anything
+    // overdue is lumped into today.
+    forecast: Vec<HeatDay>,
 });
 
 dto!(SearchHit {

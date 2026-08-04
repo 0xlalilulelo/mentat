@@ -234,7 +234,26 @@ export interface ReviewCard {
   front: string | null;
   back: string | null;
   clozeText: string | null;
+  // 1-based {{blank}} this card occludes (v1.7 CR-2); null = occlude all.
+  clozeIndex: number | null;
   state: number;
+}
+
+// Result of grading (v1.7 CR-1): true when this grade auto-suspended a leech.
+export interface GradeOutcome {
+  leech: boolean;
+}
+
+export interface LeechCard {
+  id: number;
+  deckId: number;
+  deckName: string;
+  front: string | null;
+  clozeText: string | null;
+  // Which blank of a multi-blank cloze this sibling occludes (null = n/a).
+  clozeIndex: number | null;
+  lapses: number;
+  reps: number;
 }
 
 export interface GradePreview {
@@ -423,6 +442,8 @@ export interface ProgressStats {
   sessionsTotal: number;
   sessionsThisWeek: number;
   heatmap: HeatDay[];
+  // Due cards per day, next 30 days; overdue lumped into today (v1.7 CR-3).
+  forecast: HeatDay[];
 }
 
 export interface SearchHit {
@@ -489,6 +510,7 @@ export interface Settings {
   newCardsPerDay: number;
   reviewTimeboxMin: number;
   interleaveReviews: boolean;
+  leechLapseThreshold: number;
 }
 
 export interface VaultInfo {

@@ -39,10 +39,53 @@ function fmtInterval(days: number): string {
 }
 
 // Cloze deletions are marked with {{double braces}} (see incremental reading).
-// Occlude them on the front, reveal them on the back.
 const CLOZE = /\{\{(.+?)\}\}/g;
-const clozeOcclude = (text: string) => text.replace(CLOZE, "[…]");
 const clozeReveal = (text: string) => text.replace(CLOZE, "$1");
+
+interface ClozeSeg {
+  text: string;
+  blank: number; // 1-based blank ordinal; 0 = plain text between blanks
+}
+
+function clozeSegments(text: string): ClozeSeg[] {
+  const segs: ClozeSeg[] = [];
+  let last = 0;
+  let n = 0;
+  for (const m of text.matchAll(CLOZE)) {
+    if (m.index > last) segs.push({ text: text.slice(last, m.index), blank: 0 });
+    segs.push({ text: m[1], blank: ++n });
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) segs.push({ text: text.slice(last), blank: 0 });
+  return segs;
+}
+
+// Per-blank cloze (v1.7 CR-2): with a clozeIndex, only that blank is occluded —
+// sibling blanks are context and render as plain text. index null = legacy
+// occlude-all. On reveal, the card's own blank(s) fill in place, emphasized.
+function ClozeText({
+  text,
+  index,
+  revealed,
+}: {
+  text: string;
+  index: number | null;
+  revealed: boolean;
+}) {
+  return (
+    <>
+      {clozeSegments(text).map((s, i) => {
+        const isTarget = s.blank > 0 && (index === null || s.blank === index);
+        if (!isTarget) return <span key={i}>{s.text}</span>;
+        return (
+          <span key={i} className={`cloze-gap ${revealed ? "revealed" : ""}`}>
+            {revealed ? s.text : "[…]"}
+          </span>
+        );
+      })}
+    </>
+  );
+}
 
 // `focus` (Impl. Update v1.5, CR-7) scopes the whole session to one deck — the
 // one-tap entry from Today's vocab step. Unfocused behavior is unchanged.
@@ -56,6 +99,7 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   const [loading, setLoading] = useState(true);
   const [done, setDone] = useState(false);
   const [completed, setCompleted] = useState(0);
+  const [leeches, setLeeches] = useState(0);
   const shownAt = useRef<number>(Date.now());
   // Interleaving (PRD §6.3 [P3]): when on, ask for a card from a *different* deck
   // than the last, so the session mixes skills. Off → strict soonest-due.
@@ -115,7 +159,11 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
       if (!card) return;
       const dur = Date.now() - shownAt.current;
       try {
-        await api.gradeCard(card.id, rating, dur);
+        const outcome = await api.gradeCard(card.id, rating, dur);
+        if (outcome.leech) {
+          setLeeches((n) => n + 1);
+          toast("Card parked as a leech — rewrite it under Settings → Leeches.");
+        }
         lastDeckId.current = card.deckId;
         setCompleted((n) => n + 1);
         await loadNext();
@@ -166,6 +214,12 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
                 ? `${focus.label} is clear for now. Come back as cards mature.`
                 : "The due queue is clear. Come back later as cards mature."}
             </div>
+            {leeches > 0 && (
+              <div className="muted">
+                {leeches} card{leeches === 1 ? "" : "s"} parked as leech
+                {leeches === 1 ? "" : "es"} this session — rewrite them under Settings → Leeches.
+              </div>
+            )}
             <Btn variant="primary" onClick={onDone}>
               Back to Today
             </Btn>
@@ -179,12 +233,8 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
 
   const isOcclusion = card.cardType === "occlusion";
   const isCloze = card.cardType === "cloze" && !!card.clozeText;
-  const front = isCloze
-    ? clozeOcclude(card.clozeText as string)
-    : card.front ?? card.clozeText ?? "(no front)";
-  const back = isCloze
-    ? clozeReveal(card.clozeText as string)
-    : card.back ?? card.clozeText ?? "";
+  const front = card.front ?? (card.clozeText ? clozeReveal(card.clozeText) : "(no front)");
+  const back = card.back ?? "";
 
   const previewFor = (rating: number) => previews.find((p) => p.rating === rating);
 
@@ -216,6 +266,27 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
             {!revealed && (
               <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>
                 Recall the masked region{occl && occl.regions.length === 1 ? "" : "s"} · Space to reveal
+              </div>
+            )}
+          </>
+        ) : isCloze ? (
+          <>
+            <div className="front">
+              <ClozeText
+                text={card.clozeText as string}
+                index={card.clozeIndex}
+                revealed={revealed}
+              />
+            </div>
+            {revealed && back && (
+              <>
+                <div className="divider" />
+                <div className="back">{back}</div>
+              </>
+            )}
+            {!revealed && (
+              <div className="muted" style={{ fontSize: 13 }}>
+                Recall the missing {card.clozeIndex !== null ? "cell" : "cells"} · Space to reveal
               </div>
             )}
           </>

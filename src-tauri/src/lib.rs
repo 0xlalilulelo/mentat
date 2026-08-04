@@ -155,6 +155,8 @@ pub fn run() {
             commands::review::grade_card,
             commands::review::create_card,
             commands::review::suspend_card,
+            commands::review::list_leeches,
+            commands::review::unsuspend_leech,
             commands::occlusion::create_occlusion_card,
             commands::occlusion::preview_image,
             commands::occlusion::card_occlusion,

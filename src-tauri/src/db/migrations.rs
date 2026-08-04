@@ -190,7 +190,25 @@ CREATE TABLE IF NOT EXISTS cycle_session (
 CREATE INDEX IF NOT EXISTS idx_cycle_session ON cycle_session(cycle_id, sort_order);
 UPDATE track SET cadence='Mon,Tue,Wed,Thu,Fri,Sat' WHERE name='Physical Conditioning';";
 
-const CURRENT_VERSION: i64 = 11;
+// v12 (Implementation Update v1.7 — Review Depth): five additive card columns,
+// all NULL = "behave exactly as before".
+//
+// `cloze_index` (CR-2): which {{blank}} this card occludes (1-based). NULL keeps
+// the legacy occlude-all rendering, so nothing changes for already-imported
+// cards until a pack is re-imported at format v2 (the importer expands a
+// multi-blank cloze into one sibling row per blank).
+// `answer_json` (CR-4, Phase B): structured-answer spec (pickers/typed input).
+// `mnemonic` (CR-9, Phase C): user-authored memory hook shown after lapses.
+// `variant_group` / `unlock_json` (CR-7, Phase C): exercise-ladder siblings and
+// their introduction gate. Added now so the whole update is one migration.
+const SCHEMA_V12: &str = "\
+ALTER TABLE card ADD COLUMN cloze_index INTEGER;
+ALTER TABLE card ADD COLUMN answer_json TEXT;
+ALTER TABLE card ADD COLUMN mnemonic TEXT;
+ALTER TABLE card ADD COLUMN variant_group TEXT;
+ALTER TABLE card ADD COLUMN unlock_json TEXT;";
+
+const CURRENT_VERSION: i64 = 12;
 
 pub fn migrate(conn: &Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
@@ -235,6 +253,9 @@ pub fn migrate(conn: &Connection) -> Result<()> {
     }
     if version < 11 {
         apply_additive(conn, SCHEMA_V11)?;
+    }
+    if version < 12 {
+        apply_additive(conn, SCHEMA_V12)?;
     }
 
     // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
@@ -431,6 +452,15 @@ mod tests {
             )
             .is_ok(),
             "cycle + cycle_session should exist after v11"
+        );
+
+        // v12 review-depth columns.
+        assert!(
+            conn.prepare(
+                "SELECT cloze_index, answer_json, mnemonic, variant_group, unlock_json FROM card"
+            )
+            .is_ok(),
+            "v12 review-depth card columns should exist"
         );
 
         // Re-running migration is a no-op (idempotent), not an error.

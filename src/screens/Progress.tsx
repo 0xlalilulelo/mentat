@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as api from "../api";
-import type { MasteryAssessment, TrackTile } from "../api/types";
+import type { HeatDay, MasteryAssessment, SeriesPoint, TrackTile } from "../api/types";
 import { MASTERY_TIERS, STATE_LABEL } from "../api/types";
 import { useAsync } from "../lib/useAsync";
 import { LineChart } from "../components/Chart";
@@ -30,6 +30,20 @@ function buildHeat(counts: Record<string, number>): Cell[] {
     cells.push({ date: key, count: counts[key] ?? 0 });
   }
   return cells;
+}
+
+// The 30-day due forecast (v1.7 CR-3) as a dense series: the backend sends only
+// days with due cards; the chart needs the quiet days at zero too.
+function forecastSeries(forecast: HeatDay[]): SeriesPoint[] {
+  const counts = Object.fromEntries(forecast.map((f) => [f.date, f.count]));
+  const out: SeriesPoint[] = [];
+  const d = new Date();
+  for (let i = 0; i < 30; i++) {
+    const key = localKey(d);
+    out.push({ date: key, value: counts[key] ?? 0 });
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
 }
 
 function heatColor(count: number): string {
@@ -75,6 +89,16 @@ export default function Progress() {
             hint={`${stats.data.sessionsThisWeek} this week`}
           />
         </div>
+      )}
+
+      {/* ---- Review forecast (v1.7 CR-3) ---- */}
+      {stats.data && (
+        <Panel title="Review forecast — next 30 days">
+          <LineChart points={forecastSeries(stats.data.forecast)} yZero format={(n) => `${Math.round(n)}`} />
+          <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>
+            Cards coming due each day; anything overdue counts as today.
+          </div>
+        </Panel>
       )}
 
       {/* ---- Cross-domain tiles (PRD §6.7) ---- */}

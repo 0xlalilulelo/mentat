@@ -16,7 +16,9 @@ import type {
   DurabilityStatus,
   ForwardPlan,
   Graph,
+  GradeOutcome,
   GradePreview,
+  LeechCard,
   LinkScan,
   Highlight,
   MasteryAssessment,
@@ -160,7 +162,10 @@ export const nextReviewCard = (excludeDeckId?: number | null, deckId?: number | 
 export const previewCard = (cardId: number) =>
   invoke<GradePreview[]>("preview_card", { cardId });
 export const gradeCard = (cardId: number, rating: number, durationMs?: number) =>
-  invoke<void>("grade_card", { input: { cardId, rating, durationMs } });
+  invoke<GradeOutcome>("grade_card", { input: { cardId, rating, durationMs } });
+export const listLeeches = () => invoke<LeechCard[]>("list_leeches");
+export const unsuspendLeech = (cardId: number) =>
+  invoke<void>("unsuspend_leech", { cardId });
 export const createCard = (input: {
   deckId: number;
   cardType?: string;

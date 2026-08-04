@@ -9,6 +9,9 @@ pub const DEFAULT_RETENTION: f64 = 0.9; // PRD §6.3 default 90%
 pub const DEFAULT_MAX_INTERVAL: i64 = 36500;
 pub const DEFAULT_NEW_PER_DAY: i64 = 10; // start at 10 while the habit forms
 pub const DEFAULT_TIMEBOX_MIN: i64 = 20; // time-box reviews ~15–30 min
+                                         // Lapses at which a card is auto-suspended as a leech (v1.7 CR-1;
+                                         // Anki's long-standing default threshold).
+pub const DEFAULT_LEECH_LAPSES: i64 = 8;
                                          // Cap on simultaneously-active completion-paced study tracks (Impl. Update v1.3
                                          // CR-4). Daily and scheduled tracks are not counted against this.
 pub const DEFAULT_MAX_ACTIVE_STUDY_TRACKS: i64 = 5;

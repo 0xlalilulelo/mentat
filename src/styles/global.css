@@ -806,6 +806,18 @@ textarea {
   color: var(--text-dim);
   white-space: pre-wrap;
 }
+/* Cloze blanks (v1.7 CR-2): the occluded target on the front, and the same
+   position emphasized once revealed. Sibling context blanks render as plain
+   text — only the card's own blank is marked. */
+.flashcard .cloze-gap {
+  border-bottom: 1px dashed var(--text-faint);
+  padding: 0 6px;
+  color: var(--text-faint);
+}
+.flashcard .cloze-gap.revealed {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
 .grade-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -75,6 +75,27 @@ pub fn progress_stats(state: State<AppState>) -> Result<ProgressStats> {
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
 
+    // Upcoming review load (v1.7 CR-3): studied, unsuspended cards by local due
+    // date over the next 30 days. Overdue collapses into today — that's when
+    // the work is actually waiting.
+    let mut fstmt = conn.prepare(
+        "SELECT CASE WHEN date(due,'localtime') < date('now','localtime')
+                     THEN date('now','localtime') ELSE date(due,'localtime') END d,
+                COUNT(*)
+         FROM card
+         WHERE suspended=0 AND state!=0
+           AND date(due,'localtime') <= date('now','+29 days','localtime')
+         GROUP BY d ORDER BY d",
+    )?;
+    let forecast: Vec<HeatDay> = fstmt
+        .query_map([], |r| {
+            Ok(HeatDay {
+                date: r.get(0)?,
+                count: r.get(1)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
     Ok(ProgressStats {
         total_reviews,
         reviews_today,
@@ -84,5 +105,6 @@ pub fn progress_stats(state: State<AppState>) -> Result<ProgressStats> {
         sessions_total,
         sessions_this_week,
         heatmap,
+        forecast,
     })
 }

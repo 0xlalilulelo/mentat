@@ -35,6 +35,7 @@ fn map_review_card(row: &Row) -> rusqlite::Result<ReviewCard> {
         front: row.get("front")?,
         back: row.get("back")?,
         cloze_text: row.get("cloze_text")?,
+        cloze_index: row.get("cloze_index")?,
         state: row.get("state")?,
     })
 }
@@ -279,7 +280,7 @@ pub fn next_review_card(
     if let (Some(skip), None) = (exclude_deck_id, deck_id) {
         let alt: Option<ReviewCard> = conn
             .query_row(
-                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
+                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
                  FROM card c JOIN deck d ON d.id=c.deck_id
                  WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND c.deck_id!=?2
                  ORDER BY c.due ASC LIMIT 1",
@@ -293,7 +294,7 @@ pub fn next_review_card(
     }
     let due: Option<ReviewCard> = conn
         .query_row(
-            "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
+            "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
              FROM card c JOIN deck d ON d.id=c.deck_id
              WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND (?2 IS NULL OR c.deck_id=?2)
              ORDER BY c.due ASC LIMIT 1",
@@ -309,7 +310,7 @@ pub fn next_review_card(
     if new_budget_remaining(conn)? > 0 {
         let new_card: Option<ReviewCard> = conn
             .query_row(
-                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.state
+                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
                  FROM card c JOIN deck d ON d.id=c.deck_id
                  WHERE c.suspended=0 AND c.state=0 AND (?1 IS NULL OR c.deck_id=?1)
                    AND (d.new_per_day IS NULL OR (
@@ -358,14 +359,47 @@ pub struct GradeInput {
     pub duration_ms: Option<i64>,
 }
 
+/// Whether this lapse trips the leech threshold. `lapses` is a lifetime
+/// counter that never resets, so after the first trip at `threshold` the alarm
+/// repeats every half-threshold (Anki's rule) — an unsuspended leech gets a
+/// real run of attempts before it can be parked again, instead of re-parking
+/// on its very next failure.
+fn leech_tripped(rating: i64, lapses: i64, threshold: i64) -> bool {
+    if rating != 1 || lapses < threshold {
+        return false;
+    }
+    let step = (threshold / 2).max(1);
+    (lapses - threshold) % step == 0
+}
+
+/// Append `"leech"` to a card's JSON tag array (no-op if already present).
+/// Returns the new JSON, or `None` when nothing needs writing.
+fn tags_with_leech(tags: Option<&str>) -> Option<String> {
+    let mut parsed: Vec<String> = tags
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default();
+    if parsed.iter().any(|t| t == "leech") {
+        return None;
+    }
+    parsed.push("leech".to_string());
+    serde_json::to_string(&parsed).ok()
+}
+
 #[tauri::command]
-pub fn grade_card(state: State<AppState>, input: GradeInput) -> Result<()> {
+pub fn grade_card(state: State<AppState>, input: GradeInput) -> Result<GradeOutcome> {
     let mut g = state.lock()?;
     let stored = load_stored(&g.conn, input.card_id)?;
     let was_new = stored.state == 0;
     let now = crate::util::now_utc();
     let sched = g.engine.schedule(&stored, input.rating, now)?;
     let now_s = crate::util::to_iso(now);
+
+    // Leech detection (v1.7 CR-1): an Again that reaches the lapse threshold
+    // suspends the card instead of recycling it forever. The user rewrites it
+    // (or adds a mnemonic) and unsuspends from the Settings leech list.
+    let threshold =
+        settings::get_i64(&g.conn, "leech_lapse_threshold", settings::DEFAULT_LEECH_LAPSES);
+    let leech = leech_tripped(input.rating, sched.lapses, threshold);
 
     let tx = g.conn.transaction()?;
     tx.execute(
@@ -401,7 +435,77 @@ pub fn grade_card(state: State<AppState>, input: GradeInput) -> Result<()> {
             input.duration_ms,
         ],
     )?;
+    if leech {
+        let tags: Option<String> = tx.query_row(
+            "SELECT tags FROM card WHERE id=?1",
+            params![input.card_id],
+            |r| r.get(0),
+        )?;
+        tx.execute(
+            "UPDATE card SET suspended=1, tags=COALESCE(?2, tags), updated_at=?3 WHERE id=?1",
+            params![input.card_id, tags_with_leech(tags.as_deref()), now_s],
+        )?;
+    }
     tx.commit()?;
+    Ok(GradeOutcome { leech })
+}
+
+/// Leech-suspended cards, most-lapsed first (v1.7 CR-1 — the Settings list).
+#[tauri::command]
+pub fn list_leeches(state: State<AppState>) -> Result<Vec<LeechCard>> {
+    let g = state.lock()?;
+    let mut stmt = g.conn.prepare(
+        "SELECT c.id, c.deck_id, d.name AS deck_name, c.front, c.cloze_text, c.cloze_index,
+                c.lapses, c.reps
+         FROM card c JOIN deck d ON d.id=c.deck_id
+         WHERE c.suspended=1
+           AND EXISTS (SELECT 1 FROM json_each(c.tags) WHERE json_each.value='leech')
+         ORDER BY c.lapses DESC, c.id ASC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(LeechCard {
+            id: r.get(0)?,
+            deck_id: r.get(1)?,
+            deck_name: r.get(2)?,
+            front: r.get(3)?,
+            cloze_text: r.get(4)?,
+            cloze_index: r.get(5)?,
+            lapses: r.get(6)?,
+            reps: r.get(7)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+/// Put a leech back into rotation: unsuspend and drop the `leech` tag (so the
+/// list reflects only cards still parked; re-leeching re-tags it).
+#[tauri::command]
+pub fn unsuspend_leech(state: State<AppState>, card_id: i64) -> Result<()> {
+    let g = state.lock()?;
+    let tags: Option<String> = g
+        .conn
+        .query_row(
+            "SELECT tags FROM card WHERE id=?1",
+            params![card_id],
+            |r| r.get(0),
+        )
+        .map_err(|_| Error::NotFound(format!("card {card_id}")))?;
+    let cleaned: Vec<String> = tags
+        .as_deref()
+        .and_then(|t| serde_json::from_str::<Vec<String>>(t).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|t| t != "leech")
+        .collect();
+    let new_tags = if cleaned.is_empty() {
+        None
+    } else {
+        serde_json::to_string(&cleaned).ok()
+    };
+    g.conn.execute(
+        "UPDATE card SET suspended=0, tags=?2, updated_at=?3 WHERE id=?1",
+        params![card_id, new_tags, now_iso()],
+    )?;
     Ok(())
 }
 
@@ -458,4 +562,45 @@ pub fn suspend_card(state: State<AppState>, card_id: i64, suspended: bool) -> Re
         params![card_id, suspended, now_iso()],
     )?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn leech_tag_appends_once_and_preserves_others() {
+        assert_eq!(tags_with_leech(None).as_deref(), Some(r#"["leech"]"#));
+        assert_eq!(
+            tags_with_leech(Some(r#"["paradigm"]"#)).as_deref(),
+            Some(r#"["paradigm","leech"]"#)
+        );
+        assert_eq!(
+            tags_with_leech(Some(r#"["paradigm","leech"]"#)),
+            None,
+            "already tagged → nothing to write"
+        );
+        // Malformed stored tags degrade to a fresh array rather than erroring.
+        assert_eq!(
+            tags_with_leech(Some("not json")).as_deref(),
+            Some(r#"["leech"]"#)
+        );
+    }
+
+    /// Lifetime `lapses` never resets, so after the first trip at the
+    /// threshold the alarm must repeat only every half-threshold — an
+    /// unsuspended leech gets a run of attempts, not instant re-parking.
+    #[test]
+    fn leech_trips_at_threshold_then_every_half() {
+        let t = 8;
+        assert!(!leech_tripped(1, 7, t), "below threshold");
+        assert!(leech_tripped(1, 8, t), "first trip");
+        assert!(!leech_tripped(3, 8, t), "only an Again can trip");
+        assert!(!leech_tripped(1, 9, t));
+        assert!(!leech_tripped(1, 11, t));
+        assert!(leech_tripped(1, 12, t), "second trip at threshold + half");
+        assert!(leech_tripped(1, 16, t));
+        // Tiny thresholds degrade to step 1, never to a zero-division.
+        assert!(leech_tripped(1, 2, 2) && leech_tripped(1, 3, 2));
+    }
 }

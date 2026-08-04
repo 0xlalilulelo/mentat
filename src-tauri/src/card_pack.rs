@@ -16,8 +16,12 @@ use crate::util::now_iso;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 
-/// Currently supported pack format version.
-const PACK_VERSION: i64 = 1;
+/// Supported pack format versions. v2 (Impl. Update v1.7, CR-2) adds per-blank
+/// cloze expansion: a multi-blank cloze card imports as one sibling row per
+/// {{blank}} (keys `<key>#1..#N`, `cloze_index` 1..N) so each cell is retrieved
+/// and graded on its own. v1 packs keep the legacy occlude-all behavior.
+const MIN_PACK_VERSION: i64 = 1;
+const MAX_PACK_VERSION: i64 = 2;
 
 #[derive(Debug, Deserialize)]
 pub struct CardPack {
@@ -81,9 +85,9 @@ pub fn parse_pack(json: &str) -> Result<CardPack> {
 }
 
 fn validate(pack: &CardPack) -> Result<()> {
-    if pack.version != PACK_VERSION {
+    if !(MIN_PACK_VERSION..=MAX_PACK_VERSION).contains(&pack.version) {
         return Err(Error::Invalid(format!(
-            "unsupported pack version {} (this build supports {PACK_VERSION})",
+            "unsupported pack version {} (this build supports {MIN_PACK_VERSION}..={MAX_PACK_VERSION})",
             pack.version
         )));
     }
@@ -97,18 +101,19 @@ fn validate(pack: &CardPack) -> Result<()> {
         return Err(Error::Invalid("pack contains no cards".into()));
     }
     let mut seen = std::collections::HashSet::new();
-    for c in &pack.cards {
-        if c.key.trim().is_empty() {
+    for ec in effective_cards(pack) {
+        if ec.card.key.trim().is_empty() {
             return Err(Error::Invalid(
                 "every pack card needs a non-empty key".into(),
             ));
         }
-        if !seen.insert(c.key.as_str()) {
+        if !seen.insert(ec.key.clone()) {
             return Err(Error::Invalid(format!(
                 "duplicate card key in pack: {}",
-                c.key
+                ec.key
             )));
         }
+        let c = ec.card;
         match c.card_type.as_str() {
             "basic" => {
                 if c.front.as_deref().map_or(true, str::is_empty)
@@ -197,6 +202,143 @@ fn resolve_deck(conn: &Connection, deck: &PackDeck) -> Result<(i64, String)> {
     Ok((conn.last_insert_rowid(), deck.name.clone()))
 }
 
+/// Count the `{{…}}` deletions in a cloze text (non-empty, non-nested), the
+/// same shape the Review renderer occludes.
+fn cloze_blank_count(text: &str) -> usize {
+    let mut n = 0;
+    let mut rest = text;
+    while let Some(start) = rest.find("{{") {
+        let after = &rest[start + 2..];
+        match after.find("}}") {
+            Some(end) => {
+                if end > 0 {
+                    n += 1;
+                }
+                rest = &after[end + 2..];
+            }
+            None => break,
+        }
+    }
+    n
+}
+
+/// One row the importer will upsert. In a v2 pack a multi-blank cloze card
+/// expands to one entry per blank; everything else passes through 1:1.
+/// Siblings share their pack `position` (introduction order; id breaks ties).
+/// (Adoption of pre-expansion rows is keyed off `expansion_blanks`, not off
+/// synthesized key shapes — see `reconcile_siblings`.)
+struct EffectiveCard<'a> {
+    key: String,
+    card: &'a PackCard,
+    cloze_index: Option<i64>,
+    position: i64,
+}
+
+/// Blank count that drives expansion: 0 for non-cloze / v1 packs.
+fn expansion_blanks(pack_version: i64, c: &PackCard) -> usize {
+    if pack_version >= 2 && c.card_type == "cloze" {
+        cloze_blank_count(c.cloze_text.as_deref().unwrap_or(""))
+    } else {
+        0
+    }
+}
+
+fn effective_cards(pack: &CardPack) -> Vec<EffectiveCard<'_>> {
+    let mut out = Vec::with_capacity(pack.cards.len());
+    for (idx, c) in pack.cards.iter().enumerate() {
+        let position = idx as i64;
+        match expansion_blanks(pack.version, c) {
+            0 => out.push(EffectiveCard {
+                key: c.key.clone(),
+                card: c,
+                cloze_index: None,
+                position,
+            }),
+            1 => out.push(EffectiveCard {
+                key: c.key.clone(),
+                card: c,
+                cloze_index: Some(1),
+                position,
+            }),
+            n => {
+                for i in 1..=n {
+                    out.push(EffectiveCard {
+                        key: format!("{}#{i}", c.key),
+                        card: c,
+                        cloze_index: Some(i as i64),
+                        position,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Reconcile sibling rows when a card's blank count changes between imports,
+/// preserving FSRS history wherever a row can be re-purposed:
+/// - grew to multi-blank: the unexpanded base row becomes sibling `#1`;
+/// - shrank to 0/1 blanks: sibling `#1` becomes the base row again;
+/// - blanks beyond the new count: suspended (history kept, out of rotation) —
+///   an orphan with a stale index would render as a cloze with nothing hidden.
+/// Only numeric `#i` suffixes not claimed by the pack itself are treated as
+/// siblings, so author keys containing `#` are never touched.
+fn reconcile_siblings(
+    tx: &Connection,
+    deck_id: i64,
+    pack: &CardPack,
+    pack_keys: &std::collections::HashSet<String>,
+) -> Result<()> {
+    for c in &pack.cards {
+        let n = expansion_blanks(pack.version, c);
+        let base_exists = find_existing(tx, deck_id, &c.key)?.is_some();
+        if n >= 2 && base_exists {
+            // Grow: adopt the pre-expansion cloze row as sibling #1 (only a
+            // genuine unexpanded cloze row — never an unrelated basic card).
+            tx.execute(
+                "UPDATE card SET external_key=?3
+                 WHERE deck_id=?1 AND external_key=?2
+                   AND card_type='cloze' AND cloze_index IS NULL
+                   AND NOT EXISTS (SELECT 1 FROM card x
+                                   WHERE x.deck_id=?1 AND x.external_key=?3)",
+                params![deck_id, c.key, format!("{}#1", c.key)],
+            )?;
+        }
+        if n <= 1 && !base_exists {
+            // Shrink: sibling #1 (if any) takes the base key back.
+            tx.execute(
+                "UPDATE card SET external_key=?2
+                 WHERE deck_id=?1 AND external_key=?3 AND card_type='cloze'",
+                params![deck_id, c.key, format!("{}#1", c.key)],
+            )?;
+        }
+        // Park siblings beyond the new blank count.
+        let mut stmt = tx.prepare(
+            "SELECT id, external_key FROM card
+             WHERE deck_id=?1 AND external_key LIKE ?2 ESCAPE '\\'",
+        )?;
+        let like = format!("{}#%", c.key.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_"));
+        let siblings = stmt
+            .query_map(params![deck_id, like], |r| {
+                Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+            })?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        for (id, key) in siblings {
+            if pack_keys.contains(&key) {
+                continue; // claimed by this import (or an author's own card)
+            }
+            let suffix = key[c.key.len() + 1..].parse::<usize>();
+            if matches!(suffix, Ok(i) if i > n.max(1)) {
+                tx.execute(
+                    "UPDATE card SET suspended=1, updated_at=?2 WHERE id=?1",
+                    params![id, now_iso()],
+                )?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn tags_json(tags: &[String]) -> Option<String> {
     if tags.is_empty() {
         None
@@ -205,8 +347,27 @@ fn tags_json(tags: &[String]) -> Option<String> {
     }
 }
 
+/// Carry a stored `"leech"` tag over a pack-content update: the marker belongs
+/// to review history (grade_card wrote it), not to the pack.
+fn preserve_leech(old_tags: Option<&str>, incoming: Option<String>) -> Option<String> {
+    let old_has_leech = old_tags
+        .and_then(|t| serde_json::from_str::<Vec<String>>(t).ok())
+        .is_some_and(|v| v.iter().any(|t| t == "leech"));
+    if !old_has_leech {
+        return incoming;
+    }
+    let mut merged: Vec<String> = incoming
+        .as_deref()
+        .and_then(|t| serde_json::from_str(t).ok())
+        .unwrap_or_default();
+    if !merged.iter().any(|t| t == "leech") {
+        merged.push("leech".to_string());
+    }
+    serde_json::to_string(&merged).ok()
+}
+
 /// An existing card's content columns:
-/// `(id, card_type, front, back, cloze_text, tags, position)`.
+/// `(id, card_type, front, back, cloze_text, tags, position, cloze_index)`.
 type ExistingCard = (
     i64,
     String,
@@ -215,7 +376,33 @@ type ExistingCard = (
     Option<String>,
     Option<String>,
     Option<i64>,
+    Option<i64>,
 );
+
+fn find_existing(
+    tx: &Connection,
+    deck_id: i64,
+    key: &str,
+) -> rusqlite::Result<Option<ExistingCard>> {
+    tx.query_row(
+        "SELECT id, card_type, front, back, cloze_text, tags, position, cloze_index
+         FROM card WHERE deck_id=?1 AND external_key=?2",
+        params![deck_id, key],
+        |r| {
+            Ok((
+                r.get(0)?,
+                r.get(1)?,
+                r.get(2)?,
+                r.get(3)?,
+                r.get(4)?,
+                r.get(5)?,
+                r.get(6)?,
+                r.get(7)?,
+            ))
+        },
+    )
+    .optional()
+}
 
 /// Import a parsed pack: upsert every card by `(deck_id, external_key)` in one
 /// transaction. Each card's `position` is its index in the pack — the intended
@@ -231,66 +418,62 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
     let (deck_id, deck_name) = resolve_deck(&tx, &pack.deck)?;
     let now = now_iso();
 
+    let effective = effective_cards(pack);
+    let pack_keys: std::collections::HashSet<String> =
+        effective.iter().map(|ec| ec.key.clone()).collect();
+    reconcile_siblings(&tx, deck_id, pack, &pack_keys)?;
+
     let (mut inserted, mut updated, mut unchanged) = (0i64, 0i64, 0i64);
-    for (idx, c) in pack.cards.iter().enumerate() {
-        let tags = tags_json(&c.tags);
-        let position = idx as i64;
-        let existing: Option<ExistingCard> = tx
-            .query_row(
-                "SELECT id, card_type, front, back, cloze_text, tags, position
-                 FROM card WHERE deck_id=?1 AND external_key=?2",
-                params![deck_id, c.key],
-                |r| {
-                    Ok((
-                        r.get(0)?,
-                        r.get(1)?,
-                        r.get(2)?,
-                        r.get(3)?,
-                        r.get(4)?,
-                        r.get(5)?,
-                        r.get(6)?,
-                    ))
-                },
-            )
-            .optional()?;
+    for ec in &effective {
+        let c = ec.card;
+        let existing = find_existing(&tx, deck_id, &ec.key)?;
+        // A leech marker is review history, not pack content — a re-import must
+        // not silently strip it (the card would stay suspended but vanish from
+        // the Settings leech list).
+        let tags = preserve_leech(
+            existing.as_ref().and_then(|e| e.5.as_deref()),
+            tags_json(&c.tags),
+        );
 
         match existing {
             None => {
                 tx.execute(
-                    "INSERT INTO card(deck_id, card_type, front, back, cloze_text,
+                    "INSERT INTO card(deck_id, card_type, front, back, cloze_text, cloze_index,
                                       origin_type, origin_id, external_key, tags, position,
                                       due, stability, difficulty, elapsed_days, scheduled_days,
                                       reps, lapses, state, last_review, introduced_at, suspended,
                                       created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, 'pack', NULL, ?6, ?7, ?8,
-                             ?9, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?9, ?9)",
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pack', NULL, ?7, ?8, ?9,
+                             ?10, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?10, ?10)",
                     params![
                         deck_id,
                         c.card_type,
                         c.front,
                         c.back,
                         c.cloze_text,
-                        c.key,
+                        ec.cloze_index,
+                        ec.key,
                         tags,
-                        position,
+                        ec.position,
                         now
                     ],
                 )?;
                 inserted += 1;
             }
-            Some((id, card_type, front, back, cloze_text, old_tags, old_position)) => {
+            Some((id, card_type, front, back, cloze_text, old_tags, old_position, old_index)) => {
                 let same = card_type == c.card_type
                     && front == c.front
                     && back == c.back
                     && cloze_text == c.cloze_text
                     && old_tags == tags
-                    && old_position == Some(position);
+                    && old_position == Some(ec.position)
+                    && old_index == ec.cloze_index;
                 if same {
                     unchanged += 1;
                 } else {
                     tx.execute(
                         "UPDATE card SET card_type=?2, front=?3, back=?4, cloze_text=?5,
-                                         tags=?6, position=?7, updated_at=?8
+                                         cloze_index=?6, tags=?7, position=?8, updated_at=?9
                          WHERE id=?1",
                         params![
                             id,
@@ -298,8 +481,9 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                             c.front,
                             c.back,
                             c.cloze_text,
+                            ec.cloze_index,
                             tags,
-                            position,
+                            ec.position,
                             now
                         ],
                     )?;
@@ -317,7 +501,7 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
         inserted,
         updated,
         unchanged,
-        total: pack.cards.len() as i64,
+        total: effective.len() as i64,
     })
 }
 
@@ -610,6 +794,222 @@ mod tests {
         );
     }
 
+    fn v2_pack_with_paradigm() -> String {
+        serde_json::json!({
+            "pack": "koine-greek-nt-vocab",
+            "version": 2,
+            "deck": {
+                "name": "Languages — Koine (NT) Greek",
+                "track": "Languages",
+                "module": "Languages — Koine (NT) Greek"
+            },
+            "cards": [
+                {"key": "kai", "front": "καί", "back": "kigh · and, even, also · conj · 9,161×",
+                 "tags": ["freq-50plus"]},
+                {"key": "paradigm-luo-pai", "type": "cloze",
+                 "cloze_text": "λύω, {{λύεις}}, {{λύει}}, λύομεν, λύετε, λύουσι(ν)",
+                 "tags": ["paradigm"]}
+            ]
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn counts_cloze_blanks() {
+        assert_eq!(cloze_blank_count("no blanks"), 0);
+        assert_eq!(cloze_blank_count("one {{blank}}"), 1);
+        assert_eq!(cloze_blank_count("{{a}}, b, {{c}} and {{d}}"), 3);
+        assert_eq!(cloze_blank_count("empty {{}} ignored"), 0);
+        assert_eq!(cloze_blank_count("unterminated {{blank"), 0);
+    }
+
+    /// v2 (v1.7 CR-2): a multi-blank cloze imports as one sibling per blank —
+    /// each cell retrieved and graded on its own — and re-import is a no-op.
+    #[test]
+    fn v2_multiblank_cloze_expands_per_blank() {
+        let mut conn = test_conn();
+        let report = import_pack_json(&mut conn, &v2_pack_with_paradigm()).unwrap();
+        assert_eq!(
+            (report.inserted, report.total),
+            (3, 3),
+            "1 basic + 2 cloze siblings"
+        );
+
+        let rows: Vec<(String, Option<i64>, Option<i64>)> = conn
+            .prepare(
+                "SELECT external_key, cloze_index, position FROM card
+                 WHERE external_key LIKE 'paradigm-luo-pai%' ORDER BY cloze_index",
+            )
+            .unwrap()
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert_eq!(
+            rows,
+            vec![
+                ("paradigm-luo-pai#1".to_string(), Some(1), Some(1)),
+                ("paradigm-luo-pai#2".to_string(), Some(2), Some(1)),
+            ],
+            "siblings carry their blank index and share the pack position"
+        );
+
+        let second = import_pack_json(&mut conn, &v2_pack_with_paradigm()).unwrap();
+        assert_eq!(
+            (second.inserted, second.updated, second.unchanged),
+            (0, 0, 3),
+            "v2 re-import must be a no-op"
+        );
+    }
+
+    /// Upgrading an already-studied v1 vault to a v2 pack: the unexpanded cloze
+    /// row becomes sibling #1 (FSRS history preserved), the other blanks arrive
+    /// new — no orphaned duplicate content.
+    #[test]
+    fn v2_adopts_preexpansion_row_preserving_fsrs() {
+        let mut conn = test_conn();
+        import_pack_json(&mut conn, &sample_pack()).unwrap();
+
+        // The v1 cloze row is mid-study.
+        conn.execute(
+            "UPDATE card SET state=2, due='2027-01-01T00:00:00Z', stability=30.0, reps=9
+             WHERE external_key='paradigm-luo-pai'",
+            [],
+        )
+        .unwrap();
+
+        let report = import_pack_json(&mut conn, &v2_pack_with_paradigm()).unwrap();
+        assert_eq!(report.inserted, 1, "only the second blank is new");
+
+        let (state, due, stability, reps, idx): (i64, String, f64, i64, Option<i64>) = conn
+            .query_row(
+                "SELECT state, due, stability, reps, cloze_index FROM card
+                 WHERE external_key='paradigm-luo-pai#1'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (state, due.as_str(), stability, reps, idx),
+            (2, "2027-01-01T00:00:00Z", 30.0, 9, Some(1)),
+            "adopted row keeps its FSRS state and gains its blank index"
+        );
+
+        let orphans: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM card WHERE external_key='paradigm-luo-pai'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(orphans, 0, "the base-key row was renamed, not duplicated");
+    }
+
+    /// Shrinking a cloze from 2 blanks to 1 re-adopts sibling #1 as the base
+    /// row (history kept) and parks the stranded #2 instead of leaving it in
+    /// rotation with a stale blank index.
+    #[test]
+    fn v2_shrink_readopts_first_sibling_and_parks_the_rest() {
+        let mut conn = test_conn();
+        import_pack_json(&mut conn, &v2_pack_with_paradigm()).unwrap();
+        conn.execute(
+            "UPDATE card SET state=2, reps=5, stability=12.0
+             WHERE external_key='paradigm-luo-pai#1'",
+            [],
+        )
+        .unwrap();
+
+        // Same card, second blank removed.
+        let shrunk = v2_pack_with_paradigm().replace("{{λύει}}", "λύει");
+        import_pack_json(&mut conn, &shrunk).unwrap();
+
+        let (reps, idx, suspended): (i64, Option<i64>, i64) = conn
+            .query_row(
+                "SELECT reps, cloze_index, suspended FROM card WHERE external_key='paradigm-luo-pai'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!(
+            (reps, idx, suspended),
+            (5, Some(1), 0),
+            "sibling #1 took the base key back with its history"
+        );
+        let (parked, park_count): (i64, i64) = conn
+            .query_row(
+                "SELECT SUM(suspended), COUNT(*) FROM card WHERE external_key='paradigm-luo-pai#2'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((parked, park_count), (1, 1), "stranded sibling is suspended");
+    }
+
+    /// A pack author's own key that merely *ends* in "#1" must never hijack an
+    /// unrelated existing card of the base name (reviewer HIGH finding).
+    #[test]
+    fn literal_hash_one_key_does_not_adopt_unrelated_card() {
+        let mut conn = test_conn();
+        let pack = serde_json::json!({
+            "pack": "p", "version": 2,
+            "deck": {"name": "Languages — Koine (NT) Greek", "track": "Languages"},
+            "cards": [
+                {"key": "intro", "front": "α", "back": "alpha"},
+                {"key": "intro#1", "type": "cloze", "cloze_text": "one {{blank}}"}
+            ]
+        })
+        .to_string();
+        let report = import_pack_json(&mut conn, &pack).unwrap();
+        assert_eq!(report.inserted, 2);
+
+        // Mark 'intro' as studied, then re-import: its history must stay put.
+        conn.execute(
+            "UPDATE card SET reps=4, state=2 WHERE external_key='intro'",
+            [],
+        )
+        .unwrap();
+        import_pack_json(&mut conn, &pack).unwrap();
+        let reps: i64 = conn
+            .query_row(
+                "SELECT reps FROM card WHERE external_key='intro'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(reps, 4, "unrelated base card untouched");
+    }
+
+    /// A leech marker written by grade_card is review history — re-importing
+    /// the pack must not strip it (reviewer HIGH finding).
+    #[test]
+    fn reimport_preserves_leech_tag() {
+        let mut conn = test_conn();
+        import_pack_json(&mut conn, &sample_pack()).unwrap();
+        conn.execute(
+            "UPDATE card SET suspended=1, tags='[\"freq-50plus\",\"leech\"]'
+             WHERE external_key='kai'",
+            [],
+        )
+        .unwrap();
+
+        // Identical re-import: leeched card must count as unchanged.
+        let second = import_pack_json(&mut conn, &sample_pack()).unwrap();
+        assert_eq!(second.updated, 0, "leech tag alone must not force an update");
+
+        // Content fix: tag and suspension both survive the update.
+        let fixed = sample_pack().replace("kigh · and, even, also", "kigh · and, also");
+        import_pack_json(&mut conn, &fixed).unwrap();
+        let (tags, suspended): (String, i64) = conn
+            .query_row(
+                "SELECT tags, suspended FROM card WHERE external_key='kai'",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert!(tags.contains("\"leech\""), "leech survives a content update");
+        assert_eq!(suspended, 1, "suspension untouched by import");
+    }
+
     #[test]
     fn validation_rejects_bad_packs() {
         let mut conn = test_conn();
@@ -623,7 +1023,7 @@ mod tests {
             r#"{"pack":"p","version":1,"deck":{"name":"D"},"cards":[
                 {"key":"a","type":"cloze","cloze_text":"no deletions here"}]}"#,
             // unsupported version
-            r#"{"pack":"p","version":2,"deck":{"name":"D"},"cards":[{"key":"a","front":"x","back":"y"}]}"#,
+            r#"{"pack":"p","version":3,"deck":{"name":"D"},"cards":[{"key":"a","front":"x","back":"y"}]}"#,
             // empty cards
             r#"{"pack":"p","version":1,"deck":{"name":"D"},"cards":[]}"#,
         ];

@@ -10,6 +10,7 @@ import type {
   // (CycleDeleteReport flows through api.deleteCycle's return type)
   Deck,
   DurabilityStatus,
+  LeechCard,
   LinkScan,
   ModuleBrief,
   PackImportReport,
@@ -133,6 +134,8 @@ export default function Settings() {
       )}
 
       <Decks />
+
+      <Leeches />
 
       <CardPacks onImported={() => void stats.reload()} />
 
@@ -808,6 +811,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
   const [newPerDay, setNewPerDay] = useState(String(current.newCardsPerDay));
   const [timebox, setTimebox] = useState(String(current.reviewTimeboxMin));
   const [interleave, setInterleave] = useState(current.interleaveReviews);
+  const [leechAt, setLeechAt] = useState(String(current.leechLapseThreshold));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -815,6 +819,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
     setNewPerDay(String(current.newCardsPerDay));
     setTimebox(String(current.reviewTimeboxMin));
     setInterleave(current.interleaveReviews);
+    setLeechAt(String(current.leechLapseThreshold));
   }, [current]);
 
   const save = async () => {
@@ -825,6 +830,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         newCardsPerDay: Number(newPerDay),
         reviewTimeboxMin: Number(timebox),
         interleaveReviews: interleave,
+        leechLapseThreshold: Number(leechAt),
       });
       toast("Settings saved");
       onSaved();
@@ -861,6 +867,9 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         <Field label="Review time-box (min)" hint="cap by time, not count">
           <input type="number" min="1" value={timebox} onChange={(e) => setTimebox(e.target.value)} />
         </Field>
+        <Field label="Leech threshold (lapses)" hint="failures before auto-suspend · default 8">
+          <input type="number" min="2" max="99" value={leechAt} onChange={(e) => setLeechAt(e.target.value)} />
+        </Field>
       </div>
       <label className="row" style={{ marginTop: 6, cursor: "pointer", gap: 8 }}>
         <input
@@ -876,6 +885,49 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
           </span>
         </span>
       </label>
+    </Panel>
+  );
+}
+
+// Leeches (v1.7 CR-1): cards auto-suspended after repeated failures. They stay
+// parked until the user rewrites them (or accepts them back as-is) — endless
+// recycling of a failing card is exactly what makes reviews feel futile.
+function Leeches() {
+  const toast = useToast();
+  const leeches = useAsync<LeechCard[]>(() => api.listLeeches(), []);
+
+  const restore = async (id: number) => {
+    try {
+      await api.unsuspendLeech(id);
+      await leeches.reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
+
+  if (leeches.data && leeches.data.length === 0) return null;
+
+  return (
+    <Panel title="Leeches — cards parked after repeated failures">
+      {leeches.loading && <Spinner />}
+      {leeches.error && <ErrorBanner message={leeches.error} onRetry={leeches.reload} />}
+      {leeches.data && (
+        <div className="list">
+          {leeches.data.map((l) => (
+            <div key={l.id} className="list-item" style={{ cursor: "default" }}>
+              <div className="grow">
+                <div>{l.front ?? l.clozeText ?? `Card ${l.id}`}</div>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  {l.deckName}
+                  {l.clozeIndex !== null && <> · cell {l.clozeIndex}</>} · failed {l.lapses}× over{" "}
+                  {l.reps} reviews
+                </div>
+              </div>
+              <Btn onClick={() => void restore(l.id)}>Back into rotation</Btn>
+            </div>
+          ))}
+        </div>
+      )}
     </Panel>
   );
 }
