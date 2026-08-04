@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../api";
 import type { ReviewFocus } from "../App";
-import type { GradePreview, OcclusionCard, ReviewCard, ReviewQueue } from "../api/types";
-import { RATING_LABEL } from "../api/types";
+import type { AnswerSpec, GradePreview, OcclusionCard, ReviewCard, ReviewQueue } from "../api/types";
+import { parseAnswerSpec, RATING_LABEL } from "../api/types";
 import { useToast } from "../components/toast";
 import { getErrorMessage } from "../lib/useAsync";
 import { Btn, Panel, Spinner } from "../components/ui";
@@ -60,6 +60,29 @@ function clozeSegments(text: string): ClozeSeg[] {
   return segs;
 }
 
+// Typed-answer comparison (v1.7 CR-4). "strip-diacritics" (the default) also
+// casefolds and levels final sigma, so a plain-keyboard λογος matches λόγος;
+// "casefold" keeps diacritics but ignores case; "exact" is strict.
+type NormalizeMode = "exact" | "casefold" | "strip-diacritics";
+
+function normalizeTyped(s: string, mode: NormalizeMode): string {
+  let t = s.trim();
+  // Even "exact" must compare canonically — different keyboards compose
+  // polytonic Greek as NFC or NFD for visually identical text.
+  if (mode === "exact") return t.normalize("NFC");
+  t = t.toLowerCase().replace(/ς/g, "σ"); // final sigma → sigma
+  if (mode !== "casefold") {
+    t = t.normalize("NFD").replace(/[̀-ͯ]/g, ""); // all polytonic marks decompose into this block
+  }
+  return t.normalize("NFC");
+}
+
+function typedMatches(input: string, spec: Extract<AnswerSpec, { kind: "typed" }>): boolean {
+  const mode = spec.normalize ?? "strip-diacritics";
+  const given = normalizeTyped(input, mode);
+  return given.length > 0 && spec.accept.some((a) => normalizeTyped(a, mode) === given);
+}
+
 // Per-blank cloze (v1.7 CR-2): with a clozeIndex, only that blank is occluded —
 // sibling blanks are context and render as plain text. index null = legacy
 // occlude-all. On reveal, the card's own blank(s) fill in place, emphasized.
@@ -100,6 +123,12 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   const [done, setDone] = useState(false);
   const [completed, setCompleted] = useState(0);
   const [leeches, setLeeches] = useState(0);
+  // Structured answers (v1.7 CR-4): picker selections / typed input, and the
+  // verdict once submitted (null = not yet answered).
+  const [picks, setPicks] = useState<Record<number, string>>({});
+  const [typed, setTyped] = useState("");
+  const [answeredCorrect, setAnsweredCorrect] = useState<boolean | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
   const shownAt = useRef<number>(Date.now());
   // Interleaving (PRD §6.3 [P3]): when on, ask for a card from a *different* deck
   // than the last, so the session mixes skills. Off → strict soonest-due.
@@ -124,6 +153,10 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         setCard(c);
         setRevealed(false);
         setOccl(null);
+        setPicks({});
+        setTyped("");
+        setAnsweredCorrect(null);
+        setGaveUp(false);
         shownAt.current = Date.now();
         if (c.cardType === "occlusion") {
           // Image + regions are loaded lazily so the review queue stays light.
@@ -174,22 +207,74 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
     [card, loadNext, toast],
   );
 
+  // Structured-answer plumbing (v1.7 CR-4). The spec lives in pack data; a
+  // card with one cannot be flipped unanswered — retrieval is forced, and the
+  // verdict pre-selects the grade (correct → Good, wrong → Again), overridable.
+  const spec = useMemo(() => (card ? parseAnswerSpec(card.answerJson) : null), [card]);
+  const recommended: number | null = spec
+    ? answeredCorrect === null
+      ? null
+      : answeredCorrect
+        ? 3
+        : 1
+    : 3;
+
+  const submitChoices = useCallback(() => {
+    if (!spec || spec.kind !== "choices") return;
+    if (spec.dimensions.some((_, i) => !picks[i])) return;
+    setAnsweredCorrect(spec.dimensions.every((_, i) => picks[i] === spec.correct[i]));
+    setRevealed(true);
+  }, [spec, picks]);
+
+  const submitTyped = useCallback(() => {
+    if (!spec || spec.kind !== "typed") return;
+    setAnsweredCorrect(typedMatches(typed, spec));
+    setRevealed(true);
+  }, [spec, typed]);
+
+  // The escape hatch: seeing the answer without attempting counts as a miss.
+  const giveUp = useCallback(() => {
+    if (!spec) return;
+    setAnsweredCorrect(false);
+    setGaveUp(true);
+    setRevealed(true);
+  }, [spec]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done) return;
-      if (!revealed && (e.code === "Space" || e.code === "Enter")) {
-        e.preventDefault();
-        setRevealed(true);
+      const inInput = e.target instanceof HTMLInputElement;
+      if (!revealed) {
+        if (spec) {
+          // No flip-and-nod: only a submitted answer (or the explicit
+          // show-answer button) reveals a structured card.
+          if (e.code === "Enter" && !inInput && spec.kind === "choices") {
+            e.preventDefault();
+            submitChoices();
+          }
+          return;
+        }
+        if (e.code === "Space" || e.code === "Enter") {
+          e.preventDefault();
+          setRevealed(true);
+        }
         return;
       }
-      if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
+      if (inInput) return;
+      if (["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         void grade(Number(e.key));
+        return;
+      }
+      // Enter/Space accepts the recommended grade on a structured card.
+      if (spec && recommended !== null && (e.code === "Enter" || e.code === "Space")) {
+        e.preventDefault();
+        void grade(recommended);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [revealed, done, grade]);
+  }, [revealed, done, grade, spec, submitChoices, recommended]);
 
   const remaining = queue ? queue.dueCount + queue.newCount : 0;
   const total = completed + remaining;
@@ -238,6 +323,84 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
 
   const previewFor = (rating: number) => previews.find((p) => p.rating === rating);
 
+  // The structured-answer surface (pickers or typed input), shown in place of
+  // "press Space to reveal"; after submit it re-renders as the marked result.
+  const answerSurface = spec && (
+    <div className="answer-surface" onClick={(e) => e.stopPropagation()}>
+      {spec.kind === "choices" ? (
+        <>
+          {spec.dimensions.map((d, i) => (
+            <div key={d.name} className="answer-dim">
+              <span className="dim-name">{d.name}</span>
+              {d.options.map((o) => {
+                const picked = picks[i] === o;
+                const cls = revealed
+                  ? o === spec.correct[i]
+                    ? "right"
+                    : picked
+                      ? "wrong"
+                      : ""
+                  : picked
+                    ? "picked"
+                    : "";
+                return (
+                  <button
+                    key={o}
+                    className={`opt-btn ${cls}`}
+                    disabled={revealed}
+                    onClick={() => setPicks((p) => ({ ...p, [i]: o }))}
+                  >
+                    {o}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+          {!revealed && (
+            <div className="row" style={{ gap: 8 }}>
+              <Btn
+                variant="primary"
+                disabled={spec.dimensions.some((_, i) => !picks[i])}
+                onClick={submitChoices}
+              >
+                Check
+              </Btn>
+              <Btn onClick={giveUp}>Show answer</Btn>
+            </div>
+          )}
+        </>
+      ) : !revealed ? (
+        <>
+          <input
+            className="typed-answer"
+            autoFocus
+            value={typed}
+            placeholder="Type the answer…"
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submitTyped();
+              }
+            }}
+          />
+          <div className="row" style={{ gap: 8 }}>
+            <Btn variant="primary" onClick={submitTyped}>
+              Check
+            </Btn>
+            <Btn onClick={giveUp}>Show answer</Btn>
+          </div>
+        </>
+      ) : (
+        <div className={`typed-verdict ${answeredCorrect ? "right" : "wrong"}`}>
+          {gaveUp
+            ? "Shown without answering — counts as a miss"
+            : `“${typed.trim() || "—"}” — ${answeredCorrect ? "correct" : "not accepted"}`}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="review-stage">
       <div className="content-head">
@@ -254,7 +417,7 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         <span style={{ width: `${pct}%` }} />
       </div>
 
-      <div className="flashcard" onClick={() => !revealed && setRevealed(true)}>
+      <div className="flashcard" onClick={() => !revealed && !spec && setRevealed(true)}>
         {isOcclusion ? (
           <>
             {card.front && <div className="front" style={{ fontSize: 16 }}>{card.front}</div>}
@@ -284,7 +447,8 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
                 <div className="back">{back}</div>
               </>
             )}
-            {!revealed && (
+            {answerSurface}
+            {!revealed && !spec && (
               <div className="muted" style={{ fontSize: 13 }}>
                 Recall the missing {card.clozeIndex !== null ? "cell" : "cells"} · Space to reveal
               </div>
@@ -293,12 +457,14 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         ) : (
           <>
             <div className="front">{front}</div>
-            {revealed ? (
+            {revealed && (
               <>
                 <div className="divider" />
                 <div className="back">{back}</div>
               </>
-            ) : (
+            )}
+            {answerSurface}
+            {!revealed && !spec && (
               <div className="muted" style={{ fontSize: 13 }}>
                 Press Space to reveal
               </div>
@@ -311,10 +477,15 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         <div className="grade-row">
           {[1, 2, 3, 4].map((r) => {
             const p = previewFor(r);
+            // The filled plate marks the recommendation: Good by default, or
+            // whatever the structured answer earned (wrong → Again in red).
+            const isRec = r === (recommended ?? 3);
             return (
               <button
                 key={r}
-                className={`grade-btn ${r === 1 ? "grade-again" : ""} ${r === 3 ? "grade-good" : ""}`}
+                className={`grade-btn ${r === 1 ? "grade-again" : ""} ${
+                  isRec ? (r === 1 ? "grade-rec" : "grade-good") : ""
+                }`}
                 onClick={() => void grade(r)}
               >
                 <span className="g-label">{RATING_LABEL[r]}</span>

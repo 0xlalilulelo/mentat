@@ -58,6 +58,11 @@ pub struct PackCard {
     pub cloze_text: Option<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Structured-answer spec (v1.7 CR-4, pack v2): pickers or typed input
+    /// instead of flip-and-self-grade. Stored verbatim as `card.answer_json`;
+    /// the dimensions live in DATA so new languages need no code (PRD §11.1).
+    #[serde(default)]
+    pub answer: Option<serde_json::Value>,
 }
 
 fn default_card_type() -> String {
@@ -114,6 +119,15 @@ fn validate(pack: &CardPack) -> Result<()> {
             )));
         }
         let c = ec.card;
+        if let Some(a) = &c.answer {
+            if pack.version < 2 {
+                return Err(Error::Invalid(format!(
+                    "card '{}' declares an answer spec, which needs pack version 2",
+                    c.key
+                )));
+            }
+            validate_answer(&c.key, a)?;
+        }
         match c.card_type.as_str() {
             "basic" => {
                 if c.front.as_deref().map_or(true, str::is_empty)
@@ -140,6 +154,73 @@ fn validate(pack: &CardPack) -> Result<()> {
                 )));
             }
         }
+    }
+    Ok(())
+}
+
+/// Validate a structured-answer spec (v1.7 CR-4). Two kinds:
+/// `{"kind":"choices","dimensions":[{"name":…,"options":[…]},…],"correct":[…]}`
+/// — one picker per dimension, `correct[i]` must be one of that dimension's
+/// options; `{"kind":"typed","accept":[…],"normalize":…}` — a text input
+/// matched against any accepted string under the named normalization.
+fn validate_answer(key: &str, a: &serde_json::Value) -> Result<()> {
+    let bad = |msg: &str| Error::Invalid(format!("card '{key}' answer spec: {msg}"));
+    let obj = a.as_object().ok_or_else(|| bad("must be an object"))?;
+    match obj.get("kind").and_then(|k| k.as_str()) {
+        Some("choices") => {
+            let dims = obj
+                .get("dimensions")
+                .and_then(|d| d.as_array())
+                .filter(|d| !d.is_empty())
+                .ok_or_else(|| bad("choices needs a non-empty 'dimensions' array"))?;
+            let correct = obj
+                .get("correct")
+                .and_then(|c| c.as_array())
+                .ok_or_else(|| bad("choices needs a 'correct' array"))?;
+            if correct.len() != dims.len() {
+                return Err(bad("'correct' must have one value per dimension"));
+            }
+            for (i, dim) in dims.iter().enumerate() {
+                let name = dim.get("name").and_then(|n| n.as_str()).unwrap_or("");
+                if name.is_empty() {
+                    return Err(bad("every dimension needs a non-empty 'name'"));
+                }
+                let options: Vec<&str> = dim
+                    .get("options")
+                    .and_then(|o| o.as_array())
+                    .map(|o| o.iter().filter_map(|v| v.as_str()).collect())
+                    .unwrap_or_default();
+                if options.len() < 2 {
+                    return Err(bad(&format!("dimension '{name}' needs 2+ string options")));
+                }
+                let want = correct[i].as_str().unwrap_or("");
+                if !options.contains(&want) {
+                    return Err(bad(&format!(
+                        "correct value '{want}' is not an option of dimension '{name}'"
+                    )));
+                }
+            }
+        }
+        Some("typed") => {
+            let accept: Vec<&str> = obj
+                .get("accept")
+                .and_then(|x| x.as_array())
+                .map(|x| x.iter().filter_map(|v| v.as_str()).collect())
+                .unwrap_or_default();
+            if accept.is_empty() || accept.iter().any(|s| s.trim().is_empty()) {
+                return Err(bad("typed needs a non-empty 'accept' array of strings"));
+            }
+            if let Some(norm) = obj.get("normalize") {
+                let ok = matches!(
+                    norm.as_str(),
+                    Some("exact") | Some("casefold") | Some("strip-diacritics")
+                );
+                if !ok {
+                    return Err(bad("normalize must be exact|casefold|strip-diacritics"));
+                }
+            }
+        }
+        _ => return Err(bad("kind must be 'choices' or 'typed'")),
     }
     Ok(())
 }
@@ -367,7 +448,7 @@ fn preserve_leech(old_tags: Option<&str>, incoming: Option<String>) -> Option<St
 }
 
 /// An existing card's content columns:
-/// `(id, card_type, front, back, cloze_text, tags, position, cloze_index)`.
+/// `(id, card_type, front, back, cloze_text, tags, position, cloze_index, answer_json)`.
 type ExistingCard = (
     i64,
     String,
@@ -377,6 +458,7 @@ type ExistingCard = (
     Option<String>,
     Option<i64>,
     Option<i64>,
+    Option<String>,
 );
 
 fn find_existing(
@@ -385,7 +467,7 @@ fn find_existing(
     key: &str,
 ) -> rusqlite::Result<Option<ExistingCard>> {
     tx.query_row(
-        "SELECT id, card_type, front, back, cloze_text, tags, position, cloze_index
+        "SELECT id, card_type, front, back, cloze_text, tags, position, cloze_index, answer_json
          FROM card WHERE deck_id=?1 AND external_key=?2",
         params![deck_id, key],
         |r| {
@@ -398,6 +480,7 @@ fn find_existing(
                 r.get(5)?,
                 r.get(6)?,
                 r.get(7)?,
+                r.get(8)?,
             ))
         },
     )
@@ -434,17 +517,18 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
             existing.as_ref().and_then(|e| e.5.as_deref()),
             tags_json(&c.tags),
         );
+        let answer = c.answer.as_ref().and_then(|a| serde_json::to_string(a).ok());
 
         match existing {
             None => {
                 tx.execute(
                     "INSERT INTO card(deck_id, card_type, front, back, cloze_text, cloze_index,
-                                      origin_type, origin_id, external_key, tags, position,
-                                      due, stability, difficulty, elapsed_days, scheduled_days,
-                                      reps, lapses, state, last_review, introduced_at, suspended,
-                                      created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pack', NULL, ?7, ?8, ?9,
-                             ?10, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?10, ?10)",
+                                      answer_json, origin_type, origin_id, external_key, tags,
+                                      position, due, stability, difficulty, elapsed_days,
+                                      scheduled_days, reps, lapses, state, last_review,
+                                      introduced_at, suspended, created_at, updated_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pack', NULL, ?8, ?9, ?10,
+                             ?11, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?11, ?11)",
                     params![
                         deck_id,
                         c.card_type,
@@ -452,6 +536,7 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                         c.back,
                         c.cloze_text,
                         ec.cloze_index,
+                        answer,
                         ec.key,
                         tags,
                         ec.position,
@@ -460,20 +545,32 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                 )?;
                 inserted += 1;
             }
-            Some((id, card_type, front, back, cloze_text, old_tags, old_position, old_index)) => {
+            Some((
+                id,
+                card_type,
+                front,
+                back,
+                cloze_text,
+                old_tags,
+                old_position,
+                old_index,
+                old_answer,
+            )) => {
                 let same = card_type == c.card_type
                     && front == c.front
                     && back == c.back
                     && cloze_text == c.cloze_text
                     && old_tags == tags
                     && old_position == Some(ec.position)
-                    && old_index == ec.cloze_index;
+                    && old_index == ec.cloze_index
+                    && old_answer == answer;
                 if same {
                     unchanged += 1;
                 } else {
                     tx.execute(
                         "UPDATE card SET card_type=?2, front=?3, back=?4, cloze_text=?5,
-                                         cloze_index=?6, tags=?7, position=?8, updated_at=?9
+                                         cloze_index=?6, answer_json=?7, tags=?8, position=?9,
+                                         updated_at=?10
                          WHERE id=?1",
                         params![
                             id,
@@ -482,6 +579,7 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                             c.back,
                             c.cloze_text,
                             ec.cloze_index,
+                            answer,
                             tags,
                             ec.position,
                             now
@@ -1008,6 +1106,132 @@ mod tests {
             .unwrap();
         assert!(tags.contains("\"leech\""), "leech survives a content update");
         assert_eq!(suspended, 1, "suspension untouched by import");
+    }
+
+    /// v2 (v1.7 CR-4): a structured-answer spec imports verbatim into
+    /// `answer_json` and flows out through the review queries.
+    #[test]
+    fn v2_answer_spec_is_stored_and_validated() {
+        let mut conn = test_conn();
+        let pack = serde_json::json!({
+            "pack": "koine-greek-parsing", "version": 2,
+            "deck": {"name": "Parsing", "track": "Languages"},
+            "cards": [{
+                "key": "parse-luetai", "front": "λύεται",
+                "back": "present M/P indicative 3sg — λύω",
+                "answer": {
+                    "kind": "choices",
+                    "dimensions": [
+                        {"name": "Tense", "options": ["Present", "Aorist"]},
+                        {"name": "Person", "options": ["1", "2", "3"]}
+                    ],
+                    "correct": ["Present", "3"]
+                }
+            }, {
+                "key": "g3056-prod", "front": "word (noun) — produce the lexical form",
+                "back": "λόγος",
+                "answer": {"kind": "typed", "accept": ["λόγος"], "normalize": "strip-diacritics"}
+            }]
+        })
+        .to_string();
+        let report = import_pack_json(&mut conn, &pack).unwrap();
+        assert_eq!(report.inserted, 2);
+
+        let stored: String = conn
+            .query_row(
+                "SELECT answer_json FROM card WHERE external_key='parse-luetai'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let parsed: serde_json::Value = serde_json::from_str(&stored).unwrap();
+        assert_eq!(parsed["kind"], "choices");
+        assert_eq!(parsed["correct"][1], "3");
+
+        // Idempotent: identical re-import leaves both untouched.
+        let second = import_pack_json(&mut conn, &pack).unwrap();
+        assert_eq!((second.inserted, second.updated, second.unchanged), (0, 0, 2));
+    }
+
+    #[test]
+    fn answer_spec_validation_rejects_malformed_specs() {
+        let mut conn = test_conn();
+        let mk = |answer: serde_json::Value, version: i64| {
+            serde_json::json!({
+                "pack": "p", "version": version,
+                "deck": {"name": "D"},
+                "cards": [{"key": "a", "front": "x", "back": "y", "answer": answer}]
+            })
+            .to_string()
+        };
+        let cases = [
+            // answer specs need pack v2
+            mk(serde_json::json!({"kind": "typed", "accept": ["x"]}), 1),
+            // unknown kind
+            mk(serde_json::json!({"kind": "essay"}), 2),
+            // correct value not among the options
+            mk(
+                serde_json::json!({"kind": "choices",
+                    "dimensions": [{"name": "T", "options": ["A", "B"]}], "correct": ["C"]}),
+                2,
+            ),
+            // correct arity mismatch
+            mk(
+                serde_json::json!({"kind": "choices",
+                    "dimensions": [{"name": "T", "options": ["A", "B"]}], "correct": []}),
+                2,
+            ),
+            // single-option dimension is not a choice
+            mk(
+                serde_json::json!({"kind": "choices",
+                    "dimensions": [{"name": "T", "options": ["A"]}], "correct": ["A"]}),
+                2,
+            ),
+            // typed with nothing to accept
+            mk(serde_json::json!({"kind": "typed", "accept": []}), 2),
+            // bad normalize mode
+            mk(
+                serde_json::json!({"kind": "typed", "accept": ["x"], "normalize": "fuzzy"}),
+                2,
+            ),
+        ];
+        for (i, json) in cases.iter().enumerate() {
+            assert!(
+                import_pack_json(&mut conn, json).is_err(),
+                "answer-spec case {i} should be rejected"
+            );
+        }
+    }
+
+    /// Every bundled pack (vocab, parsing, cloze) must validate and import
+    /// cleanly into a seeded-name vault. Skips silently when the generated
+    /// files are absent (`npm run packs`) so the suite stays hermetic.
+    #[test]
+    fn all_bundled_packs_import_end_to_end_when_present() {
+        let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/resources/packs");
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return;
+        };
+        let mut conn = test_conn();
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().and_then(|e| e.to_str()) != Some("json") {
+                continue;
+            }
+            let json = std::fs::read_to_string(&path).unwrap();
+            let report = import_pack_json(&mut conn, &json)
+                .unwrap_or_else(|e| panic!("bundled pack {path:?} must import: {e}"));
+            assert!(report.inserted > 0, "pack {path:?} imported nothing");
+        }
+        // All decks land under the Languages track, visible to Today's step.
+        let decks: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM deck WHERE track_id=1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert!(decks >= 3, "expected the three Koine decks, got {decks}");
     }
 
     #[test]

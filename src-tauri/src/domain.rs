@@ -249,6 +249,8 @@ dto!(Deck {
 
 // A single card presented in a review session. `cloze_index` (v1.7 CR-2) is
 // the 1-based {{blank}} this card occludes; NULL = occlude every blank (legacy).
+// `answer_json` (v1.7 CR-4) is the structured-answer spec, verbatim from the
+// pack; the frontend parses and renders it (pickers / typed input).
 dto!(ReviewCard {
     id: i64,
     deck_id: i64,
@@ -258,6 +260,7 @@ dto!(ReviewCard {
     back: Option<String>,
     cloze_text: Option<String>,
     cloze_index: Option<i64>,
+    answer_json: Option<String>,
     state: i64,
 });
 

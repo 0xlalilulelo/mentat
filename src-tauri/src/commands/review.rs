@@ -36,6 +36,7 @@ fn map_review_card(row: &Row) -> rusqlite::Result<ReviewCard> {
         back: row.get("back")?,
         cloze_text: row.get("cloze_text")?,
         cloze_index: row.get("cloze_index")?,
+        answer_json: row.get("answer_json")?,
         state: row.get("state")?,
     })
 }
@@ -280,7 +281,7 @@ pub fn next_review_card(
     if let (Some(skip), None) = (exclude_deck_id, deck_id) {
         let alt: Option<ReviewCard> = conn
             .query_row(
-                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
+                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.answer_json, c.state
                  FROM card c JOIN deck d ON d.id=c.deck_id
                  WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND c.deck_id!=?2
                  ORDER BY c.due ASC LIMIT 1",
@@ -294,7 +295,7 @@ pub fn next_review_card(
     }
     let due: Option<ReviewCard> = conn
         .query_row(
-            "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
+            "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.answer_json, c.state
              FROM card c JOIN deck d ON d.id=c.deck_id
              WHERE c.suspended=0 AND c.state!=0 AND c.due<=?1 AND (?2 IS NULL OR c.deck_id=?2)
              ORDER BY c.due ASC LIMIT 1",
@@ -310,7 +311,7 @@ pub fn next_review_card(
     if new_budget_remaining(conn)? > 0 {
         let new_card: Option<ReviewCard> = conn
             .query_row(
-                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.state
+                "SELECT c.id, c.deck_id, d.name AS deck_name, c.card_type, c.front, c.back, c.cloze_text, c.cloze_index, c.answer_json, c.state
                  FROM card c JOIN deck d ON d.id=c.deck_id
                  WHERE c.suspended=0 AND c.state=0 AND (?1 IS NULL OR c.deck_id=?1)
                    AND (d.new_per_day IS NULL OR (

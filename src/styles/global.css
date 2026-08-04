@@ -860,6 +860,89 @@ textarea {
 .grade-good:hover {
   background: var(--accent-bright);
 }
+/* Structured answers (v1.7 CR-4): when the card graded itself, the filled
+   plate follows the recommendation — a miss fills Again in the failure red. */
+.grade-again.grade-rec {
+  background: var(--bad);
+  border-color: var(--bad);
+}
+.grade-again.grade-rec .g-label,
+.grade-again.grade-rec .g-int {
+  color: var(--accent-ink);
+}
+/* The answer surface: one row of option keys per dimension, or a typed field.
+   Same construction grammar as the grade row — 90° corners, thin lines. */
+.answer-surface {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  margin-top: 18px;
+}
+.answer-dim {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.answer-dim .dim-name {
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  min-width: 64px;
+}
+.opt-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--line-2);
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 13px;
+  cursor: pointer;
+}
+.opt-btn:hover {
+  border-color: var(--accent);
+}
+.opt-btn.picked {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.opt-btn.right {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.opt-btn.wrong {
+  border-color: var(--bad);
+  color: var(--bad);
+  text-decoration: line-through;
+}
+.typed-answer {
+  font-family: var(--serif);
+  font-size: 20px;
+  padding: 10px 12px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  width: 100%;
+  max-width: 420px;
+}
+.typed-answer:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.typed-verdict {
+  font-size: 13px;
+}
+.typed-verdict.right {
+  color: var(--good);
+}
+.typed-verdict.wrong {
+  color: var(--bad);
+}
+
 /* "Again" is the failure state — a quiet editorial red. */
 .grade-again {
   border-color: var(--bad-border);

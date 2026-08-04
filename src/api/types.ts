@@ -236,7 +236,55 @@ export interface ReviewCard {
   clozeText: string | null;
   // 1-based {{blank}} this card occludes (v1.7 CR-2); null = occlude all.
   clozeIndex: number | null;
+  // Structured-answer spec JSON (v1.7 CR-4); null = plain flip card.
+  answerJson: string | null;
   state: number;
+}
+
+// ---- Structured answers (v1.7 CR-4) ----------------------------------------
+// Dimensions are pack DATA (PRD §11.1): Greek ships TVMPN, Hebrew ships
+// stem/conjugation — no code change per language.
+
+export interface AnswerDimension {
+  name: string;
+  options: string[];
+}
+
+export type AnswerSpec =
+  | { kind: "choices"; dimensions: AnswerDimension[]; correct: string[] }
+  | { kind: "typed"; accept: string[]; normalize?: "exact" | "casefold" | "strip-diacritics" };
+
+// Parse a card's answerJson defensively — anything malformed degrades to a
+// flip card. The Rust importer validates on the way in, but the render path
+// must not trust that (hand-edited rows, future importer changes).
+export function parseAnswerSpec(json: string | null): AnswerSpec | null {
+  if (!json) return null;
+  const isStr = (x: unknown): x is string => typeof x === "string" && x.length > 0;
+  try {
+    const v = JSON.parse(json);
+    if (
+      v?.kind === "choices" &&
+      Array.isArray(v.dimensions) &&
+      Array.isArray(v.correct) &&
+      v.dimensions.length > 0 &&
+      v.correct.length === v.dimensions.length &&
+      v.dimensions.every(
+        (d: unknown) =>
+          isStr((d as AnswerDimension)?.name) &&
+          Array.isArray((d as AnswerDimension)?.options) &&
+          (d as AnswerDimension).options.every(isStr),
+      ) &&
+      v.correct.every(isStr)
+    ) {
+      return v as AnswerSpec;
+    }
+    if (v?.kind === "typed" && Array.isArray(v.accept) && v.accept.length > 0 && v.accept.every(isStr)) {
+      return v as AnswerSpec;
+    }
+  } catch {
+    // fall through
+  }
+  return null;
 }
 
 // Result of grading (v1.7 CR-1): true when this grade auto-suspended a leech.
