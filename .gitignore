@@ -33,3 +33,6 @@ Thumbs.db
 
 # pdf.js runtime assets, copied from node_modules by scripts/copy-pdfjs-assets.mjs
 /public/pdfjs
+
+# Python bytecode (pack build scripts)
+scripts/__pycache__/
