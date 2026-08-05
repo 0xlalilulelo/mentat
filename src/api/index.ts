@@ -49,6 +49,7 @@ import type {
   SessionTemplate,
   SubunitSyncReport,
   Settings,
+  TagMapReport,
   SnapshotInfo,
   Tag,
   ThemeWorkspace,
@@ -166,6 +167,10 @@ export const gradeCard = (cardId: number, rating: number, durationMs?: number) =
 export const listLeeches = () => invoke<LeechCard[]>("list_leeches");
 export const unsuspendLeech = (cardId: number) =>
   invoke<void>("unsuspend_leech", { cardId });
+export const setCardMnemonic = (cardId: number, mnemonic: string | null) =>
+  invoke<void>("set_card_mnemonic", { cardId, mnemonic });
+export const applyTagMapping = (path: string) =>
+  invoke<TagMapReport>("apply_tag_mapping", { path });
 export const createCard = (input: {
   deckId: number;
   cardType?: string;

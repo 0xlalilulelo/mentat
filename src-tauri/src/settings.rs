@@ -12,6 +12,10 @@ pub const DEFAULT_TIMEBOX_MIN: i64 = 20; // time-box reviews ~15–30 min
                                          // Lapses at which a card is auto-suspended as a leech (v1.7 CR-1;
                                          // Anki's long-standing default threshold).
 pub const DEFAULT_LEECH_LAPSES: i64 = 8;
+// Sibling FSRS stability (days) that unlocks a ladder variant marked
+// `"sibling_stability": "default"` (v1.7 CR-7) — production waits for a
+// solidly-known recognition card (~3 weeks).
+pub const DEFAULT_LADDER_STABILITY: f64 = 21.0;
                                          // Cap on simultaneously-active completion-paced study tracks (Impl. Update v1.3
                                          // CR-4). Daily and scheduled tracks are not counted against this.
 pub const DEFAULT_MAX_ACTIVE_STUDY_TRACKS: i64 = 5;

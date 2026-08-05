@@ -157,6 +157,8 @@ pub fn run() {
             commands::review::suspend_card,
             commands::review::list_leeches,
             commands::review::unsuspend_leech,
+            commands::review::set_card_mnemonic,
+            commands::review::apply_tag_mapping,
             commands::occlusion::create_occlusion_card,
             commands::occlusion::preview_image,
             commands::occlusion::card_occlusion,

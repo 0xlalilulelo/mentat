@@ -54,6 +54,9 @@ LEXEMES_URL = "https://raw.githubusercontent.com/morphgnt/morphological-lexicon/
 
 MIN_COUNT = 10
 PROPER_NOUN_MIN_COUNT = 50
+# Production siblings (v1.7 CR-7): the most frequent lemmas also get a
+# gloss -> Greek typed card, ladder-gated on the recognition card's stability.
+PRODUCTION_MAX = 300
 
 POS_LABEL = {
     "N-": "noun", "V-": "verb", "A-": "adj", "D-": "adv", "C-": "conj",
@@ -266,6 +269,7 @@ def build_cards(counts: Counter, pos: dict[str, str], lexemes: dict) -> tuple[li
     cards: list[dict] = []
     skipped: list[str] = []
     used_keys: set[str] = set()
+    produced = 0
     for lemma, count in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
         if count < MIN_COUNT:
             continue
@@ -295,7 +299,32 @@ def build_cards(counts: Counter, pos: dict[str, str], lexemes: dict) -> tuple[li
         tags = [freq_band(count)]
         if pos_label:
             tags.append(pos_label.replace(". ", "-").replace(" ", "-"))
-        cards.append({"key": key, "front": front, "back": back, "tags": tags})
+        card = {"key": key, "front": front, "back": back, "tags": tags}
+
+        # Production sibling (v1.7 CR-7) for the core vocabulary: recall the
+        # Greek from the gloss, typed. Placed right after its recognition
+        # sibling so it is introduced promptly once the ladder unlocks it;
+        # same-day burying keeps the pair from ever co-occurring.
+        produce = (
+            produced < PRODUCTION_MAX
+            and count >= PROPER_NOUN_MIN_COUNT
+            and entry.get("dodson-pos") != "N-PRI"
+        )
+        if produce:
+            produced += 1
+            card["variant_group"] = key
+            cards.append(card)
+            cards.append({
+                "key": f"{key}-prod",
+                "front": f"{gloss} — type the Greek" + (f" ({pos_label})" if pos_label else ""),
+                "back": front,
+                "answer": {"kind": "typed", "accept": [lemma], "normalize": "strip-diacritics"},
+                "tags": [freq_band(count), "production"],
+                "variant_group": key,
+                "unlock": {"sibling_stability": "default"},
+            })
+        else:
+            cards.append(card)
     return cards, skipped
 
 

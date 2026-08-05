@@ -238,7 +238,16 @@ export interface ReviewCard {
   clozeIndex: number | null;
   // Structured-answer spec JSON (v1.7 CR-4); null = plain flip card.
   answerJson: string | null;
+  // User-authored memory hook (v1.7 CR-9), surfaced after lapses.
+  mnemonic: string | null;
   state: number;
+}
+
+// Outcome of applying a chapter tag-mapping file (v1.7 CR-8).
+export interface TagMapReport {
+  lines: number;
+  applied: number;
+  missing: number;
 }
 
 // ---- Structured answers (v1.7 CR-4) ----------------------------------------
@@ -559,6 +568,7 @@ export interface Settings {
   reviewTimeboxMin: number;
   interleaveReviews: boolean;
   leechLapseThreshold: number;
+  ladderUnlockStability: number;
 }
 
 export interface VaultInfo {

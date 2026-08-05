@@ -129,6 +129,10 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   const [typed, setTyped] = useState("");
   const [answeredCorrect, setAnsweredCorrect] = useState<boolean | null>(null);
   const [gaveUp, setGaveUp] = useState(false);
+  // Mnemonic (v1.7 CR-9): draft !== null means the inline editor is open;
+  // `mnemonicShown` reveals an existing hook on demand for healthy cards.
+  const [mnemonicDraft, setMnemonicDraft] = useState<string | null>(null);
+  const [mnemonicShown, setMnemonicShown] = useState(false);
   const shownAt = useRef<number>(Date.now());
   // Interleaving (PRD §6.3 [P3]): when on, ask for a card from a *different* deck
   // than the last, so the session mixes skills. Off → strict soonest-due.
@@ -157,6 +161,8 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         setTyped("");
         setAnsweredCorrect(null);
         setGaveUp(false);
+        setMnemonicDraft(null);
+        setMnemonicShown(false);
         shownAt.current = Date.now();
         if (c.cardType === "occlusion") {
           // Image + regions are loaded lazily so the review queue stays light.
@@ -240,6 +246,21 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
     setRevealed(true);
   }, [spec]);
 
+  // Hook order: declared before the early returns below — a conditional hook
+  // crashes React the moment the loading spinner gives way to the first card.
+  const saveMnemonic = useCallback(async () => {
+    if (!card || mnemonicDraft === null) return;
+    const value = mnemonicDraft.trim() || null;
+    try {
+      await api.setCardMnemonic(card.id, value);
+      setCard({ ...card, mnemonic: value });
+      setMnemonicDraft(null);
+      setMnemonicShown(true);
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  }, [card, mnemonicDraft, toast]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done) return;
@@ -322,6 +343,58 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   const back = card.back ?? "";
 
   const previewFor = (rating: number) => previews.find((p) => p.rating === rating);
+
+  // The memory hook surfaces itself when the card is struggling (learning /
+  // relearning, or a structured answer just missed); otherwise it stays behind
+  // a quiet toggle so healthy recalls aren't primed by it.
+  const struggling = card
+    ? card.state === 1 || card.state === 3 || answeredCorrect === false
+    : false;
+  const mnemonicRow = card && revealed && (
+    <div className="mnemonic-row" onClick={(e) => e.stopPropagation()}>
+      {mnemonicDraft !== null ? (
+        <>
+          <input
+            className="mnemonic-input"
+            autoFocus
+            value={mnemonicDraft}
+            placeholder="A hook that links form to meaning…"
+            onChange={(e) => setMnemonicDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void saveMnemonic();
+              }
+              if (e.key === "Escape") setMnemonicDraft(null);
+            }}
+          />
+          <button className="mnemonic-link" onClick={() => void saveMnemonic()}>
+            save
+          </button>
+          <button className="mnemonic-link" onClick={() => setMnemonicDraft(null)}>
+            cancel
+          </button>
+        </>
+      ) : card.mnemonic ? (
+        struggling || mnemonicShown ? (
+          <>
+            <span className="mnemonic-text">{card.mnemonic}</span>
+            <button className="mnemonic-link" onClick={() => setMnemonicDraft(card.mnemonic ?? "")}>
+              edit
+            </button>
+          </>
+        ) : (
+          <button className="mnemonic-link" onClick={() => setMnemonicShown(true)}>
+            show mnemonic
+          </button>
+        )
+      ) : (
+        <button className="mnemonic-link" onClick={() => setMnemonicDraft("")}>
+          + mnemonic
+        </button>
+      )}
+    </div>
+  );
 
   // The structured-answer surface (pickers or typed input), shown in place of
   // "press Space to reveal"; after submit it re-renders as the marked result.
@@ -471,6 +544,7 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
             )}
           </>
         )}
+        {mnemonicRow}
       </div>
 
       {revealed && (

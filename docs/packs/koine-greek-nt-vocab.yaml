@@ -23,422 +23,1487 @@ cards:
   tags:
   - freq-50plus
   - article
+  variant_group: g3588
+- key: g3588-prod
+  front: the — type the Greek (article)
+  back: ὁ
+  answer:
+    kind: typed
+    accept:
+    - ὁ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3588
+  unlock:
+    sibling_stability: default
 - key: g2532
   front: καί
   back: KIGH · and, even, also, namely · conj · 8,973×
   tags:
   - freq-50plus
   - conj
+  variant_group: g2532
+- key: g2532-prod
+  front: and, even, also, namely — type the Greek (conj)
+  back: καί
+  answer:
+    kind: typed
+    accept:
+    - καί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2532
+  unlock:
+    sibling_stability: default
 - key: g846
   front: αὐτός
   back: ow-TOS · he, she, it, they, them, same · pron · 5,546×
   tags:
   - freq-50plus
   - pron
+  variant_group: g846
+- key: g846-prod
+  front: he, she, it, they, them, same — type the Greek (pron)
+  back: αὐτός
+  answer:
+    kind: typed
+    accept:
+    - αὐτός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g846
+  unlock:
+    sibling_stability: default
 - key: g4771
   front: σύ
   back: SOO · you · pron · 2,894×
   tags:
   - freq-50plus
   - pron
+  variant_group: g4771
+- key: g4771-prod
+  front: you — type the Greek (pron)
+  back: σύ
+  answer:
+    kind: typed
+    accept:
+    - σύ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4771
+  unlock:
+    sibling_stability: default
 - key: g1161
   front: δέ
   back: DEH · but, on the other hand, and · conj · 2,766×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1161
+- key: g1161-prod
+  front: but, on the other hand, and — type the Greek (conj)
+  back: δέ
+  answer:
+    kind: typed
+    accept:
+    - δέ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1161
+  unlock:
+    sibling_stability: default
 - key: g1722
   front: ἐν
   back: ehn · in, on, among · prep · 2,733×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1722
+- key: g1722-prod
+  front: in, on, among — type the Greek (prep)
+  back: ἐν
+  answer:
+    kind: typed
+    accept:
+    - ἐν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1722
+  unlock:
+    sibling_stability: default
 - key: g1473
   front: ἐγώ
   back: eh-GOH · I · pron · 2,572×
   tags:
   - freq-50plus
   - pron
+  variant_group: g1473
+- key: g1473-prod
+  front: I — type the Greek (pron)
+  back: ἐγώ
+  answer:
+    kind: typed
+    accept:
+    - ἐγώ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1473
+  unlock:
+    sibling_stability: default
 - key: g1510
   front: εἰμί
   back: ay-MIH · I am, exist · verb · 2,456×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1510
+- key: g1510-prod
+  front: I am, exist — type the Greek (verb)
+  back: εἰμί
+  answer:
+    kind: typed
+    accept:
+    - εἰμί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1510
+  unlock:
+    sibling_stability: default
 - key: g3004
   front: λέγω
   back: LEH-goh · I say, speak · verb · 2,345×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3004
+- key: g3004-prod
+  front: I say, speak — type the Greek (verb)
+  back: λέγω
+  answer:
+    kind: typed
+    accept:
+    - λέγω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3004
+  unlock:
+    sibling_stability: default
 - key: g1519
   front: εἰς
   back: ays · into, in, among, till, for · prep · 1,754×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1519
+- key: g1519-prod
+  front: into, in, among, till, for — type the Greek (prep)
+  back: εἰς
+  answer:
+    kind: typed
+    accept:
+    - εἰς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1519
+  unlock:
+    sibling_stability: default
 - key: g3756
   front: οὐ
   back: oo · no, not · adv · 1,605×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3756
+- key: g3756-prod
+  front: no, not — type the Greek (adv)
+  back: οὐ
+  answer:
+    kind: typed
+    accept:
+    - οὐ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3756
+  unlock:
+    sibling_stability: default
 - key: g3739
   front: ὅς
   back: HOS · who, which, what, that · rel. pron · 1,408×
   tags:
   - freq-50plus
   - rel-pron
+  variant_group: g3739
+- key: g3739-prod
+  front: who, which, what, that — type the Greek (rel. pron)
+  back: ὅς
+  answer:
+    kind: typed
+    accept:
+    - ὅς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3739
+  unlock:
+    sibling_stability: default
 - key: g3778
   front: οὗτος
   back: HOO-tos · this, he, she, it · dem. pron · 1,385×
   tags:
   - freq-50plus
   - dem-pron
+  variant_group: g3778
+- key: g3778-prod
+  front: this, he, she, it — type the Greek (dem. pron)
+  back: οὗτος
+  answer:
+    kind: typed
+    accept:
+    - οὗτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3778
+  unlock:
+    sibling_stability: default
 - key: g2316
   front: θεός, ου, ὁ/ἡ
   back: theh-OS · God, a god · noun · 1,307×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2316
+- key: g2316-prod
+  front: God, a god — type the Greek (noun)
+  back: θεός, ου, ὁ/ἡ
+  answer:
+    kind: typed
+    accept:
+    - θεός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2316
+  unlock:
+    sibling_stability: default
 - key: g3754
   front: ὅτι
   back: HO-tih · that, since, because · conj · 1,294×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3754
+- key: g3754-prod
+  front: that, since, because — type the Greek (conj)
+  back: ὅτι
+  answer:
+    kind: typed
+    accept:
+    - ὅτι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3754
+  unlock:
+    sibling_stability: default
 - key: g3956
   front: πᾶς, πάσα, πᾶν, gen. παντός, πάσης, παντός
   back: PAHS · all, the whole, every kind of · adj · 1,244×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3956
+- key: g3956-prod
+  front: all, the whole, every kind of — type the Greek (adj)
+  back: πᾶς, πάσα, πᾶν, gen. παντός, πάσης, παντός
+  answer:
+    kind: typed
+    accept:
+    - πᾶς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3956
+  unlock:
+    sibling_stability: default
 - key: g1063
   front: γάρ
   back: GAHR · for · conj · 1,039×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1063
+- key: g1063-prod
+  front: for — type the Greek (conj)
+  back: γάρ
+  answer:
+    kind: typed
+    accept:
+    - γάρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1063
+  unlock:
+    sibling_stability: default
 - key: g3361
   front: μή
   back: MAY · not, lest · adv · 1,036×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3361
+- key: g3361-prod
+  front: not, lest — type the Greek (adv)
+  back: μή
+  answer:
+    kind: typed
+    accept:
+    - μή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3361
+  unlock:
+    sibling_stability: default
 - key: g1537
   front: ἐκ
   back: ehk · from out, out from among, from · prep · 913×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1537
+- key: g1537-prod
+  front: from out, out from among, from — type the Greek (prep)
+  back: ἐκ
+  answer:
+    kind: typed
+    accept:
+    - ἐκ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1537
+  unlock:
+    sibling_stability: default
 - key: g2424
   front: Ἰησοῦς, οῦ, ὁ, acc. οῦν, dat. οῦ, voc. οῦ
   back: ih-ay-SOOS · Jesus · noun · 906×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2424
+- key: g2424-prod
+  front: Jesus — type the Greek (noun)
+  back: Ἰησοῦς, οῦ, ὁ, acc. οῦν, dat. οῦ, voc. οῦ
+  answer:
+    kind: typed
+    accept:
+    - Ἰησοῦς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2424
+  unlock:
+    sibling_stability: default
 - key: g1909
   front: ἐπί
   back: eh-PIH · on, to, against, on the basis of, at · prep · 885×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1909
+- key: g1909-prod
+  front: on, to, against, on the basis of, at — type the Greek (prep)
+  back: ἐπί
+  answer:
+    kind: typed
+    accept:
+    - ἐπί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1909
+  unlock:
+    sibling_stability: default
 - key: g2962
   front: κύριος, ου, ὁ
   back: KOO-rih-os · lord, Lord, master, sir · noun · 713×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2962
+- key: g2962-prod
+  front: lord, Lord, master, sir — type the Greek (noun)
+  back: κύριος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - κύριος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2962
+  unlock:
+    sibling_stability: default
 - key: g2192
   front: ἔχω
   back: EH-khoh · I have, hold, possess · verb · 706×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2192
+- key: g2192-prod
+  front: I have, hold, possess — type the Greek (verb)
+  back: ἔχω
+  answer:
+    kind: typed
+    accept:
+    - ἔχω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2192
+  unlock:
+    sibling_stability: default
 - key: g4314
   front: πρός
   back: PROS · to, towards, with · prep · 696×
   tags:
   - freq-50plus
   - prep
+  variant_group: g4314
+- key: g4314-prod
+  front: to, towards, with — type the Greek (prep)
+  back: πρός
+  answer:
+    kind: typed
+    accept:
+    - πρός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4314
+  unlock:
+    sibling_stability: default
 - key: g1096
   front: γίνομαι
   back: GIH-no-migh · I come into being, am born · verb · 667×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1096
+- key: g1096-prod
+  front: I come into being, am born — type the Greek (verb)
+  back: γίνομαι
+  answer:
+    kind: typed
+    accept:
+    - γίνομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1096
+  unlock:
+    sibling_stability: default
 - key: g1223
   front: διά
   back: dih-AH · through, on account of · prep · 666×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1223
+- key: g1223-prod
+  front: through, on account of — type the Greek (prep)
+  back: διά
+  answer:
+    kind: typed
+    accept:
+    - διά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1223
+  unlock:
+    sibling_stability: default
 - key: g2443
   front: ἵνα
   back: HIH-nah · in order that, so that · conj · 662×
   tags:
   - freq-50plus
   - conj
+  variant_group: g2443
+- key: g2443-prod
+  front: in order that, so that — type the Greek (conj)
+  back: ἵνα
+  answer:
+    kind: typed
+    accept:
+    - ἵνα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2443
+  unlock:
+    sibling_stability: default
 - key: g575
   front: ἀπό
   back: ah-PO · from, away from · prep · 644×
   tags:
   - freq-50plus
   - prep
+  variant_group: g575
+- key: g575-prod
+  front: from, away from — type the Greek (prep)
+  back: ἀπό
+  answer:
+    kind: typed
+    accept:
+    - ἀπό
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g575
+  unlock:
+    sibling_stability: default
 - key: g235
   front: ἀλλά
   back: ahl-LAH · but, except · conj · 638×
   tags:
   - freq-50plus
   - conj
+  variant_group: g235
+- key: g235-prod
+  front: but, except — type the Greek (conj)
+  back: ἀλλά
+  answer:
+    kind: typed
+    accept:
+    - ἀλλά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g235
+  unlock:
+    sibling_stability: default
 - key: g2064
   front: ἔρχομαι
   back: EHR-kho-migh · I come, go · verb · 631×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2064
+- key: g2064-prod
+  front: I come, go — type the Greek (verb)
+  back: ἔρχομαι
+  answer:
+    kind: typed
+    accept:
+    - ἔρχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2064
+  unlock:
+    sibling_stability: default
+- key: paradigm-article-nom-acc
+  type: cloze
+  cloze_text: 'Article — nom · acc (m f n): ὁ {{ἡ}} τό / οἱ {{αἱ}} τά — τόν {{τήν}} τό / τούς {{τάς}} τά'
+  tags:
+  - paradigm
 - key: g4160
   front: ποιέω
   back: poy-EH-oh · I do, make · verb · 568×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4160
+- key: g4160-prod
+  front: I do, make — type the Greek (verb)
+  back: ποιέω
+  answer:
+    kind: typed
+    accept:
+    - ποιέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4160
+  unlock:
+    sibling_stability: default
 - key: g5101
   front: τίς
   back: TIHS · who, which, what · pron · 554×
   tags:
   - freq-50plus
   - pron
+  variant_group: g5101
+- key: g5101-prod
+  front: who, which, what — type the Greek (pron)
+  back: τίς
+  answer:
+    kind: typed
+    accept:
+    - τίς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5101
+  unlock:
+    sibling_stability: default
 - key: g444
   front: ἄνθρωπος, ου, ὁ
   back: AHN-throh-pos · a man, one of the human race · noun · 550×
   tags:
   - freq-50plus
   - noun
+  variant_group: g444
+- key: g444-prod
+  front: a man, one of the human race — type the Greek (noun)
+  back: ἄνθρωπος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἄνθρωπος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g444
+  unlock:
+    sibling_stability: default
 - key: g5100
   front: τις
   back: tihs · any one, some one · pron · 530×
   tags:
   - freq-50plus
   - pron
+  variant_group: g5100
+- key: g5100-prod
+  front: any one, some one — type the Greek (pron)
+  back: τις
+  answer:
+    kind: typed
+    accept:
+    - τις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5100
+  unlock:
+    sibling_stability: default
 - key: g5547
   front: Χριστός, οῦ, ὁ
   back: khrihs-TOS · anointed, the Messiah, the Christ · noun · 528×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5547
+- key: paradigm-article-gen-dat
+  type: cloze
+  cloze_text: 'Article — gen · dat (m f n): τοῦ {{τῆς}} τοῦ / τῶν {{τῶν}} τῶν — τῷ {{τῇ}} τῷ / τοῖς {{ταῖς}} τοῖς'
+  tags:
+  - paradigm
+- key: g5547-prod
+  front: anointed, the Messiah, the Christ — type the Greek (noun)
+  back: Χριστός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Χριστός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5547
+  unlock:
+    sibling_stability: default
 - key: g5613
   front: ὡς
   back: hohs · as, like as, how, while, so that · conj · 503×
   tags:
   - freq-50plus
   - conj
+  variant_group: g5613
+- key: g5613-prod
+  front: as, like as, how, while, so that — type the Greek (conj)
+  back: ὡς
+  answer:
+    kind: typed
+    accept:
+    - ὡς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5613
+  unlock:
+    sibling_stability: default
 - key: g1487
   front: εἰ
   back: ay · if · conj · 502×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1487
+- key: g1487-prod
+  front: if — type the Greek (conj)
+  back: εἰ
+  answer:
+    kind: typed
+    accept:
+    - εἰ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1487
+  unlock:
+    sibling_stability: default
 - key: g3767
   front: οὖν
   back: OON · therefore, then · conj · 494×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3767
+- key: g3767-prod
+  front: therefore, then — type the Greek (conj)
+  back: οὖν
+  answer:
+    kind: typed
+    accept:
+    - οὖν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3767
+  unlock:
+    sibling_stability: default
 - key: g3708
   front: ὁράω
   back: ho-RAH-oh · I see, look upon, experience · verb · 476×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3708
+- key: g3708-prod
+  front: I see, look upon, experience — type the Greek (verb)
+  back: ὁράω
+  answer:
+    kind: typed
+    accept:
+    - ὁράω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3708
+  unlock:
+    sibling_stability: default
 - key: g3326
   front: μετά
   back: meh-TAH · with, after · prep · 470×
   tags:
   - freq-50plus
   - prep
+  variant_group: g3326
+- key: g3326-prod
+  front: with, after — type the Greek (prep)
+  back: μετά
+  answer:
+    kind: typed
+    accept:
+    - μετά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3326
+  unlock:
+    sibling_stability: default
 - key: g2596
   front: κατά
   back: kah-TAH · down from, against, according to, throughout, during · prep · 469×
   tags:
   - freq-50plus
   - prep
+  variant_group: g2596
+- key: g2596-prod
+  front: down from, against, according to, throughout, during — type the Greek (prep)
+  back: κατά
+  answer:
+    kind: typed
+    accept:
+    - κατά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2596
+  unlock:
+    sibling_stability: default
 - key: g191
   front: ἀκούω
   back: ah-KOO-oh · I hear, listen · verb · 427×
   tags:
   - freq-50plus
   - verb
+  variant_group: g191
+- key: paradigm-first-declension
+  type: cloze
+  cloze_text: '1st declension (γραφή): γραφή {{γραφῆς}} γραφῇ γραφήν / γραφαί γραφῶν {{γραφαῖς}} γραφάς'
+  tags:
+  - paradigm
+- key: g191-prod
+  front: I hear, listen — type the Greek (verb)
+  back: ἀκούω
+  answer:
+    kind: typed
+    accept:
+    - ἀκούω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g191
+  unlock:
+    sibling_stability: default
 - key: g1325
   front: δίδωμι
   back: DIH-doh-mih · I offer, give · verb · 415×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1325
+- key: g1325-prod
+  front: I offer, give — type the Greek (verb)
+  back: δίδωμι
+  answer:
+    kind: typed
+    accept:
+    - δίδωμι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1325
+  unlock:
+    sibling_stability: default
 - key: g4183
   front: πολύς, πολλή, πολύ, gen. πολλοῦ, ῆς, οῦ
   back: po-LOOS · much, many, often · adj · 415×
   tags:
   - freq-50plus
   - adj
+  variant_group: g4183
+- key: paradigm-second-declension
+  type: cloze
+  cloze_text: '2nd declension (λόγος): λόγος {{λόγου}} λόγῳ {{λόγον}} / λόγοι λόγων λόγοις {{λόγους}}'
+  tags:
+  - paradigm
+- key: g4183-prod
+  front: much, many, often — type the Greek (adj)
+  back: πολύς, πολλή, πολύ, gen. πολλοῦ, ῆς, οῦ
+  answer:
+    kind: typed
+    accept:
+    - πολύς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4183
+  unlock:
+    sibling_stability: default
 - key: g3962
   front: πατήρ, ατρός, ὁ
   back: pah-TAYR · father, Father, ancestor · noun · 413×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3962
+- key: g3962-prod
+  front: father, Father, ancestor — type the Greek (noun)
+  back: πατήρ, ατρός, ὁ
+  answer:
+    kind: typed
+    accept:
+    - πατήρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3962
+  unlock:
+    sibling_stability: default
 - key: g2250
   front: ἡμέρα, ας, ἡ
   back: hay-MEH-rah · a day · noun · 389×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2250
+- key: g2250-prod
+  front: a day — type the Greek (noun)
+  back: ἡμέρα, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἡμέρα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2250
+  unlock:
+    sibling_stability: default
 - key: g4151
   front: πνεῦμα, ατος, τό
   back: PNYOO-mah · wind, breath, spirit · noun · 379×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4151
+- key: g4151-prod
+  front: wind, breath, spirit — type the Greek (noun)
+  back: πνεῦμα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - πνεῦμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4151
+  unlock:
+    sibling_stability: default
 - key: g5207
   front: υἱός, οῦ, ὁ
   back: hwee-OS · a son, descendent · noun · 375×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5207
+- key: g5207-prod
+  front: a son, descendent — type the Greek (noun)
+  back: υἱός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - υἱός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5207
+  unlock:
+    sibling_stability: default
+- key: paradigm-eimi-present
+  type: cloze
+  cloze_text: 'εἰμί — present indicative: εἰμί {{εἶ}} ἐστίν / ἐσμέν {{ἐστέ}} εἰσίν'
+  tags:
+  - paradigm
 - key: g2228
   front: ἤ
   back: AY · or, than · conj · 346×
   tags:
   - freq-50plus
   - conj
+  variant_group: g2228
+- key: g2228-prod
+  front: or, than — type the Greek (conj)
+  back: ἤ
+  answer:
+    kind: typed
+    accept:
+    - ἤ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2228
+  unlock:
+    sibling_stability: default
 - key: g1520
   front: εἷς, μία, ἕν, gen. ἑνός, μιᾶς, ἑνός
   back: HAYS · one · adj · 342×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1520
+- key: g1520-prod
+  front: one — type the Greek (adj)
+  back: εἷς, μία, ἕν, gen. ἑνός, μιᾶς, ἑνός
+  answer:
+    kind: typed
+    accept:
+    - εἷς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1520
+  unlock:
+    sibling_stability: default
 - key: g80
   front: ἀδελφός, οῦ, ὁ
   back: ah-dehl-FOS · a brother · noun · 342×
   tags:
   - freq-50plus
   - noun
+  variant_group: g80
+- key: g80-prod
+  front: a brother — type the Greek (noun)
+  back: ἀδελφός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἀδελφός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g80
+  unlock:
+    sibling_stability: default
 - key: g1438
   front: ἑαυτοῦ
   back: heh-ow-TOO · himself, herself, itself · pron · 333×
   tags:
   - freq-50plus
   - pron
+  variant_group: g1438
+- key: g1438-prod
+  front: himself, herself, itself — type the Greek (pron)
+  back: ἑαυτοῦ
+  answer:
+    kind: typed
+    accept:
+    - ἑαυτοῦ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1438
+  unlock:
+    sibling_stability: default
 - key: g4012
   front: περί
   back: peh-RIH · about, concerning, around · prep · 332×
   tags:
   - freq-50plus
   - prep
+  variant_group: g4012
+- key: paradigm-eimi-imperfect
+  type: cloze
+  cloze_text: 'εἰμί — imperfect indicative: ἤμην {{ἦς}} ἦν / ἦμεν ἦτε {{ἦσαν}}'
+  tags:
+  - paradigm
+- key: g4012-prod
+  front: about, concerning, around — type the Greek (prep)
+  back: περί
+  answer:
+    kind: typed
+    accept:
+    - περί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4012
+  unlock:
+    sibling_stability: default
 - key: g1437
   front: ἐάν
   back: eh-AHN · if · conj · 331×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1437
+- key: g1437-prod
+  front: if — type the Greek (conj)
+  back: ἐάν
+  answer:
+    kind: typed
+    accept:
+    - ἐάν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1437
+  unlock:
+    sibling_stability: default
 - key: g3056
   front: λόγος, ου, ὁ
   back: LO-gos · a word, speech, divine utterance, analogy · noun · 330×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3056
+- key: g3056-prod
+  front: a word, speech, divine utterance, analogy — type the Greek (noun)
+  back: λόγος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - λόγος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3056
+  unlock:
+    sibling_stability: default
 - key: g2980
   front: λαλέω
   back: lah-LEH-oh · I speak, say · verb · 297×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2980
+- key: g2980-prod
+  front: I speak, say — type the Greek (verb)
+  back: λαλέω
+  answer:
+    kind: typed
+    accept:
+    - λαλέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2980
+  unlock:
+    sibling_stability: default
 - key: g1492
   front: οἶδα
   back: OY-dah · I know, remember · verb · 296×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1492
+- key: g1492-prod
+  front: I know, remember — type the Greek (verb)
+  back: οἶδα
+  answer:
+    kind: typed
+    accept:
+    - οἶδα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1492
+  unlock:
+    sibling_stability: default
 - key: g3772
   front: οὐρανός, οῦ, ὁ
   back: oo-rah-NOS · the sky, the heaven · noun · 273×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3772
+- key: g3772-prod
+  front: the sky, the heaven — type the Greek (noun)
+  back: οὐρανός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - οὐρανός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3772
+  unlock:
+    sibling_stability: default
 - key: g3101
   front: μαθητής, οῦ, ὁ
   back: mah-thay-TAYS · a learner, disciple, pupil · noun · 262×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3101
+- key: g3101-prod
+  front: a learner, disciple, pupil — type the Greek (noun)
+  back: μαθητής, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - μαθητής
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3101
+  unlock:
+    sibling_stability: default
 - key: g2983
   front: λαμβάνω
   back: lahm-BAH-noh · I receive, take · verb · 258×
   tags:
   - freq-50plus
   - verb
-- key: paradigm-article-nom-acc
-  type: cloze
-  cloze_text: 'Article — nom · acc (m f n): ὁ {{ἡ}} τό / οἱ {{αἱ}} τά — τόν {{τήν}} τό / τούς {{τάς}} τά'
+  variant_group: g2983
+- key: g2983-prod
+  front: I receive, take — type the Greek (verb)
+  back: λαμβάνω
+  answer:
+    kind: typed
+    accept:
+    - λαμβάνω
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g2983
+  unlock:
+    sibling_stability: default
 - key: g1093
   front: γῆ, ῆς, ἡ
   back: GAY · the earth, soil, land · noun · 248×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1093
+- key: g1093-prod
+  front: the earth, soil, land — type the Greek (noun)
+  back: γῆ, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - γῆ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1093
+  unlock:
+    sibling_stability: default
 - key: g4102
   front: πίστις, εως, ἡ
   back: PIHS-tihs · faith, belief, trust · noun · 242×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4102
+- key: g4102-prod
+  front: faith, belief, trust — type the Greek (noun)
+  back: πίστις, εως, ἡ
+  answer:
+    kind: typed
+    accept:
+    - πίστις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4102
+  unlock:
+    sibling_stability: default
 - key: g1565
   front: ἐκεῖνος
   back: eh-KAY-nos · that, that one there, yonder · dem. pron · 242×
   tags:
   - freq-50plus
   - dem-pron
+  variant_group: g1565
+- key: g1565-prod
+  front: that, that one there, yonder — type the Greek (dem. pron)
+  back: ἐκεῖνος
+  answer:
+    kind: typed
+    accept:
+    - ἐκεῖνος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1565
+  unlock:
+    sibling_stability: default
 - key: g4100
   front: πιστεύω
   back: pihs-TYOO-oh · I believe, have faith in · verb · 241×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4100
+- key: g4100-prod
+  front: I believe, have faith in — type the Greek (verb)
+  back: πιστεύω
+  answer:
+    kind: typed
+    accept:
+    - πιστεύω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4100
+  unlock:
+    sibling_stability: default
 - key: g3173
   front: μέγας, μεγάλη, μέγα
   back: MEH-gahs · large, great · adj · 240×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3173
+- key: g3173-prod
+  front: large, great — type the Greek (adj)
+  back: μέγας, μεγάλη, μέγα
+  answer:
+    kind: typed
+    accept:
+    - μέγας
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3173
+  unlock:
+    sibling_stability: default
 - key: g40
   front: ἅγιος, α, ον
   back: HAH-gih-os · set apart, holy, sacred · adj · 233×
   tags:
   - freq-50plus
   - adj
+  variant_group: g40
+- key: g40-prod
+  front: set apart, holy, sacred — type the Greek (adj)
+  back: ἅγιος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - ἅγιος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g40
+  unlock:
+    sibling_stability: default
 - key: g3762
   front: οὐδείς/οὐθενός, οὐδεμία, οὐδέν/οὐθέν
   back: oo-DAYS · no one, none, nothing · adj · 232×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3762
+- key: g3762-prod
+  front: no one, none, nothing — type the Greek (adj)
+  back: οὐδείς/οὐθενός, οὐδεμία, οὐδέν/οὐθέν
+  answer:
+    kind: typed
+    accept:
+    - οὐδείς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3762
+  unlock:
+    sibling_stability: default
+- key: paradigm-ego
+  type: cloze
+  cloze_text: 'ἐγώ — declension: ἐγώ {{μου}} μοι με / ἡμεῖς ἡμῶν {{ἡμῖν}} ἡμᾶς'
+  tags:
+  - paradigm
 - key: g611
   front: ἀποκρίνομαι
   back: ah-pok-RIH-no-migh · I answer, reply · verb · 232×
   tags:
   - freq-50plus
   - verb
+  variant_group: g611
+- key: g611-prod
+  front: I answer, reply — type the Greek (verb)
+  back: ἀποκρίνομαι
+  answer:
+    kind: typed
+    accept:
+    - ἀποκρίνομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g611
+  unlock:
+    sibling_stability: default
 - key: g3686
   front: ὄνομα, ατος, τό
   back: O-no-mah · name, character, reputation · noun · 229×
   tags:
   - freq-50plus
   - noun
-- key: paradigm-article-gen-dat
+  variant_group: g3686
+- key: g3686-prod
+  front: name, character, reputation — type the Greek (noun)
+  back: ὄνομα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - ὄνομα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3686
+  unlock:
+    sibling_stability: default
+- key: paradigm-su
   type: cloze
-  cloze_text: 'Article — gen · dat (m f n): τοῦ {{τῆς}} τοῦ / τῶν {{τῶν}} τῶν — τῷ {{τῇ}} τῷ / τοῖς {{ταῖς}} τοῖς'
+  cloze_text: 'σύ — declension: σύ σου {{σοι}} σε / ὑμεῖς {{ὑμῶν}} ὑμῖν ὑμᾶς'
   tags:
   - paradigm
 - key: g1097
@@ -447,964 +1512,3274 @@ cards:
   tags:
   - freq-50plus
   - verb
+  variant_group: g1097
+- key: g1097-prod
+  front: I come to know, learn, realize — type the Greek (verb)
+  back: γινώσκω
+  answer:
+    kind: typed
+    accept:
+    - γινώσκω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1097
+  unlock:
+    sibling_stability: default
 - key: g5259
   front: ὑπό
   back: hoo-PO · by, under, about · prep · 220×
   tags:
   - freq-50plus
   - prep
+  variant_group: g5259
+- key: g5259-prod
+  front: by, under, about — type the Greek (prep)
+  back: ὑπό
+  answer:
+    kind: typed
+    accept:
+    - ὑπό
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5259
+  unlock:
+    sibling_stability: default
 - key: g435
   front: ἀνήρ, ἀνδρός, ὁ
   back: ah-NAYR · a male human being, a man · noun · 216×
   tags:
   - freq-50plus
   - noun
+  variant_group: g435
+- key: g435-prod
+  front: a male human being, a man — type the Greek (noun)
+  back: ἀνήρ, ἀνδρός, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἀνήρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g435
+  unlock:
+    sibling_stability: default
 - key: g1831
   front: ἐξέρχομαι
   back: eh-KSEHR-kho-migh · I go out, come out · verb · 216×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1831
+- key: g1831-prod
+  front: I go out, come out — type the Greek (verb)
+  back: ἐξέρχομαι
+  answer:
+    kind: typed
+    accept:
+    - ἐξέρχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1831
+  unlock:
+    sibling_stability: default
 - key: g5037
   front: τέ
   back: TEH · and, both · conj · 213×
   tags:
   - freq-50plus
   - conj
+  variant_group: g5037
+- key: g5037-prod
+  front: and, both — type the Greek (conj)
+  back: τέ
+  answer:
+    kind: typed
+    accept:
+    - τέ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5037
+  unlock:
+    sibling_stability: default
 - key: g1135
   front: γυνή, αικός, ἡ
   back: goo-NAY · a woman, wife, my lady · noun · 212×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1135
+- key: g1135-prod
+  front: a woman, wife, my lady — type the Greek (noun)
+  back: γυνή, αικός, ἡ
+  answer:
+    kind: typed
+    accept:
+    - γυνή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1135
+  unlock:
+    sibling_stability: default
 - key: g1410
   front: δύναμαι
   back: DOO-nah-migh · I am powerful, am able · verb · 209×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1410
+- key: g1410-prod
+  front: I am powerful, am able — type the Greek (verb)
+  back: δύναμαι
+  answer:
+    kind: typed
+    accept:
+    - δύναμαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1410
+  unlock:
+    sibling_stability: default
+- key: paradigm-autos
+  type: cloze
+  cloze_text: 'αὐτός — nominative (m f n): αὐτός {{αὐτή}} αὐτό / αὐτοί αὐταί {{αὐτά}}'
+  tags:
+  - paradigm
 - key: g2309
   front: θέλω
   back: THEH-loh · I will, wish, desire · verb · 208×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2309
+- key: g2309-prod
+  front: I will, wish, desire — type the Greek (verb)
+  back: θέλω
+  answer:
+    kind: typed
+    accept:
+    - θέλω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2309
+  unlock:
+    sibling_stability: default
 - key: g3779
   front: οὕτω(ς)
   back: HOO-tohs · thus, so, in this manner · adv · 207×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3779
+- key: g3779-prod
+  front: thus, so, in this manner — type the Greek (adv)
+  back: οὕτω(ς)
+  answer:
+    kind: typed
+    accept:
+    - οὕτω(ς)
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3779
+  unlock:
+    sibling_stability: default
 - key: g2400
   front: ἰδού
   back: ih-DOO · See! Lo! Behold! Look! · particle · 200×
   tags:
   - freq-50plus
   - particle
+  variant_group: g2400
+- key: g2400-prod
+  front: See! Lo! Behold! Look! — type the Greek (particle)
+  back: ἰδού
+  answer:
+    kind: typed
+    accept:
+    - ἰδού
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2400
+  unlock:
+    sibling_stability: default
 - key: g2453
   front: Ἰουδαῖος, α, ον
   back: ih-oo-DIGH-os · Jewish · adj · 194×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2453
+- key: g2453-prod
+  front: Jewish — type the Greek (adj)
+  back: Ἰουδαῖος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - Ἰουδαῖος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2453
+  unlock:
+    sibling_stability: default
 - key: g1525
   front: εἰσέρχομαι
   back: ay-SEHR-kho-migh · I go in, come in, enter · verb · 193×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1525
+- key: g1525-prod
+  front: I go in, come in, enter — type the Greek (verb)
+  back: εἰσέρχομαι
+  answer:
+    kind: typed
+    accept:
+    - εἰσέρχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1525
+  unlock:
+    sibling_stability: default
 - key: g3551
   front: νόμος, ου, ὁ
   back: NO-mos · a law, the Mosaic Law · noun · 193×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3551
+- key: g3551-prod
+  front: a law, the Mosaic Law — type the Greek (noun)
+  back: νόμος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - νόμος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3551
+  unlock:
+    sibling_stability: default
 - key: g3844
   front: παρά
   back: pah-RAH · from, in the presence of · prep · 193×
   tags:
   - freq-50plus
   - prep
-- key: paradigm-first-declension
-  type: cloze
-  cloze_text: '1st declension (γραφή): γραφή {{γραφῆς}} γραφῇ γραφήν / γραφαί γραφῶν {{γραφαῖς}} γραφάς'
+  variant_group: g3844
+- key: g3844-prod
+  front: from, in the presence of — type the Greek (prep)
+  back: παρά
+  answer:
+    kind: typed
+    accept:
+    - παρά
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g3844
+  unlock:
+    sibling_stability: default
 - key: g1125
   front: γράφω
   back: GRAH-foh · I write · verb · 190×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1125
+- key: g1125-prod
+  front: I write — type the Greek (verb)
+  back: γράφω
+  answer:
+    kind: typed
+    accept:
+    - γράφω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1125
+  unlock:
+    sibling_stability: default
 - key: g2889
   front: κόσμος, ου, ὁ
   back: KOS-mos · the world, universe · noun · 185×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2889
+- key: g2889-prod
+  front: the world, universe — type the Greek (noun)
+  back: κόσμος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - κόσμος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2889
+  unlock:
+    sibling_stability: default
 - key: g2531
   front: καθώς
   back: kah-THOHS · just as, as · conj · 182×
   tags:
   - freq-50plus
   - conj
+  variant_group: g2531
+- key: g2531-prod
+  front: just as, as — type the Greek (conj)
+  back: καθώς
+  answer:
+    kind: typed
+    accept:
+    - καθώς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2531
+  unlock:
+    sibling_stability: default
 - key: g3303
   front: μέν
   back: MEHN · truly, indeed · conj · 178×
   tags:
   - freq-50plus
   - conj
-- key: paradigm-second-declension
-  type: cloze
-  cloze_text: '2nd declension (λόγος): λόγος {{λόγου}} λόγῳ {{λόγον}} / λόγοι λόγων λόγοις {{λόγους}}'
+  variant_group: g3303
+- key: g3303-prod
+  front: truly, indeed — type the Greek (conj)
+  back: μέν
+  answer:
+    kind: typed
+    accept:
+    - μέν
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g3303
+  unlock:
+    sibling_stability: default
 - key: g2147
   front: εὑρίσκω
   back: hyoo-RIHS-koh · I find · verb · 176×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2147
+- key: g2147-prod
+  front: I find — type the Greek (verb)
+  back: εὑρίσκω
+  answer:
+    kind: typed
+    accept:
+    - εὑρίσκω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2147
+  unlock:
+    sibling_stability: default
 - key: g5495
   front: χείρ, ειρός, ἡ
   back: KHAYR · a hand · noun · 176×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5495
+- key: g5495-prod
+  front: a hand — type the Greek (noun)
+  back: χείρ, ειρός, ἡ
+  answer:
+    kind: typed
+    accept:
+    - χείρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5495
+  unlock:
+    sibling_stability: default
 - key: g32
   front: ἄγγελος, ου, ὁ
   back: AHN-geh-los · an angel, messenger · noun · 175×
   tags:
   - freq-50plus
   - noun
+  variant_group: g32
+- key: g32-prod
+  front: an angel, messenger — type the Greek (noun)
+  back: ἄγγελος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἄγγελος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g32
+  unlock:
+    sibling_stability: default
 - key: g3793
   front: ὄχλος, ου, ὁ
   back: OKH-los · a crowd · noun · 174×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3793
+- key: g3793-prod
+  front: a crowd — type the Greek (noun)
+  back: ὄχλος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ὄχλος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3793
+  unlock:
+    sibling_stability: default
 - key: g182
   front: ἁμαρτία, ας, ἡ
   back: hah-mahr-TIH-ah · a sin · noun · 172×
   tags:
   - freq-50plus
   - noun
+  variant_group: g182
+- key: g182-prod
+  front: a sin — type the Greek (noun)
+  back: ἁμαρτία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἁμαρτία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g182
+  unlock:
+    sibling_stability: default
 - key: g302
   front: ἄν
   back: AHN · an untranslatable word that makes a statement contingent · particle · 171×
   tags:
   - freq-50plus
   - particle
+  variant_group: g302
+- key: g302-prod
+  front: an untranslatable word that makes a statement contingent — type the Greek (particle)
+  back: ἄν
+  answer:
+    kind: typed
+    accept:
+    - ἄν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g302
+  unlock:
+    sibling_stability: default
 - key: g2041
   front: ἔργον, ου, τό
   back: EHR-gon · work, labor, action, deed · noun · 169×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2041
+- key: g2041-prod
+  front: work, labor, action, deed — type the Greek (noun)
+  back: ἔργον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - ἔργον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2041
+  unlock:
+    sibling_stability: default
 - key: g1391
   front: δόξα, ης, ἡ
   back: DO-ksah · honor, renown, glory splendor · noun · 165×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1391
+- key: g1391-prod
+  front: honor, renown, glory splendor — type the Greek (noun)
+  back: δόξα, ης, ἡ
+  answer:
+    kind: typed
+    accept:
+    - δόξα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1391
+  unlock:
+    sibling_stability: default
 - key: g932
   front: βασιλεία, ας, ἡ
   back: bah-sih-LAY-ah · kingship, sovereignty, authority, rule, kingdom · noun · 162×
   tags:
   - freq-50plus
   - noun
-- key: paradigm-eimi-present
+  variant_group: g932
+- key: paradigm-pres-act-ind
   type: cloze
-  cloze_text: 'εἰμί — present indicative: εἰμί {{εἶ}} ἐστίν / ἐσμέν {{ἐστέ}} εἰσίν'
+  cloze_text: 'Present active indicative (λύω): λύω {{λύεις}} λύει / λύομεν λύετε {{λύουσι(ν)}}'
   tags:
   - paradigm
+- key: g932-prod
+  front: kingship, sovereignty, authority, rule, kingdom — type the Greek (noun)
+  back: βασιλεία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - βασιλεία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g932
+  unlock:
+    sibling_stability: default
 - key: g4172
   front: πόλις, εως, ἡ
   back: PO-lihs · a city · noun · 162×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4172
+- key: g4172-prod
+  front: a city — type the Greek (noun)
+  back: πόλις, εως, ἡ
+  answer:
+    kind: typed
+    accept:
+    - πόλις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4172
+  unlock:
+    sibling_stability: default
 - key: g1484
   front: ἔθνος, ους, τό
   back: EHTH-nos · a race, people, the Gentiles · noun · 160×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1484
+- key: g1484-prod
+  front: a race, people, the Gentiles — type the Greek (noun)
+  back: ἔθνος, ους, τό
+  answer:
+    kind: typed
+    accept:
+    - ἔθνος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1484
+  unlock:
+    sibling_stability: default
 - key: g5119
   front: τότε
   back: TO-teh · then · adv · 159×
   tags:
   - freq-50plus
   - adv
+  variant_group: g5119
+- key: g5119-prod
+  front: then — type the Greek (adv)
+  back: τότε
+  answer:
+    kind: typed
+    accept:
+    - τότε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5119
+  unlock:
+    sibling_stability: default
 - key: g3972
   front: Παῦλος, ου, ὁ
   back: POW-los · Paul · noun · 158×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3972
+- key: g3972-prod
+  front: Paul — type the Greek (noun)
+  back: Παῦλος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Παῦλος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3972
+  unlock:
+    sibling_stability: default
 - key: g2068
   front: ἐσθίω
   back: ehs-THIH-oh · I eat · verb · 157×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2068
+- key: g2068-prod
+  front: I eat — type the Greek (verb)
+  back: ἐσθίω
+  answer:
+    kind: typed
+    accept:
+    - ἐσθίω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2068
+  unlock:
+    sibling_stability: default
 - key: g4074
   front: Πέτρος, ου, ὁ
   back: PEHT-ros · Peter · noun · 156×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4074
+- key: g4074-prod
+  front: Peter — type the Greek (noun)
+  back: Πέτρος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Πέτρος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4074
+  unlock:
+    sibling_stability: default
 - key: g2588
   front: καρδία, ας, ἡ
   back: kahr-DIH-ah · the heart, inner life, intention · noun · 156×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2588
+- key: g2588-prod
+  front: the heart, inner life, intention — type the Greek (noun)
+  back: καρδία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - καρδία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2588
+  unlock:
+    sibling_stability: default
 - key: g5485
   front: χάρις, ιτος, ἡ
   back: KHAH-rihs · grace, favor, kindness · noun · 155×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5485
+- key: g5485-prod
+  front: grace, favor, kindness — type the Greek (noun)
+  back: χάρις, ιτος, ἡ
+  answer:
+    kind: typed
+    accept:
+    - χάρις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5485
+  unlock:
+    sibling_stability: default
 - key: g1210
   front: δέω
   back: DEH-oh · I bind · verb · 154×
   tags:
   - freq-50plus
   - verb
-- key: paradigm-eimi-imperfect
-  type: cloze
-  cloze_text: 'εἰμί — imperfect indicative: ἤμην {{ἦς}} ἦν / ἦμεν ἦτε {{ἦσαν}}'
+  variant_group: g1210
+- key: g1210-prod
+  front: I bind — type the Greek (verb)
+  back: δέω
+  answer:
+    kind: typed
+    accept:
+    - δέω
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g1210
+  unlock:
+    sibling_stability: default
 - key: g243
   front: ἄλλος, η, ον
   back: AHL-los · other, another, different · adj · 154×
   tags:
   - freq-50plus
   - adj
+  variant_group: g243
+- key: g243-prod
+  front: other, another, different — type the Greek (adj)
+  back: ἄλλος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - ἄλλος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g243
+  unlock:
+    sibling_stability: default
 - key: g4413
   front: πρῶτος
   back: PROH-tos · first, before · adj · 153×
   tags:
   - freq-50plus
   - adj
+  variant_group: g4413
+- key: g4413-prod
+  front: first, before — type the Greek (adj)
+  back: πρῶτος
+  answer:
+    kind: typed
+    accept:
+    - πρῶτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4413
+  unlock:
+    sibling_stability: default
 - key: g2476
   front: ἵστημι
   back: HIHS-tay-mih · I cause to stand, stand · verb · 153×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2476
+- key: g2476-prod
+  front: I cause to stand, stand — type the Greek (verb)
+  back: ἵστημι
+  answer:
+    kind: typed
+    accept:
+    - ἵστημι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2476
+  unlock:
+    sibling_stability: default
 - key: g4198
   front: πορεύομαι
   back: po-RYOO-o-migh · I travel, journey, go · verb · 150×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4198
+- key: g4198-prod
+  front: I travel, journey, go — type the Greek (verb)
+  back: πορεύομαι
+  answer:
+    kind: typed
+    accept:
+    - πορεύομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4198
+  unlock:
+    sibling_stability: default
 - key: g5228
   front: ὑπέρ
   back: hoo-PEHR · in behalf of, above · prep · 150×
   tags:
   - freq-50plus
   - prep
+  variant_group: g5228
+- key: g5228-prod
+  front: in behalf of, above — type the Greek (prep)
+  back: ὑπέρ
+  answer:
+    kind: typed
+    accept:
+    - ὑπέρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5228
+  unlock:
+    sibling_stability: default
 - key: g2564
   front: καλέω
   back: kah-LEH-oh · I call, invite, name · verb · 148×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2564
+- key: g2564-prod
+  front: I call, invite, name — type the Greek (verb)
+  back: καλέω
+  answer:
+    kind: typed
+    accept:
+    - καλέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2564
+  unlock:
+    sibling_stability: default
 - key: g4561
   front: σάρξ, αρκός, ἡ
   back: SAHRKS · flesh, body · noun · 147×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4561
+- key: g4561-prod
+  front: flesh, body — type the Greek (noun)
+  back: σάρξ, αρκός, ἡ
+  answer:
+    kind: typed
+    accept:
+    - σάρξ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4561
+  unlock:
+    sibling_stability: default
 - key: g3568
   front: νῦν
   back: NOON · now, already, at present · adv · 145×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3568
+- key: g3568-prod
+  front: now, already, at present — type the Greek (adv)
+  back: νῦν
+  answer:
+    kind: typed
+    accept:
+    - νῦν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3568
+  unlock:
+    sibling_stability: default
 - key: g2193
   front: ἕως
   back: HEH-ohs · until, as far as · prep · 145×
   tags:
   - freq-50plus
   - prep
+  variant_group: g2193
+- key: g2193-prod
+  front: until, as far as — type the Greek (prep)
+  back: ἕως
+  answer:
+    kind: typed
+    accept:
+    - ἕως
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2193
+  unlock:
+    sibling_stability: default
 - key: g4396
   front: προφήτης, ου, ὁ
   back: pro-FAY-tays · a prophet, poet · noun · 144×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4396
+- key: g4396-prod
+  front: a prophet, poet — type the Greek (noun)
+  back: προφήτης, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - προφήτης
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4396
+  unlock:
+    sibling_stability: default
+- key: paradigm-pres-mp-ind
+  type: cloze
+  cloze_text: 'Present middle/passive indicative (λύω): λύομαι {{λύῃ}} λύεται / λυόμεθα {{λύεσθε}} λύονται'
+  tags:
+  - paradigm
 - key: g3748
   front: ὅστις
   back: HOS-tihs · whosoever, whichsoever, whatsoever · rel. pron · 144×
   tags:
   - freq-50plus
   - rel-pron
+  variant_group: g3748
+- key: g3748-prod
+  front: whosoever, whichsoever, whatsoever — type the Greek (rel. pron)
+  back: ὅστις
+  answer:
+    kind: typed
+    accept:
+    - ὅστις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3748
+  unlock:
+    sibling_stability: default
 - key: g25
   front: ἀγαπάω
   back: ah-gah-PAH-oh · I love · verb · 143×
   tags:
   - freq-50plus
   - verb
+  variant_group: g25
+- key: g25-prod
+  front: I love — type the Greek (verb)
+  back: ἀγαπάω
+  answer:
+    kind: typed
+    accept:
+    - ἀγαπάω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g25
+  unlock:
+    sibling_stability: default
 - key: g863
   front: ἀφίημι
   back: ah-FIH-ay-mih · I send away, release, remit, forgive, permit · verb · 143×
   tags:
   - freq-50plus
   - verb
+  variant_group: g863
+- key: g863-prod
+  front: I send away, release, remit, forgive, permit — type the Greek (verb)
+  back: ἀφίημι
+  answer:
+    kind: typed
+    accept:
+    - ἀφίημι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g863
+  unlock:
+    sibling_stability: default
 - key: g1453
   front: ἐγείρω
   back: eh-GAY-roh · I wake, arouse, raise up · verb · 143×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1453
+- key: g1453-prod
+  front: I wake, arouse, raise up — type the Greek (verb)
+  back: ἐγείρω
+  answer:
+    kind: typed
+    accept:
+    - ἐγείρω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1453
+  unlock:
+    sibling_stability: default
 - key: g3761
   front: οὐδέ
   back: oo-DEH · neither, nor, not even · conj · 142×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3761
+- key: g3761-prod
+  front: neither, nor, not even — type the Greek (conj)
+  back: οὐδέ
+  answer:
+    kind: typed
+    accept:
+    - οὐδέ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3761
+  unlock:
+    sibling_stability: default
 - key: g4983
   front: σῶμα, ατος, τό
   back: SOH-mah · body, flesh · noun · 142×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4983
+- key: g4983-prod
+  front: body, flesh — type the Greek (noun)
+  back: σῶμα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - σῶμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4983
+  unlock:
+    sibling_stability: default
 - key: g2992
   front: λαός, οῦ, ὁ
   back: lah-OS · a people, the crowd · noun · 141×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2992
+- key: g2992-prod
+  front: a people, the crowd — type the Greek (noun)
+  back: λαός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - λαός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2992
+  unlock:
+    sibling_stability: default
 - key: g2198
   front: ζάω
   back: DZAH-oh · I live · verb · 140×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2198
+- key: g2198-prod
+  front: I live — type the Greek (verb)
+  back: ζάω
+  answer:
+    kind: typed
+    accept:
+    - ζάω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2198
+  unlock:
+    sibling_stability: default
 - key: g3825
   front: πάλιν
   back: PAH-lihn · again, further, on the other hand · adv · 139×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3825
+- key: g3825-prod
+  front: again, further, on the other hand — type the Greek (adv)
+  back: πάλιν
+  answer:
+    kind: typed
+    accept:
+    - πάλιν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3825
+  unlock:
+    sibling_stability: default
 - key: g5456
   front: φωνή, ῆς, ἡ
   back: foh-NAY · a sound, noise, voice · noun · 139×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5456
+- key: g5456-prod
+  front: a sound, noise, voice — type the Greek (noun)
+  back: φωνή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - φωνή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5456
+  unlock:
+    sibling_stability: default
 - key: g1417
   front: δύο
   back: DOO-o · two · adj · 135×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1417
+- key: g1417-prod
+  front: two — type the Greek (adj)
+  back: δύο
+  answer:
+    kind: typed
+    accept:
+    - δύο
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1417
+  unlock:
+    sibling_stability: default
 - key: g2222
   front: ζωή, ῆς, ἡ
   back: dzoh-AY · life · noun · 135×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2222
+- key: g2222-prod
+  front: life — type the Greek (noun)
+  back: ζωή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ζωή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2222
+  unlock:
+    sibling_stability: default
 - key: g2491
   front: Ἰωάννης, ου, ὁ
   back: ih-oh-AHN-nays · John · noun · 135×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2491
+- key: g2491-prod
+  front: John — type the Greek (noun)
+  back: Ἰωάννης, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Ἰωάννης
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2491
+  unlock:
+    sibling_stability: default
 - key: g991
   front: βλέπω
   back: BLEH-poh · I look, see · verb · 133×
   tags:
   - freq-50plus
   - verb
+  variant_group: g991
+- key: g991-prod
+  front: I look, see — type the Greek (verb)
+  back: βλέπω
+  answer:
+    kind: typed
+    accept:
+    - βλέπω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g991
+  unlock:
+    sibling_stability: default
 - key: g649
   front: ἀποστέλλω
   back: ah-pos-TEHL-loh · I send forth, send, send away, dismiss · verb · 132×
   tags:
   - freq-50plus
   - verb
+  variant_group: g649
+- key: g649-prod
+  front: I send forth, send, send away, dismiss — type the Greek (verb)
+  back: ἀποστέλλω
+  answer:
+    kind: typed
+    accept:
+    - ἀποστέλλω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g649
+  unlock:
+    sibling_stability: default
 - key: g4862
   front: σύν
   back: SOON · with · prep · 129×
   tags:
   - freq-50plus
   - prep
+  variant_group: g4862
+- key: g4862-prod
+  front: with — type the Greek (prep)
+  back: σύν
+  answer:
+    kind: typed
+    accept:
+    - σύν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4862
+  unlock:
+    sibling_stability: default
 - key: g3498
   front: νεκρός, ου, ὁ
   back: nehk-ROS · dead, a corpse · adj · 128×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3498
+- key: g3498-prod
+  front: dead, a corpse — type the Greek (adj)
+  back: νεκρός, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - νεκρός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3498
+  unlock:
+    sibling_stability: default
 - key: g281
   front: ἀμήν
   back: ah-MAYN · verily, truly, amen, so let it be · particle · 128×
   tags:
   - freq-50plus
   - particle
+  variant_group: g281
+- key: g281-prod
+  front: verily, truly, amen, so let it be — type the Greek (particle)
+  back: ἀμήν
+  answer:
+    kind: typed
+    accept:
+    - ἀμήν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g281
+  unlock:
+    sibling_stability: default
 - key: g1401
   front: δοῦλος, ου, ὁ
   back: DOO-los · a male slave · noun · 126×
   tags:
   - freq-50plus
   - noun
-- key: paradigm-ego
-  type: cloze
-  cloze_text: 'ἐγώ — declension: ἐγώ {{μου}} μοι με / ἡμεῖς ἡμῶν {{ἡμῖν}} ἡμᾶς'
+  variant_group: g1401
+- key: g1401-prod
+  front: a male slave — type the Greek (noun)
+  back: δοῦλος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - δοῦλος
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g1401
+  unlock:
+    sibling_stability: default
 - key: g3752
   front: ὅταν
   back: HO-tahn · when, whensoever · conj · 123×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3752
+- key: paradigm-fut-act-ind
+  type: cloze
+  cloze_text: 'Future active indicative (λύω): λύσω λύσεις {{λύσει}} / λύσομεν {{λύσετε}} λύσουσι(ν)'
+  tags:
+  - paradigm
+- key: g3752-prod
+  front: when, whensoever — type the Greek (conj)
+  back: ὅταν
+  answer:
+    kind: typed
+    accept:
+    - ὅταν
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3752
+  unlock:
+    sibling_stability: default
 - key: g165
   front: αἰών, ῶνος, ὁ
   back: eye-OHN · an age, a cycle of time · noun · 122×
   tags:
   - freq-50plus
   - noun
+  variant_group: g165
+- key: g165-prod
+  front: an age, a cycle of time — type the Greek (noun)
+  back: αἰών, ῶνος, ὁ
+  answer:
+    kind: typed
+    accept:
+    - αἰών
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g165
+  unlock:
+    sibling_stability: default
 - key: g749
   front: ἀρχιερεύς, έως, ὁ
   back: ahr-khih-eh-RYOOS · high priest, chief priest · noun · 122×
   tags:
   - freq-50plus
   - noun
+  variant_group: g749
+- key: g749-prod
+  front: high priest, chief priest — type the Greek (noun)
+  back: ἀρχιερεύς, έως, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἀρχιερεύς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g749
+  unlock:
+    sibling_stability: default
 - key: g906
   front: βάλλω
   back: BAHL-loh · I cast, throw, rush, put, place, drop · verb · 121×
   tags:
   - freq-50plus
   - verb
-- key: paradigm-su
-  type: cloze
-  cloze_text: 'σύ — declension: σύ σου {{σοι}} σε / ὑμεῖς {{ὑμῶν}} ὑμῖν ὑμᾶς'
+  variant_group: g906
+- key: g906-prod
+  front: I cast, throw, rush, put, place, drop — type the Greek (verb)
+  back: βάλλω
+  answer:
+    kind: typed
+    accept:
+    - βάλλω
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g906
+  unlock:
+    sibling_stability: default
 - key: g2288
   front: θάνατος, ου, ὁ
   back: THAH-nah-tos · death · noun · 120×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2288
+- key: g2288-prod
+  front: death — type the Greek (noun)
+  back: θάνατος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - θάνατος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2288
+  unlock:
+    sibling_stability: default
 - key: g1411
   front: δύναμις, εως, ἡ
   back: DOO-nah-mihs · might, power, marvelous works · noun · 119×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1411
+- key: g1411-prod
+  front: might, power, marvelous works — type the Greek (noun)
+  back: δύναμις, εως, ἡ
+  answer:
+    kind: typed
+    accept:
+    - δύναμις
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1411
+  unlock:
+    sibling_stability: default
 - key: g3860
   front: παραδίδωμι
   back: pah-rah-DIH-doh-mih · I hand over, deliver, betray · verb · 119×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3860
+- key: g3860-prod
+  front: I hand over, deliver, betray — type the Greek (verb)
+  back: παραδίδωμι
+  answer:
+    kind: typed
+    accept:
+    - παραδίδωμι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3860
+  unlock:
+    sibling_stability: default
 - key: g3306
   front: μένω
   back: MEH-noh · I remain, abide · verb · 118×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3306
+- key: g3306-prod
+  front: I remain, abide — type the Greek (verb)
+  back: μένω
+  answer:
+    kind: typed
+    accept:
+    - μένω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3306
+  unlock:
+    sibling_stability: default
 - key: g2212
   front: ζητέω
   back: dzay-TEH-oh · I seek, search for, desire · verb · 117×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2212
+- key: g2212-prod
+  front: I seek, search for, desire — type the Greek (verb)
+  back: ζητέω
+  answer:
+    kind: typed
+    accept:
+    - ζητέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2212
+  unlock:
+    sibling_stability: default
 - key: g565
   front: ἀπέρχομαι
   back: ah-PEHR-kho-migh · I come or go away from, depart, return · verb · 117×
   tags:
   - freq-50plus
   - verb
+  variant_group: g565
+- key: g565-prod
+  front: I come or go away from, depart, return — type the Greek (verb)
+  back: ἀπέρχομαι
+  answer:
+    kind: typed
+    accept:
+    - ἀπέρχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g565
+  unlock:
+    sibling_stability: default
 - key: g26
   front: ἀγάπη, ης, ἡ
   back: ah-GAH-pay · love · noun · 116×
   tags:
   - freq-50plus
   - noun
+  variant_group: g26
+- key: g26-prod
+  front: love — type the Greek (noun)
+  back: ἀγάπη, ης, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἀγάπη
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g26
+  unlock:
+    sibling_stability: default
 - key: g935
   front: βασιλεύς, έως, ὁ
   back: bah-sih-LYOOS · a king, ruler, emperor · noun · 115×
   tags:
   - freq-50plus
   - noun
+  variant_group: g935
+- key: g935-prod
+  front: a king, ruler, emperor — type the Greek (noun)
+  back: βασιλεύς, έως, ὁ
+  answer:
+    kind: typed
+    accept:
+    - βασιλεύς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g935
+  unlock:
+    sibling_stability: default
 - key: g2919
   front: κρίνω
   back: KRIH-noh · I judge, decide, think good · verb · 114×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2919
+- key: g2919-prod
+  front: I judge, decide, think good — type the Greek (verb)
+  back: κρίνω
+  answer:
+    kind: typed
+    accept:
+    - κρίνω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2919
+  unlock:
+    sibling_stability: default
 - key: g1577
   front: ἐκκλησία, ας, ἡ
   back: ehk-klay-SIH-ah · an assembly, congregation, church · noun · 114×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1577
+- key: g1577-prod
+  front: an assembly, congregation, church — type the Greek (noun)
+  back: ἐκκλησία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἐκκλησία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1577
+  unlock:
+    sibling_stability: default
 - key: g2398
   front: ἴδιος, α, ον
   back: IH-dih-os · one's own, private, personal · adj · 114×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2398
+- key: g2398-prod
+  front: one's own, private, personal — type the Greek (adj)
+  back: ἴδιος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - ἴδιος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2398
+  unlock:
+    sibling_stability: default
 - key: g3624
   front: οἶκος, ου, ὁ
   back: OY-kos · a house, household · noun · 112×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3624
+- key: g3624-prod
+  front: a house, household — type the Greek (noun)
+  back: οἶκος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - οἶκος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3624
+  unlock:
+    sibling_stability: default
 - key: g599
   front: ἀποθνῄσκω
   back: ah-poth-NAYS-koh · I am dying, am about to die · verb · 111×
   tags:
   - freq-50plus
   - verb
+  variant_group: g599
+- key: g599-prod
+  front: I am dying, am about to die — type the Greek (verb)
+  back: ἀποθνῄσκω
+  answer:
+    kind: typed
+    accept:
+    - ἀποθνῄσκω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g599
+  unlock:
+    sibling_stability: default
 - key: g3745
   front: ὅσος
   back: HO-sos · how much, how great, how many · rel. pron · 111×
   tags:
   - freq-50plus
   - rel-pron
-- key: paradigm-autos
-  type: cloze
-  cloze_text: 'αὐτός — nominative (m f n): αὐτός {{αὐτή}} αὐτό / αὐτοί αὐταί {{αὐτά}}'
+  variant_group: g3745
+- key: g3745-prod
+  front: how much, how great, how many — type the Greek (rel. pron)
+  back: ὅσος
+  answer:
+    kind: typed
+    accept:
+    - ὅσος
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g3745
+  unlock:
+    sibling_stability: default
 - key: g3441
   front: μόνος, η, ον
   back: MO-nos · only, solitary, desolate · adj · 110×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3441
+- key: g3441-prod
+  front: only, solitary, desolate — type the Greek (adj)
+  back: μόνος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - μόνος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3441
+  unlock:
+    sibling_stability: default
 - key: g3195
   front: μέλλω
   back: MEHL-loh · I am about to · verb · 109×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3195
+- key: g3195-prod
+  front: I am about to — type the Greek (verb)
+  back: μέλλω
+  answer:
+    kind: typed
+    accept:
+    - μέλλω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3195
+  unlock:
+    sibling_stability: default
+- key: paradigm-impf-act-ind
+  type: cloze
+  cloze_text: 'Imperfect active indicative (λύω): ἔλυον {{ἔλυες}} ἔλυε(ν) / ἐλύομεν ἐλύετε {{ἔλυον}}'
+  tags:
+  - paradigm
 - key: g3870
   front: παρακαλέω
   back: pah-rah-kah-LEH-oh · I summon, entreat, admonish, comfort · verb · 109×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3870
+- key: g3870-prod
+  front: I summon, entreat, admonish, comfort — type the Greek (verb)
+  back: παρακαλέω
+  answer:
+    kind: typed
+    accept:
+    - παρακαλέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3870
+  unlock:
+    sibling_stability: default
 - key: g225
   front: ἀλήθεια, ας, ἡ
   back: ah-LAY-thay-ah · truth · noun · 109×
   tags:
   - freq-50plus
   - noun
+  variant_group: g225
+- key: g225-prod
+  front: truth — type the Greek (noun)
+  back: ἀλήθεια, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἀλήθεια
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g225
+  unlock:
+    sibling_stability: default
 - key: g450
   front: ἀνίστημι
   back: ah-NIHS-tay-mih · I raise up, set up, rise from · verb · 108×
   tags:
   - freq-50plus
   - verb
+  variant_group: g450
+- key: g450-prod
+  front: I raise up, set up, rise from — type the Greek (verb)
+  back: ἀνίστημι
+  answer:
+    kind: typed
+    accept:
+    - ἀνίστημι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g450
+  unlock:
+    sibling_stability: default
 - key: g3650
   front: ὅλος, η, ον
   back: HO-los · all, the whole, entire · adj · 108×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3650
+- key: g3650-prod
+  front: all, the whole, entire — type the Greek (adj)
+  back: ὅλος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - ὅλος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3650
+  unlock:
+    sibling_stability: default
 - key: g4982
   front: σῴζω
   back: SOH-dzoh · I save, heal · verb · 106×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4982
+- key: g4982-prod
+  front: I save, heal — type the Greek (verb)
+  back: σῴζω
+  answer:
+    kind: typed
+    accept:
+    - σῴζω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4982
+  unlock:
+    sibling_stability: default
 - key: g5610
   front: ὥρα, ας, ἡ
   back: HOH-rah · an hour, season · noun · 106×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5610
+- key: g5610-prod
+  front: an hour, season — type the Greek (noun)
+  back: ὥρα, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ὥρα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5610
+  unlock:
+    sibling_stability: default
 - key: g4459
   front: πῶς
   back: POHS · how, in what manner · adv · 103×
   tags:
   - freq-50plus
   - adv
+  variant_group: g4459
+- key: g4459-prod
+  front: how, in what manner — type the Greek (adv)
+  back: πῶς
+  answer:
+    kind: typed
+    accept:
+    - πῶς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4459
+  unlock:
+    sibling_stability: default
 - key: g5590
   front: ψυχή, ῆς, ἡ
   back: psoo-KHAY · the soul, life, self · noun · 102×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5590
+- key: g5590-prod
+  front: the soul, life, self — type the Greek (noun)
+  back: ψυχή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ψυχή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5590
+  unlock:
+    sibling_stability: default
 - key: g1849
   front: ἐξουσία, ας, ἡ
   back: eh-ksoo-SIH-ah · power, authority, weight · noun · 102×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1849
+- key: g1849-prod
+  front: power, authority, weight — type the Greek (noun)
+  back: ἐξουσία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἐξουσία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1849
+  unlock:
+    sibling_stability: default
 - key: g3753
   front: ὅτε
   back: HO-teh · when · conj · 102×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3753
+- key: g3753-prod
+  front: when — type the Greek (conj)
+  back: ὅτε
+  answer:
+    kind: typed
+    accept:
+    - ὅτε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3753
+  unlock:
+    sibling_stability: default
 - key: g142
   front: αἴρω
   back: EYE-roh · I raise, lift up · verb · 101×
   tags:
   - freq-50plus
   - verb
+  variant_group: g142
+- key: g142-prod
+  front: I raise, lift up — type the Greek (verb)
+  back: αἴρω
+  answer:
+    kind: typed
+    accept:
+    - αἴρω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g142
+  unlock:
+    sibling_stability: default
 - key: g2570
   front: καλός, ή, όν
   back: kah-LOS · beautiful, good, worthy · adj · 101×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2570
+- key: g2570-prod
+  front: beautiful, good, worthy — type the Greek (adj)
+  back: καλός, ή, όν
+  answer:
+    kind: typed
+    accept:
+    - καλός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2570
+  unlock:
+    sibling_stability: default
 - key: g18
   front: ἀγαθός, ή, όν
   back: ah-gah-THOS · good · adj · 101×
   tags:
   - freq-50plus
   - adj
+  variant_group: g18
+- key: g18-prod
+  front: good — type the Greek (adj)
+  back: ἀγαθός, ή, όν
+  answer:
+    kind: typed
+    accept:
+    - ἀγαθός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g18
+  unlock:
+    sibling_stability: default
 - key: g3598
   front: ὁδός, οῦ, ἡ
   back: ho-DOS · a way, road, journey · noun · 101×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3598
+- key: g3598-prod
+  front: a way, road, journey — type the Greek (noun)
+  back: ὁδός, οῦ, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ὁδός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3598
+  unlock:
+    sibling_stability: default
 - key: g5087
   front: τίθημι
   back: TIH-thay-mih · I put, place · verb · 100×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5087
+- key: g5087-prod
+  front: I put, place — type the Greek (verb)
+  back: τίθημι
+  answer:
+    kind: typed
+    accept:
+    - τίθημι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5087
+  unlock:
+    sibling_stability: default
 - key: g240
   front: ἀλλήλων
   back: ahl-LAY-lohn · one another · pron · 100×
   tags:
   - freq-50plus
   - pron
+  variant_group: g240
+- key: g240-prod
+  front: one another — type the Greek (pron)
+  back: ἀλλήλων
+  answer:
+    kind: typed
+    accept:
+    - ἀλλήλων
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g240
+  unlock:
+    sibling_stability: default
 - key: g3788
   front: ὀφθαλμός, οῦ, ὁ
   back: of-thahl-MOS · the eye · noun · 100×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3788
+- key: g3788-prod
+  front: the eye — type the Greek (noun)
+  back: ὀφθαλμός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ὀφθαλμός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3788
+  unlock:
+    sibling_stability: default
 - key: g5043
   front: τέκνον, ου, τό
   back: TEHK-non · a child, descendent, inhabitant · noun · 99×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5043
+- key: g5043-prod
+  front: a child, descendent, inhabitant — type the Greek (noun)
+  back: τέκνον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - τέκνον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5043
+  unlock:
+    sibling_stability: default
 - key: g129
   front: αἷμα, ατος, τό
   back: HEYE-mah · blood · noun · 97×
   tags:
   - freq-50plus
   - noun
+  variant_group: g129
+- key: g129-prod
+  front: blood — type the Greek (noun)
+  back: αἷμα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - αἷμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g129
+  unlock:
+    sibling_stability: default
 - key: g1080
   front: γεννάω
   back: gehn-NAH-oh · I beget, bring forth, give birth to · verb · 97×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1080
+- key: paradigm-aor-act-ind
+  type: cloze
+  cloze_text: 'First aorist active indicative (λύω): ἔλυσα {{ἔλυσας}} ἔλυσε(ν) / ἐλύσαμεν {{ἐλύσατε}} ἔλυσαν'
+  tags:
+  - paradigm
+- key: g1080-prod
+  front: I beget, bring forth, give birth to — type the Greek (verb)
+  back: γεννάω
+  answer:
+    kind: typed
+    accept:
+    - γεννάω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1080
+  unlock:
+    sibling_stability: default
 - key: g740
   front: ἄρτος, ου, ὁ
   back: AHR-tos · bread, a loaf, food · noun · 97×
   tags:
   - freq-50plus
   - noun
+  variant_group: g740
+- key: g740-prod
+  front: bread, a loaf, food — type the Greek (noun)
+  back: ἄρτος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἄρτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g740
+  unlock:
+    sibling_stability: default
 - key: g2087
   front: ἕτερος, α, ον
   back: HEH-teh-ros · another, different · adj · 97×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2087
+- key: g2087-prod
+  front: another, different — type the Greek (adj)
+  back: ἕτερος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - ἕτερος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2087
+  unlock:
+    sibling_stability: default
 - key: g5330
   front: Φαρισαῖος, ου, ὁ
   back: fah-rih-SIGH-os · a Pharisee · noun · 96×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5330
+- key: g5330-prod
+  front: a Pharisee — type the Greek (noun)
+  back: Φαρισαῖος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Φαρισαῖος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5330
+  unlock:
+    sibling_stability: default
 - key: g1321
   front: διδάσκω
   back: dih-DAHS-koh · I teach · verb · 96×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1321
+- key: g1321-prod
+  front: I teach — type the Greek (verb)
+  back: διδάσκω
+  answer:
+    kind: typed
+    accept:
+    - διδάσκω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1321
+  unlock:
+    sibling_stability: default
 - key: g4043
   front: περιπατέω
   back: peh-rih-pah-TEH-oh · I walk, conduct my life · verb · 95×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4043
+- key: g4043-prod
+  front: I walk, conduct my life — type the Greek (verb)
+  back: περιπατέω
+  answer:
+    kind: typed
+    accept:
+    - περιπατέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4043
+  unlock:
+    sibling_stability: default
 - key: g5399
   front: φοβέομαι
   back: fo-BEH-o-migh · I fear, am terrified · verb · 95×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5399
+- key: g5399-prod
+  front: I fear, am terrified — type the Greek (verb)
+  back: φοβέομαι
+  answer:
+    kind: typed
+    accept:
+    - φοβέομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5399
+  unlock:
+    sibling_stability: default
 - key: g1563
   front: ἐκεῖ
   back: eh-KAY · there, yonder, thither · adv · 95×
   tags:
   - freq-50plus
   - adv
+  variant_group: g1563
+- key: g1563-prod
+  front: there, yonder, thither — type the Greek (adv)
+  back: ἐκεῖ
+  answer:
+    kind: typed
+    accept:
+    - ἐκεῖ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1563
+  unlock:
+    sibling_stability: default
 - key: g5117
   front: τόπος, ου, ὁ
   back: TO-pos · a place · noun · 94×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5117
+- key: g5117-prod
+  front: a place — type the Greek (noun)
+  back: τόπος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - τόπος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5117
+  unlock:
+    sibling_stability: default
 - key: g1799
   front: ἐνώπιον
   back: eh-NOH-pih-on · before the face of, in the presence of · prep · 94×
   tags:
   - freq-50plus
   - prep
+  variant_group: g1799
+- key: g1799-prod
+  front: before the face of, in the presence of — type the Greek (prep)
+  back: ἐνώπιον
+  answer:
+    kind: typed
+    accept:
+    - ἐνώπιον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1799
+  unlock:
+    sibling_stability: default
 - key: g3614
   front: οἰκία, ας, ἡ
   back: oy-KIH-ah · a house, household · noun · 93×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3614
+- key: g3614-prod
+  front: a house, household — type the Greek (noun)
+  back: οἰκία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - οἰκία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3614
+  unlock:
+    sibling_stability: default
 - key: g4228
   front: πούς, οδός, ὁ
   back: POOS · the foot · noun · 93×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4228
+- key: g4228-prod
+  front: the foot — type the Greek (noun)
+  back: πούς, οδός, ὁ
+  answer:
+    kind: typed
+    accept:
+    - πούς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4228
+  unlock:
+    sibling_stability: default
 - key: g2089
   front: ἔτι
   back: EH-tih · still, yet, even now · adv · 93×
   tags:
   - freq-50plus
   - adv
+  variant_group: g2089
+- key: g2089-prod
+  front: still, yet, even now — type the Greek (adv)
+  back: ἔτι
+  answer:
+    kind: typed
+    accept:
+    - ἔτι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2089
+  unlock:
+    sibling_stability: default
 - key: g1343
   front: δικαιοσύνη, ης, ἡ
   back: dih-kigh-o-SOO-nay · justice, justness, righteousness · noun · 91×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1343
+- key: g1343-prod
+  front: justice, justness, righteousness — type the Greek (noun)
+  back: δικαιοσύνη, ης, ἡ
+  answer:
+    kind: typed
+    accept:
+    - δικαιοσύνη
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1343
+  unlock:
+    sibling_stability: default
 - key: g1515
   front: εἰρήνη, ης, ἡ
   back: ay-RAY-nay · peace, peace of mind · noun · 91×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1515
+- key: g1515-prod
+  front: peace, peace of mind — type the Greek (noun)
+  back: εἰρήνη, ης, ἡ
+  answer:
+    kind: typed
+    accept:
+    - εἰρήνη
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1515
+  unlock:
+    sibling_stability: default
 - key: g2521
   front: κάθημαι
   back: KAH-thay-migh · I sit, am seated · verb · 91×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2521
+- key: g2521-prod
+  front: I sit, am seated — type the Greek (verb)
+  back: κάθημαι
+  answer:
+    kind: typed
+    accept:
+    - κάθημαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2521
+  unlock:
+    sibling_stability: default
 - key: g2281
   front: θάλασσα, ης, ἡ
   back: THAH-lahs-sah · the sea, lake · noun · 90×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2281
+- key: g2281-prod
+  front: the sea, lake — type the Greek (noun)
+  back: θάλασσα, ης, ἡ
+  answer:
+    kind: typed
+    accept:
+    - θάλασσα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2281
+  unlock:
+    sibling_stability: default
 - key: g3367
   front: μηδείς, μηδεμία, μηδέν (μηθέν Ac 27:33)
   back: may-DAYS · no one, nothing · adj · 90×
   tags:
   - freq-50plus
   - adj
-- key: paradigm-pres-act-ind
-  type: cloze
-  cloze_text: 'Present active indicative (λύω): λύω {{λύεις}} λύει / λύομεν λύετε {{λύουσι(ν)}}'
+  variant_group: g3367
+- key: g3367-prod
+  front: no one, nothing — type the Greek (adj)
+  back: μηδείς, μηδεμία, μηδέν (μηθέν Ac 27:33)
+  answer:
+    kind: typed
+    accept:
+    - μηδείς
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g3367
+  unlock:
+    sibling_stability: default
 - key: g4098
   front: πίπτω
   back: PIHP-toh · I fall, fall under · verb · 90×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4098
+- key: g4098-prod
+  front: I fall, fall under — type the Greek (verb)
+  back: πίπτω
+  answer:
+    kind: typed
+    accept:
+    - πίπτω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4098
+  unlock:
+    sibling_stability: default
 - key: g622
   front: ἀπόλλυμι
   back: ah-POL-loo-mih · I destroy, lose, am perishing · verb · 90×
   tags:
   - freq-50plus
   - verb
+  variant_group: g622
+- key: g622-prod
+  front: I destroy, lose, am perishing — type the Greek (verb)
+  back: ἀπόλλυμι
+  answer:
+    kind: typed
+    accept:
+    - ἀπόλλυμι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g622
+  unlock:
+    sibling_stability: default
+- key: paradigm-aor-pass-ind
+  type: cloze
+  cloze_text: 'Aorist passive indicative (λύω): ἐλύθην ἐλύθης {{ἐλύθη}} / ἐλύθημεν ἐλύθητε {{ἐλύθησαν}}'
+  tags:
+  - paradigm
 - key: g190
   front: ἀκολουθέω
   back: ah-ko-loo-THEH-oh · I accompany, attend, follow · verb · 89×
   tags:
   - freq-50plus
   - verb
+  variant_group: g190
+- key: g190-prod
+  front: I accompany, attend, follow — type the Greek (verb)
+  back: ἀκολουθέω
+  answer:
+    kind: typed
+    accept:
+    - ἀκολουθέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g190
+  unlock:
+    sibling_stability: default
 - key: g2033
   front: ἑπτά
   back: hehp-TAH · seven · adj · 88×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2033
+- key: g2033-prod
+  front: seven — type the Greek (adj)
+  back: ἑπτά
+  answer:
+    kind: typed
+    accept:
+    - ἑπτά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2033
+  unlock:
+    sibling_stability: default
 - key: g3777
   front: οὔτε
   back: OO-teh · and not, neither, nor · conj · 87×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3777
+- key: g3777-prod
+  front: and not, neither, nor — type the Greek (conj)
+  back: οὔτε
+  answer:
+    kind: typed
+    accept:
+    - οὔτε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3777
+  unlock:
+    sibling_stability: default
 - key: g4137
   front: πληρόω
   back: play-RO-oh · I fill, fulfill, complete · verb · 86×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4137
+- key: g4137-prod
+  front: I fill, fulfill, complete — type the Greek (verb)
+  back: πληρόω
+  answer:
+    kind: typed
+    accept:
+    - πληρόω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4137
+  unlock:
+    sibling_stability: default
 - key: g4334
   front: προσέρχομαι
   back: pro-SEHR-kho-migh · I come near, consent to · verb · 86×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4334
+- key: g4334-prod
+  front: I come near, consent to — type the Greek (verb)
+  back: προσέρχομαι
+  answer:
+    kind: typed
+    accept:
+    - προσέρχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4334
+  unlock:
+    sibling_stability: default
 - key: g757
   front: ἄρχω
   back: AHR-khoh · (act.) I reign, rule; (mid.) to begin · verb · 86×
   tags:
   - freq-50plus
   - verb
+  variant_group: g757
+- key: g757-prod
+  front: (act.) I reign, rule; (mid.) to begin — type the Greek (verb)
+  back: ἄρχω
+  answer:
+    kind: typed
+    accept:
+    - ἄρχω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g757
+  unlock:
+    sibling_stability: default
 - key: g2540
   front: καιρός, οῦ, ὁ
   back: kigh-ROS · fitting season, opportunity, time · noun · 85×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2540
+- key: g2540-prod
+  front: fitting season, opportunity, time — type the Greek (noun)
+  back: καιρός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - καιρός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2540
+  unlock:
+    sibling_stability: default
 - key: g4336
   front: προσεύχομαι
   back: pro-SYOO-kho-migh · I pray, pray for · verb · 85×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4336
+- key: g4336-prod
+  front: I pray, pray for — type the Greek (verb)
+  back: προσεύχομαι
+  answer:
+    kind: typed
+    accept:
+    - προσεύχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4336
+  unlock:
+    sibling_stability: default
 - key: g2504
   front: κἀγώ
   back: kah-GOH · I also, I too · pron · 83×
   tags:
   - freq-50plus
   - pron
+  variant_group: g2504
+- key: g2504-prod
+  front: I also, I too — type the Greek (pron)
+  back: κἀγώ
+  answer:
+    kind: typed
+    accept:
+    - κἀγώ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2504
+  unlock:
+    sibling_stability: default
 - key: g3384
   front: μήτηρ, ητρός, ἡ
   back: MAY-tayr · a mother · noun · 83×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3384
+- key: g3384-prod
+  front: a mother — type the Greek (noun)
+  back: μήτηρ, ητρός, ἡ
+  answer:
+    kind: typed
+    accept:
+    - μήτηρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3384
+  unlock:
+    sibling_stability: default
 - key: g5620
   front: ὥστε
   back: HOHS-teh · so that, therefore · conj · 83×
   tags:
   - freq-50plus
   - conj
+  variant_group: g5620
+- key: g5620-prod
+  front: so that, therefore — type the Greek (conj)
+  back: ὥστε
+  answer:
+    kind: typed
+    accept:
+    - ὥστε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5620
+  unlock:
+    sibling_stability: default
 - key: g3123
   front: μᾶλλον
   back: MAHL-lon · more, rather · adv · 81×
   tags:
   - freq-50plus
   - adv
+  variant_group: g3123
+- key: g3123-prod
+  front: more, rather — type the Greek (adv)
+  back: μᾶλλον
+  answer:
+    kind: typed
+    accept:
+    - μᾶλλον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3123
+  unlock:
+    sibling_stability: default
 - key: g305
   front: ἀναβαίνω
   back: ah-nah-BIGH-noh · I go up, mount, ascend · verb · 81×
   tags:
   - freq-50plus
   - verb
+  variant_group: g305
+- key: g305-prod
+  front: I go up, mount, ascend — type the Greek (verb)
+  back: ἀναβαίνω
+  answer:
+    kind: typed
+    accept:
+    - ἀναβαίνω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g305
+  unlock:
+    sibling_stability: default
 - key: g1544
   front: ἐκβάλλω
   back: ehk-BAHL-loh · I throw, cast, put out, banish, bring forth, produce · verb · 81×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1544
+- key: g1544-prod
+  front: I throw, cast, put out, banish, bring forth, produce — type the Greek (verb)
+  back: ἐκβάλλω
+  answer:
+    kind: typed
+    accept:
+    - ἐκβάλλω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1544
+  unlock:
+    sibling_stability: default
 - key: g1538
   front: ἕκαστος, η, ον
   back: HEH-kahs-tos · each, every one · adj · 81×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1538
+- key: g1538-prod
+  front: each, every one — type the Greek (adj)
+  back: ἕκαστος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - ἕκαστος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1538
+  unlock:
+    sibling_stability: default
 - key: g3699
   front: ὅπου
   back: HO-poo · where, whither · conj · 81×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3699
+- key: g3699-prod
+  front: where, whither — type the Greek (conj)
+  back: ὅπου
+  answer:
+    kind: typed
+    accept:
+    - ὅπου
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3699
+  unlock:
+    sibling_stability: default
 - key: g2597
   front: καταβαίνω
   back: kah-tah-BIGH-noh · I go down, come down · verb · 80×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2597
+- key: g2597-prod
+  front: I go down, come down — type the Greek (verb)
+  back: καταβαίνω
+  answer:
+    kind: typed
+    accept:
+    - καταβαίνω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2597
+  unlock:
+    sibling_stability: default
 - key: lex-Μωϋσῆς
   front: Μωϋσῆς, έως, ὁ
   back: moh-oo-SAYS · Moses · noun · 79×
   tags:
   - freq-50plus
   - noun
+  variant_group: lex-Μωϋσῆς
+- key: lex-Μωϋσῆς-prod
+  front: Moses — type the Greek (noun)
+  back: Μωϋσῆς, έως, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Μωϋσῆς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: lex-Μωϋσῆς
+  unlock:
+    sibling_stability: default
 - key: g1342
   front: δίκαιος, α, ον
   back: DIH-kigh-os · just, righteous, impartial · adj · 79×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1342
+- key: g1342-prod
+  front: just, righteous, impartial — type the Greek (adj)
+  back: δίκαιος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - δίκαιος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1342
+  unlock:
+    sibling_stability: default
 - key: g3992
   front: πέμπω
   back: PEHM-poh · I send · verb · 79×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3992
+- key: paradigm-perf-act-ind
+  type: cloze
+  cloze_text: 'Perfect active indicative (λύω): λέλυκα {{λέλυκας}} λέλυκε(ν) / λελύκαμεν λελύκατε {{λελύκασι(ν)}}'
+  tags:
+  - paradigm
+- key: g3992-prod
+  front: I send — type the Greek (verb)
+  back: πέμπω
+  answer:
+    kind: typed
+    accept:
+    - πέμπω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3992
+  unlock:
+    sibling_stability: default
 - key: g652
   front: ἀπόστολος, ου, ὁ
   back: ah-POS-to-los · an apostle, a messenger, an envoy, a delegate · noun · 79×
   tags:
   - freq-50plus
   - noun
+  variant_group: g652
+- key: g652-prod
+  front: an apostle, a messenger, an envoy, a delegate — type the Greek (noun)
+  back: ἀπόστολος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - ἀπόστολος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g652
+  unlock:
+    sibling_stability: default
 - key: g5217
   front: ὑπάγω
   back: hoo-PAH-goh · I go away, depart · verb · 79×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5217
+- key: g5217-prod
+  front: I go away, depart — type the Greek (verb)
+  back: ὑπάγω
+  answer:
+    kind: typed
+    accept:
+    - ὑπάγω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5217
+  unlock:
+    sibling_stability: default
 - key: g4190
   front: πονηρός, ά, όν
   back: po-nay-ROS · evil, bad, wicked · adj · 78×
   tags:
   - freq-50plus
   - adj
+  variant_group: g4190
+- key: g4190-prod
+  front: evil, bad, wicked — type the Greek (adj)
+  back: πονηρός, ά, όν
+  answer:
+    kind: typed
+    accept:
+    - πονηρός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4190
+  unlock:
+    sibling_stability: default
 - key: g4750
   front: στόμα, ατος, τό
   back: STO-mah · the mouth, speech · noun · 78×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4750
+- key: g4750-prod
+  front: the mouth, speech — type the Greek (noun)
+  back: στόμα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - στόμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4750
+  unlock:
+    sibling_stability: default
 - key: g907
   front: βαπτίζω
   back: bahp-TIH-dzoh · I dip, submerge, baptize · verb · 77×
   tags:
   - freq-50plus
   - verb
+  variant_group: g907
+- key: g907-prod
+  front: I dip, submerge, baptize — type the Greek (verb)
+  back: βαπτίζω
+  answer:
+    kind: typed
+    accept:
+    - βαπτίζω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g907
+  unlock:
+    sibling_stability: default
 - key: g4592
   front: σημεῖον, ου, τό
   back: say-MAY-on · a sign, miracle, indication · noun · 77×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4592
+- key: g4592-prod
+  front: a sign, miracle, indication — type the Greek (noun)
+  back: σημεῖον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - σημεῖον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4592
+  unlock:
+    sibling_stability: default
 - key: g455
   front: ἀνοίγω
   back: ah-NOY-goh · I open · verb · 77×
   tags:
   - freq-50plus
   - verb
+  variant_group: g455
+- key: g455-prod
+  front: I open — type the Greek (verb)
+  back: ἀνοίγω
+  answer:
+    kind: typed
+    accept:
+    - ἀνοίγω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g455
+  unlock:
+    sibling_stability: default
 - key: g3140
   front: μαρτυρέω
   back: mahr-too-REH-oh · I witness, testify · verb · 76×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3140
+- key: g3140-prod
+  front: I witness, testify — type the Greek (verb)
+  back: μαρτυρέω
+  answer:
+    kind: typed
+    accept:
+    - μαρτυρέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3140
+  unlock:
+    sibling_stability: default
 - key: g4383
   front: πρόσωπον, ου, τό
   back: PRO-soh-pon · the face, countenance, surface · noun · 76×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4383
+- key: g4383-prod
+  front: the face, countenance, surface — type the Greek (noun)
+  back: πρόσωπον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - πρόσωπον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4383
+  unlock:
+    sibling_stability: default
 - key: g1699
   front: ἐμός
   back: eh-MOS · mine · adj · 76×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1699
+- key: g1699-prod
+  front: mine — type the Greek (adj)
+  back: ἐμός
+  answer:
+    kind: typed
+    accept:
+    - ἐμός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1699
+  unlock:
+    sibling_stability: default
 - key: g2419
   front: Ἰερουσαλήμ, ἡ
   back: ih-eh-roo-sah-LAYM · Jerusalem · noun · 76×
@@ -1417,47 +4792,147 @@ cards:
   tags:
   - freq-50plus
   - noun
+  variant_group: g5204
+- key: g5204-prod
+  front: water — type the Greek (noun)
+  back: ὕδωρ, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - ὕδωρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5204
+  unlock:
+    sibling_stability: default
 - key: g4613
   front: Σίμων, ωνος, ὁ
   back: SIH-mohn · Simon · noun · 75×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4613
+- key: g4613-prod
+  front: Simon — type the Greek (noun)
+  back: Σίμων, ωνος, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Σίμων
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4613
+  unlock:
+    sibling_stability: default
 - key: g1427
   front: δώδεκα
   back: DOH-deh-kah · twelve · adj · 75×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1427
+- key: g1427-prod
+  front: twelve — type the Greek (adj)
+  back: δώδεκα
+  answer:
+    kind: typed
+    accept:
+    - δώδεκα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1427
+  unlock:
+    sibling_stability: default
 - key: g2098
   front: εὐαγγέλιον, ου, τό
   back: yoo-ahn-GEH-lih-on · the good news, the gospel · noun · 75×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2098
+- key: g2098-prod
+  front: the good news, the gospel — type the Greek (noun)
+  back: εὐαγγέλιον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - εὐαγγέλιον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2098
+  unlock:
+    sibling_stability: default
 - key: g2776
   front: κεφαλή, ῆς, ἡ
   back: keh-fah-LAY · the head · noun · 75×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2776
+- key: g2776-prod
+  front: the head — type the Greek (noun)
+  back: κεφαλή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - κεφαλή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2776
+  unlock:
+    sibling_stability: default
 - key: g5463
   front: χαίρω
   back: KHIGH-roh · I rejoice, am glad · verb · 74×
   tags:
   - freq-50plus
   - verb
-- key: paradigm-pres-mp-ind
-  type: cloze
-  cloze_text: 'Present middle/passive indicative (λύω): λύομαι {{λύῃ}} λύεται / λυόμεθα {{λύεσθε}} λύονται'
+  variant_group: g5463
+- key: g5463-prod
+  front: I rejoice, am glad — type the Greek (verb)
+  back: χαίρω
+  answer:
+    kind: typed
+    accept:
+    - χαίρω
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g5463
+  unlock:
+    sibling_stability: default
 - key: g615
   front: ἀποκτείνω
   back: ah-pok-TAY-noh · I put to death, kill · verb · 74×
   tags:
   - freq-50plus
   - verb
+  variant_group: g615
+- key: g615-prod
+  front: I put to death, kill — type the Greek (verb)
+  back: ἀποκτείνω
+  answer:
+    kind: typed
+    accept:
+    - ἀποκτείνω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g615
+  unlock:
+    sibling_stability: default
 - key: g11
   front: Ἀβραάμ, ὁ
   back: ahb-rah-AHM · Abraham · noun · 73×
@@ -1470,54 +4945,194 @@ cards:
   tags:
   - freq-50plus
   - adj
+  variant_group: g2413
+- key: g2413-prod
+  front: sacred, holy — type the Greek (adj)
+  back: ἱερός, ά, όν
+  answer:
+    kind: typed
+    accept:
+    - ἱερός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2413
+  unlock:
+    sibling_stability: default
+- key: paradigm-principal-parts
+  type: cloze
+  cloze_text: 'Principal parts (λύω): λύω {{λύσω}} ἔλυσα {{λέλυκα}} λέλυμαι {{ἐλύθην}}'
+  tags:
+  - paradigm
 - key: g4095
   front: πίνω
   back: PIH-noh · I drink, imbibe · verb · 72×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4095
+- key: g4095-prod
+  front: I drink, imbibe — type the Greek (verb)
+  back: πίνω
+  answer:
+    kind: typed
+    accept:
+    - πίνω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4095
+  unlock:
+    sibling_stability: default
 - key: g5457
   front: φῶς, ωτός, τό
   back: FOHS · light, a source of light · noun · 72×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5457
+- key: g5457-prod
+  front: light, a source of light — type the Greek (noun)
+  back: φῶς, ωτός, τό
+  answer:
+    kind: typed
+    accept:
+    - φῶς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5457
+  unlock:
+    sibling_stability: default
 - key: g4442
   front: πῦρ, υρός, τό
   back: POOR · fire, trials · noun · 71×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4442
+- key: g4442-prod
+  front: fire, trials — type the Greek (noun)
+  back: πῦρ, υρός, τό
+  answer:
+    kind: typed
+    accept:
+    - πῦρ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4442
+  unlock:
+    sibling_stability: default
 - key: g5083
   front: τηρέω
   back: tay-REH-oh · I keep, guard, observe · verb · 71×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5083
+- key: g5083-prod
+  front: I keep, guard, observe — type the Greek (verb)
+  back: τηρέω
+  answer:
+    kind: typed
+    accept:
+    - τηρέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5083
+  unlock:
+    sibling_stability: default
 - key: g154
   front: αἰτέω
   back: eye-TEH-oh · I ask, request, beg, petition · verb · 70×
   tags:
   - freq-50plus
   - verb
+  variant_group: g154
+- key: g154-prod
+  front: I ask, request, beg, petition — type the Greek (verb)
+  back: αἰτέω
+  answer:
+    kind: typed
+    accept:
+    - αἰτέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g154
+  unlock:
+    sibling_stability: default
 - key: g166
   front: αἰώνιος, α, ον
   back: eye-OH-nih-os · eternal, unending · adj · 69×
   tags:
   - freq-50plus
   - adj
+  variant_group: g166
+- key: g166-prod
+  front: eternal, unending — type the Greek (adj)
+  back: αἰώνιος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - αἰώνιος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g166
+  unlock:
+    sibling_stability: default
 - key: g4521
   front: σάββατον, ου, τό
   back: SAHB-bah-ton · the Sabbath, a week · noun · 68×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4521
+- key: g4521-prod
+  front: the Sabbath, a week — type the Greek (noun)
+  back: σάββατον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - σάββατον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4521
+  unlock:
+    sibling_stability: default
 - key: g71
   front: ἄγω
   back: AH-goh · I lead · verb · 68×
   tags:
   - freq-50plus
   - verb
+  variant_group: g71
+- key: g71-prod
+  front: I lead — type the Greek (verb)
+  back: ἄγω
+  answer:
+    kind: typed
+    accept:
+    - ἄγω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g71
+  unlock:
+    sibling_stability: default
 - key: g2474
   front: Ἰσραήλ, ὁ
   back: ihs-rah-AYL · Israel · noun · 68×
@@ -1530,185 +5145,630 @@ cards:
   tags:
   - freq-50plus
   - adj
+  variant_group: g4103
+- key: g4103-prod
+  front: trustworthy, faithful, believing — type the Greek (adj)
+  back: πιστός, ή, όν
+  answer:
+    kind: typed
+    accept:
+    - πιστός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4103
+  unlock:
+    sibling_stability: default
 - key: g4143
   front: πλοῖον, ου, τό
   back: PLOY-on · a ship, vessel · noun · 67×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4143
+- key: g4143-prod
+  front: a ship, vessel — type the Greek (noun)
+  back: πλοῖον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - πλοῖον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4143
+  unlock:
+    sibling_stability: default
 - key: g5140
   front: τρεῖς, τρία
   back: TRAYS · three · adj · 67×
   tags:
   - freq-50plus
   - adj
+  variant_group: g5140
+- key: g5140-prod
+  front: three — type the Greek (adj)
+  back: τρεῖς, τρία
+  answer:
+    kind: typed
+    accept:
+    - τρεῖς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5140
+  unlock:
+    sibling_stability: default
 - key: g630
   front: ἀπολύω
   back: ah-po-LOO-oh · I release, let go, send away, divorce · verb · 67×
   tags:
   - freq-50plus
   - verb
+  variant_group: g630
+- key: g630-prod
+  front: I release, let go, send away, divorce — type the Greek (verb)
+  back: ἀπολύω
+  answer:
+    kind: typed
+    accept:
+    - ἀπολύω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g630
+  unlock:
+    sibling_stability: default
 - key: g4487
   front: ῥῆμα, ατος, τό
   back: RHAY-mah · a thing spoken · noun · 67×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4487
+- key: g4487-prod
+  front: a thing spoken — type the Greek (noun)
+  back: ῥῆμα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - ῥῆμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4487
+  unlock:
+    sibling_stability: default
 - key: g2590
   front: καρπός, οῦ, ὁ
   back: kahr-POS · fruit, result, gain · noun · 66×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2590
+- key: g2590-prod
+  front: fruit, result, gain — type the Greek (noun)
+  back: καρπός, οῦ, ὁ
+  answer:
+    kind: typed
+    accept:
+    - καρπός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2590
+  unlock:
+    sibling_stability: default
 - key: g5342
   front: φέρω
   back: FEH-roh · I carry, bear, bring, lead · verb · 66×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5342
+- key: g5342-prod
+  front: I carry, bear, bring, lead — type the Greek (verb)
+  back: φέρω
+  answer:
+    kind: typed
+    accept:
+    - φέρω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5342
+  unlock:
+    sibling_stability: default
 - key: g1785
   front: ἐντολή, ῆς, ἡ
   back: ehn-to-LAY · an ordinance, injunction, command · noun · 66×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1785
+- key: g1785-prod
+  front: an ordinance, injunction, command — type the Greek (noun)
+  back: ἐντολή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἐντολή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1785
+  unlock:
+    sibling_stability: default
 - key: g1535
   front: εἴτε
   back: AY-teh · and if, whether · conj · 65×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1535
+- key: g1535-prod
+  front: and if, whether — type the Greek (conj)
+  back: εἴτε
+  answer:
+    kind: typed
+    accept:
+    - εἴτε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1535
+  unlock:
+    sibling_stability: default
 - key: g4245
   front: πρεσβύτερος, α, ον
   back: prehs-BOO-teh-ros · elder · adj · 65×
   tags:
   - freq-50plus
   - adj
+  variant_group: g4245
+- key: g4245-prod
+  front: elder — type the Greek (adj)
+  back: πρεσβύτερος, α, ον
+  answer:
+    kind: typed
+    accept:
+    - πρεσβύτερος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4245
+  unlock:
+    sibling_stability: default
 - key: g5346
   front: φημί
   back: fay-MIH · I say · verb · 65×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5346
+- key: g5346-prod
+  front: I say — type the Greek (verb)
+  back: φημί
+  answer:
+    kind: typed
+    accept:
+    - φημί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5346
+  unlock:
+    sibling_stability: default
 - key: g1140
   front: δαιμόνιον, ου, τό
   back: digh-MO-nih-on · an evil-spirit, demon · noun · 63×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1140
+- key: g1140-prod
+  front: an evil-spirit, demon — type the Greek (noun)
+  back: δαιμόνιον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - δαιμόνιον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1140
+  unlock:
+    sibling_stability: default
 - key: g2414
   front: Ἱεροσόλυμα, ων, τά
   back: hih-eh-ro-SO-loo-mah · Jerusalem · noun · 63×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2414
+- key: g2414-prod
+  front: Jerusalem — type the Greek (noun)
+  back: Ἱεροσόλυμα, ων, τά
+  answer:
+    kind: typed
+    accept:
+    - Ἱεροσόλυμα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2414
+  unlock:
+    sibling_stability: default
 - key: g1122
   front: γραμματεύς, έως, ὁ
   back: grahm-mah-TYOOS · a scribe, town-clerk, man of learning · noun · 62×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1122
+- key: g1122-prod
+  front: a scribe, town-clerk, man of learning — type the Greek (noun)
+  back: γραμματεύς, έως, ὁ
+  answer:
+    kind: typed
+    accept:
+    - γραμματεύς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1122
+  unlock:
+    sibling_stability: default
 - key: g1380
   front: δοκέω
   back: do-KEH-oh · I think, seem, appear, it seems · verb · 62×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1380
+- key: g1380-prod
+  front: I think, seem, appear, it seems — type the Greek (verb)
+  back: δοκέω
+  answer:
+    kind: typed
+    accept:
+    - δοκέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1380
+  unlock:
+    sibling_stability: default
 - key: g2307
   front: θέλημα, ατος, τό
   back: THEH-lay-mah · will, wish, desire · noun · 62×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2307
+- key: g2307-prod
+  front: will, wish, desire — type the Greek (noun)
+  back: θέλημα, ατος, τό
+  answer:
+    kind: typed
+    accept:
+    - θέλημα
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2307
+  unlock:
+    sibling_stability: default
 - key: g2362
   front: θρόνος, ου, ὁ
   back: THRO-nos · a throne, seat · noun · 62×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2362
+- key: g2362-prod
+  front: a throne, seat — type the Greek (noun)
+  back: θρόνος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - θρόνος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2362
+  unlock:
+    sibling_stability: default
 - key: g2065
   front: ἐρωτάω
   back: eh-roh-TAH-oh · I ask, question, request · verb · 62×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2065
+- key: g2065-prod
+  front: I ask, question, request — type the Greek (verb)
+  back: ἐρωτάω
+  answer:
+    kind: typed
+    accept:
+    - ἐρωτάω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2065
+  unlock:
+    sibling_stability: default
 - key: g1854
   front: ἔξω
   back: EH-ksoh · without, outside · adv · 62×
   tags:
   - freq-50plus
   - adv
+  variant_group: g1854
+- key: g1854-prod
+  front: without, outside — type the Greek (adv)
+  back: ἔξω
+  answer:
+    kind: typed
+    accept:
+    - ἔξω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1854
+  unlock:
+    sibling_stability: default
 - key: g3735
   front: ὄρος, ους, τό
   back: O-ros · a mountain · noun · 62×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3735
+- key: g3735-prod
+  front: a mountain — type the Greek (noun)
+  back: ὄρος, ους, τό
+  answer:
+    kind: typed
+    accept:
+    - ὄρος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3735
+  unlock:
+    sibling_stability: default
 - key: g1056
   front: Γαλιλαία, ας, ἡ
   back: gah-lih-LIGH-ah · Galilee · noun · 61×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1056
+- key: g1056-prod
+  front: Galilee — type the Greek (noun)
+  back: Γαλιλαία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - Γαλιλαία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1056
+  unlock:
+    sibling_stability: default
 - key: g1392
   front: δοξάζω
   back: do-KSAH-dzoh · I glorify, honor, bestow glory on · verb · 61×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1392
+- key: g1392-prod
+  front: I glorify, honor, bestow glory on — type the Greek (verb)
+  back: δοξάζω
+  answer:
+    kind: typed
+    accept:
+    - δοξάζω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1392
+  unlock:
+    sibling_stability: default
 - key: g2784
   front: κηρύσσω
   back: kay-ROOS-soh · I proclaim, herald, preach · verb · 61×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2784
+- key: g2784-prod
+  front: I proclaim, herald, preach — type the Greek (verb)
+  back: κηρύσσω
+  answer:
+    kind: typed
+    accept:
+    - κηρύσσω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2784
+  unlock:
+    sibling_stability: default
 - key: g3571
   front: νύξ, υκτός, ἡ
   back: NOOKS · the night, night-time · noun · 61×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3571
+- key: g3571-prod
+  front: the night, night-time — type the Greek (noun)
+  back: νύξ, υκτός, ἡ
+  answer:
+    kind: typed
+    accept:
+    - νύξ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3571
+  unlock:
+    sibling_stability: default
 - key: g27
   front: ἀγαπητός, ή, όν
   back: ah-gah-pay-TOS · loved, beloved · adj · 61×
   tags:
   - freq-50plus
   - adj
+  variant_group: g27
+- key: g27-prod
+  front: loved, beloved — type the Greek (adj)
+  back: ἀγαπητός, ή, όν
+  answer:
+    kind: typed
+    accept:
+    - ἀγαπητός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g27
+  unlock:
+    sibling_stability: default
 - key: g5602
   front: ὧδε
   back: HOH-deh · here · adv · 61×
   tags:
   - freq-50plus
   - adv
+  variant_group: g5602
+- key: g5602-prod
+  front: here — type the Greek (adv)
+  back: ὧδε
+  answer:
+    kind: typed
+    accept:
+    - ὧδε
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5602
+  unlock:
+    sibling_stability: default
 - key: g4352
   front: προσκυνέω
   back: pros-koo-NEH-oh · I worship · verb · 60×
   tags:
   - freq-50plus
   - verb
-- key: paradigm-fut-act-ind
-  type: cloze
-  cloze_text: 'Future active indicative (λύω): λύσω λύσεις {{λύσει}} / λύσομεν {{λύσετε}} λύσουσι(ν)'
+  variant_group: g4352
+- key: g4352-prod
+  front: I worship — type the Greek (verb)
+  back: προσκυνέω
+  answer:
+    kind: typed
+    accept:
+    - προσκυνέω
+    normalize: strip-diacritics
   tags:
-  - paradigm
+  - freq-50plus
+  - production
+  variant_group: g4352
+  unlock:
+    sibling_stability: default
 - key: g2235
   front: ἤδη
   back: AY-day · now, already · adv · 60×
   tags:
   - freq-50plus
   - adv
+  variant_group: g2235
+- key: g2235-prod
+  front: now, already — type the Greek (adv)
+  back: ἤδη
+  answer:
+    kind: typed
+    accept:
+    - ἤδη
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2235
+  unlock:
+    sibling_stability: default
 - key: g2440
   front: ἱμάτιον, ου, τό
   back: hih-MAH-tih-on · outer garment · noun · 60×
   tags:
   - freq-50plus
   - noun
+  variant_group: g2440
+- key: g2440-prod
+  front: outer garment — type the Greek (noun)
+  back: ἱμάτιον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - ἱμάτιον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2440
+  unlock:
+    sibling_stability: default
 - key: g5225
   front: ὑπάρχω
   back: hoo-PAHR-khoh · I am, exist, am in possession · verb · 60×
   tags:
   - freq-50plus
   - verb
+  variant_group: g5225
+- key: g5225-prod
+  front: I am, exist, am in possession — type the Greek (verb)
+  back: ὑπάρχω
+  answer:
+    kind: typed
+    accept:
+    - ὑπάρχω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5225
+  unlock:
+    sibling_stability: default
 - key: g1138
   front: Δαυίδ, ὁ
   back: dow-IHD · David · noun · 59×
@@ -1721,186 +5781,651 @@ cards:
   tags:
   - freq-50plus
   - adj
+  variant_group: g2117
+- key: g2117-prod
+  front: straight, immediately — type the Greek (adj)
+  back: εὐθύς
+  answer:
+    kind: typed
+    accept:
+    - εὐθύς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2117
+  unlock:
+    sibling_stability: default
 - key: g4863
   front: συνάγω
   back: soo-NAH-goh · I gather together · verb · 59×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4863
+- key: g4863-prod
+  front: I gather together — type the Greek (verb)
+  back: συνάγω
+  answer:
+    kind: typed
+    accept:
+    - συνάγω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4863
+  unlock:
+    sibling_stability: default
 - key: g5479
   front: χαρά, ᾶς, ἡ
   back: khah-RAH · joy, gladness · noun · 59×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5479
+- key: g5479-prod
+  front: joy, gladness — type the Greek (noun)
+  back: χαρά, ᾶς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - χαρά
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5479
+  unlock:
+    sibling_stability: default
 - key: g782
   front: ἀσπάζομαι
   back: ahs-PAH-dzo-migh · I greet, salute, pay my respects to · verb · 59×
   tags:
   - freq-50plus
   - verb
+  variant_group: g782
+- key: g782-prod
+  front: I greet, salute, pay my respects to — type the Greek (verb)
+  back: ἀσπάζομαι
+  answer:
+    kind: typed
+    accept:
+    - ἀσπάζομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g782
+  unlock:
+    sibling_stability: default
 - key: g1320
   front: διδάσκαλος, ου, ὁ
   back: dih-DAHS-kah-los · a teacher · noun · 58×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1320
+- key: g1320-prod
+  front: a teacher — type the Greek (noun)
+  back: διδάσκαλος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - διδάσκαλος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1320
+  unlock:
+    sibling_stability: default
 - key: g2334
   front: θεωρέω
   back: theh-oh-REH-oh · I behold, look at, experience · verb · 58×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2334
+- key: g2334-prod
+  front: I behold, look at, experience — type the Greek (verb)
+  back: θεωρέω
+  answer:
+    kind: typed
+    accept:
+    - θεωρέω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2334
+  unlock:
+    sibling_stability: default
 - key: g3037
   front: λίθος, ου, ὁ
   back: LIH-thos · a stone · noun · 58×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3037
+- key: g3037-prod
+  front: a stone — type the Greek (noun)
+  back: λίθος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - λίθος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3037
+  unlock:
+    sibling_stability: default
 - key: g3366
   front: μηδέ
   back: may-DEH · and not, not even · conj · 57×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3366
+- key: g3366-prod
+  front: and not, not even — type the Greek (conj)
+  back: μηδέ
+  answer:
+    kind: typed
+    accept:
+    - μηδέ
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3366
+  unlock:
+    sibling_stability: default
 - key: g1209
   front: δέχομαι
   back: DEH-kho-migh · I take, receive, accept, welcome · verb · 56×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1209
+- key: g1209-prod
+  front: I take, receive, accept, welcome — type the Greek (verb)
+  back: δέχομαι
+  answer:
+    kind: typed
+    accept:
+    - δέχομαι
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1209
+  unlock:
+    sibling_stability: default
 - key: g3319
   front: μέσος, η, ον
   back: MEH-sos · middle, in the middle · adj · 56×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3319
+- key: g3319-prod
+  front: middle, in the middle — type the Greek (adj)
+  back: μέσος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - μέσος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3319
+  unlock:
+    sibling_stability: default
 - key: g4864
   front: συναγωγή, ῆς, ἡ
   back: soo-nah-goh-GAY · an assembly, congregation, synagogue · noun · 56×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4864
+- key: g4864-prod
+  front: an assembly, congregation, synagogue — type the Greek (noun)
+  back: συναγωγή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - συναγωγή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4864
+  unlock:
+    sibling_stability: default
 - key: g5108
   front: τοιοῦτος
   back: toy-OO-tos · of such a kind, such · dem. pron · 56×
   tags:
   - freq-50plus
   - dem-pron
+  variant_group: g5108
+- key: g5108-prod
+  front: of such a kind, such — type the Greek (dem. pron)
+  back: τοιοῦτος
+  answer:
+    kind: typed
+    accept:
+    - τοιοῦτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5108
+  unlock:
+    sibling_stability: default
 - key: g1905
   front: ἐπερωτάω
   back: eh-peh-roh-TAH-oh · I interrogate, question, demand of · verb · 56×
   tags:
   - freq-50plus
   - verb
+  variant_group: g1905
+- key: g1905-prod
+  front: I interrogate, question, demand of — type the Greek (verb)
+  back: ἐπερωτάω
+  answer:
+    kind: typed
+    accept:
+    - ἐπερωτάω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1905
+  unlock:
+    sibling_stability: default
 - key: g4091
   front: Πιλᾶτος, ου, ὁ
   back: pih-LAH-tos · Pilate · noun · 55×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4091
+- key: g4091-prod
+  front: Pilate — type the Greek (noun)
+  back: Πιλᾶτος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - Πιλᾶτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4091
+  unlock:
+    sibling_stability: default
 - key: g2896
   front: κράζω
   back: KRAH-dzoh · I cry aloud, shriek · verb · 55×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2896
+- key: g2896-prod
+  front: I cry aloud, shriek — type the Greek (verb)
+  back: κράζω
+  answer:
+    kind: typed
+    accept:
+    - κράζω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2896
+  unlock:
+    sibling_stability: default
 - key: g3062
   front: λοιπός, ή, όν
   back: loy-POS · left, left behind, the remainder · adj · 55×
   tags:
   - freq-50plus
   - adj
+  variant_group: g3062
+- key: g3062-prod
+  front: left, left behind, the remainder — type the Greek (adj)
+  back: λοιπός, ή, όν
+  answer:
+    kind: typed
+    accept:
+    - λοιπός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3062
+  unlock:
+    sibling_stability: default
 - key: g5154
   front: τρίτος, η, ον
   back: TRIH-tos · third · adj · 55×
   tags:
   - freq-50plus
   - adj
+  variant_group: g5154
+- key: g5154-prod
+  front: third — type the Greek (adj)
+  back: τρίτος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - τρίτος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5154
+  unlock:
+    sibling_stability: default
 - key: g746
   front: ἀρχή, ῆς, ἡ
   back: ahr-KHAY · ruler, beginning · noun · 55×
   tags:
   - freq-50plus
   - noun
+  variant_group: g746
+- key: g746-prod
+  front: ruler, beginning — type the Greek (noun)
+  back: ἀρχή, ῆς, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἀρχή
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g746
+  unlock:
+    sibling_stability: default
 - key: g1188
   front: δεξιός, ά, όν
   back: deh-ksih-OS · on the right hand, right hand, right · adj · 54×
   tags:
   - freq-50plus
   - adj
+  variant_group: g1188
+- key: g1188-prod
+  front: on the right hand, right hand, right — type the Greek (adj)
+  back: δεξιός, ά, όν
+  answer:
+    kind: typed
+    accept:
+    - δεξιός
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1188
+  unlock:
+    sibling_stability: default
 - key: g2097
   front: εὐαγγελίζω
   back: yoo-ahn-geh-LIH-dzoh · I bring good news, preach good tidings · verb · 54×
   tags:
   - freq-50plus
   - verb
+  variant_group: g2097
+- key: g2097-prod
+  front: I bring good news, preach good tidings — type the Greek (verb)
+  back: εὐαγγελίζω
+  answer:
+    kind: typed
+    accept:
+    - εὐαγγελίζω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2097
+  unlock:
+    sibling_stability: default
 - key: g1352
   front: διό
   back: dih-O · wherefore · conj · 53×
   tags:
   - freq-50plus
   - conj
+  variant_group: g1352
+- key: g1352-prod
+  front: wherefore — type the Greek (conj)
+  back: διό
+  answer:
+    kind: typed
+    accept:
+    - διό
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1352
+  unlock:
+    sibling_stability: default
 - key: g3780
   front: οὐχί
   back: oo-KHIH · by no means, not at all · particle · 53×
   tags:
   - freq-50plus
   - particle
+  variant_group: g3780
+- key: g3780-prod
+  front: by no means, not at all — type the Greek (particle)
+  back: οὐχί
+  answer:
+    kind: typed
+    accept:
+    - οὐχί
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3780
+  unlock:
+    sibling_stability: default
 - key: g5550
   front: χρόνος, ου, ὁ
   back: KHRO-nos · time, a particular time, season · noun · 53×
   tags:
   - freq-50plus
   - noun
+  variant_group: g5550
+- key: g5550-prod
+  front: time, a particular time, season — type the Greek (noun)
+  back: χρόνος, ου, ὁ
+  answer:
+    kind: typed
+    accept:
+    - χρόνος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g5550
+  unlock:
+    sibling_stability: default
 - key: g1680
   front: ἐλπίς, ίδος, ἡ
   back: ehl-PIHS · hope, expectation · noun · 53×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1680
+- key: g1680-prod
+  front: hope, expectation — type the Greek (noun)
+  back: ἐλπίς, ίδος, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἐλπίς
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1680
+  unlock:
+    sibling_stability: default
 - key: g3704
   front: ὅπως
   back: HO-pohs · how, in order that, so that · conj · 53×
   tags:
   - freq-50plus
   - conj
+  variant_group: g3704
+- key: g3704-prod
+  front: how, in order that, so that — type the Greek (conj)
+  back: ὅπως
+  answer:
+    kind: typed
+    accept:
+    - ὅπως
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3704
+  unlock:
+    sibling_stability: default
 - key: g3813
   front: παιδίον, ου, τό
   back: pigh-DIH-on · a little child, an infant · noun · 52×
   tags:
   - freq-50plus
   - noun
+  variant_group: g3813
+- key: g3813-prod
+  front: a little child, an infant — type the Greek (noun)
+  back: παιδίον, ου, τό
+  answer:
+    kind: typed
+    accept:
+    - παιδίον
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3813
+  unlock:
+    sibling_stability: default
 - key: g3982
   front: πείθω
   back: PAY-thoh · I persuade, urge · verb · 52×
   tags:
   - freq-50plus
   - verb
+  variant_group: g3982
+- key: g3982-prod
+  front: I persuade, urge — type the Greek (verb)
+  back: πείθω
+  answer:
+    kind: typed
+    accept:
+    - πείθω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g3982
+  unlock:
+    sibling_stability: default
 - key: g4687
   front: σπείρω
   back: SPAY-roh · I sow, spread, scatter · verb · 52×
   tags:
   - freq-50plus
   - verb
+  variant_group: g4687
+- key: g4687-prod
+  front: I sow, spread, scatter — type the Greek (verb)
+  back: σπείρω
+  answer:
+    kind: typed
+    accept:
+    - σπείρω
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4687
+  unlock:
+    sibling_stability: default
 - key: g1860
   front: ἐπαγγελία, ας, ἡ
   back: eh-pahn-geh-LIH-ah · a promise · noun · 52×
   tags:
   - freq-50plus
   - noun
+  variant_group: g1860
+- key: g1860-prod
+  front: a promise — type the Greek (noun)
+  back: ἐπαγγελία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - ἐπαγγελία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g1860
+  unlock:
+    sibling_stability: default
 - key: g2078
   front: ἔσχατος, η, ον
   back: EHS-khah-tos · last, at the last, finally · adj · 52×
   tags:
   - freq-50plus
   - adj
+  variant_group: g2078
+- key: g2078-prod
+  front: last, at the last, finally — type the Greek (adj)
+  back: ἔσχατος, η, ον
+  answer:
+    kind: typed
+    accept:
+    - ἔσχατος
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g2078
+  unlock:
+    sibling_stability: default
 - key: g4678
   front: σοφία, ας, ἡ
   back: so-FIH-ah · wisdom · noun · 51×
   tags:
   - freq-50plus
   - noun
+  variant_group: g4678
+- key: g4678-prod
+  front: wisdom — type the Greek (noun)
+  back: σοφία, ας, ἡ
+  answer:
+    kind: typed
+    accept:
+    - σοφία
+    normalize: strip-diacritics
+  tags:
+  - freq-50plus
+  - production
+  variant_group: g4678
+  unlock:
+    sibling_stability: default
 - key: g1100
   front: γλῶσσα, ης, ἡ
   back: GLOHS-sah · the tongue, a language, nation · noun · 50×
@@ -1925,11 +6450,6 @@ cards:
   tags:
   - freq-50plus
   - noun
-- key: paradigm-impf-act-ind
-  type: cloze
-  cloze_text: 'Imperfect active indicative (λύω): ἔλυον {{ἔλυες}} ἔλυε(ν) / ἐλύομεν ἐλύετε {{ἔλυον}}'
-  tags:
-  - paradigm
 - key: g5185
   front: τυφλός, ή, όν
   back: toof-LOS · blind · adj · 50×
@@ -2164,11 +6684,6 @@ cards:
   tags:
   - freq-20-49
   - verb
-- key: paradigm-aor-act-ind
-  type: cloze
-  cloze_text: 'First aorist active indicative (λύω): ἔλυσα {{ἔλυσας}} ἔλυσε(ν) / ἐλύσαμεν {{ἐλύσατε}} ἔλυσαν'
-  tags:
-  - paradigm
 - key: g4572
   front: σεαυτοῦ
   back: seh-ow-TOO · of yourself · pron · 43×
@@ -2403,11 +6918,6 @@ cards:
   tags:
   - freq-20-49
   - verb
-- key: paradigm-aor-pass-ind
-  type: cloze
-  cloze_text: 'Aorist passive indicative (λύω): ἐλύθην ἐλύθης {{ἐλύθη}} / ἐλύθημεν ἐλύθητε {{ἐλύθησαν}}'
-  tags:
-  - paradigm
 - key: g4002
   front: πέντε
   back: PEHN-teh · five · adj · 38×
@@ -2642,11 +7152,6 @@ cards:
   tags:
   - freq-20-49
   - verb
-- key: paradigm-perf-act-ind
-  type: cloze
-  cloze_text: 'Perfect active indicative (λύω): λέλυκα {{λέλυκας}} λέλυκε(ν) / λελύκαμεν λελύκατε {{λελύκασι(ν)}}'
-  tags:
-  - paradigm
 - key: g1242
   front: διαθήκη, ης, ἡ
   back: dih-ah-THAY-kay · a covenant, will, testament · noun · 33×
@@ -2881,11 +7386,6 @@ cards:
   tags:
   - freq-20-49
   - verb
-- key: paradigm-principal-parts
-  type: cloze
-  cloze_text: 'Principal parts (λύω): λύω {{λύσω}} ἔλυσα {{λέλυκα}} λέλυμαι {{ἐλύθην}}'
-  tags:
-  - paradigm
 - key: g1108
   front: γνῶσις, εως, ἡ
   back: GNOH-sihs · knowledge, doctrine, wisdom · noun · 29×

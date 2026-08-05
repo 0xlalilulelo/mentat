@@ -67,6 +67,11 @@ enum Progression {
         new_per_day: i64,
         #[serde(default)]
         plus: Option<PlusSpec>,
+        /// Chapter-gated introduction (v1.7 CR-8, revives v1.5 CR-10): only
+        /// introduce new cards whose chapter tag is reachable — see
+        /// [`vocab_gate`]. Absent = frequency order, ungated (the default).
+        #[serde(default)]
+        gate: Option<GateSpec>,
     },
     /// An imported periodized program (Impl. Update v1.6): the plan lives in
     /// the cycle/cycle_session tables keyed by module, so the rule itself
@@ -93,6 +98,76 @@ impl PlusSpec {
         }
         .map(String::as_str)
     }
+}
+
+/// Chapter gate config (v1.7 CR-8): cards tagged `<prefix><n>` are introduced
+/// only when chapter n of the named unit is done or current. Cards without any
+/// `<prefix>*` tag are never gated — mappings may be partial (paradigms,
+/// hand-made cards), and a partial mapping must not dam the whole deck.
+#[derive(Debug, Clone, Deserialize)]
+pub struct GateSpec {
+    pub prefix: String,
+    pub unit: String,
+}
+
+/// The active gate for a module's vocab_batch rule: `(prefix, allowed tags)`,
+/// or `None` when the rule has no gate (or isn't vocab_batch).
+pub fn vocab_gate(
+    conn: &Connection,
+    module_id: i64,
+) -> Result<Option<(String, std::collections::HashSet<String>)>> {
+    let rule: Option<String> = conn
+        .query_row(
+            "SELECT progression_json FROM module WHERE id=?1",
+            params![module_id],
+            |r| r.get(0),
+        )
+        .ok()
+        .flatten();
+    let Some(Progression::VocabBatch {
+        gate: Some(gate), ..
+    }) = rule.as_deref().and_then(parse_progression)
+    else {
+        return Ok(None);
+    };
+
+    // Sub-units of the named unit, in order: every done chapter plus the first
+    // not-done one (the chapter currently being studied) is reachable.
+    let mut stmt = conn.prepare(
+        "SELECT s.name, s.status FROM subunit s
+         JOIN unit u ON u.id=s.unit_id
+         WHERE u.module_id=?1 AND u.name=?2
+         ORDER BY s.sort_order",
+    )?;
+    let rows = stmt
+        .query_map(params![module_id, gate.unit], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+
+    // A gate naming a unit that doesn't exist (typo) or has no sub-units yet
+    // (not seeded) fails OPEN — a misconfiguration must not silently dam every
+    // chapter-tagged card in the deck forever.
+    if rows.is_empty() {
+        return Ok(None);
+    }
+
+    let mut allowed = std::collections::HashSet::new();
+    for (idx, (name, status)) in rows.iter().enumerate() {
+        let is_done = status == "done";
+        allowed.insert(format!("{}{}", gate.prefix, chapter_ordinal(name, idx + 1)));
+        if !is_done {
+            break; // idx is the current chapter; later ones stay locked
+        }
+    }
+    Ok(Some((gate.prefix, allowed)))
+}
+
+/// A sub-unit's chapter number: the leading integer of its name ("4. Nouns…" →
+/// 4), falling back to its 1-based position for unnumbered names.
+fn chapter_ordinal(name: &str, fallback: usize) -> usize {
+    let digits: String = name.chars().take_while(char::is_ascii_digit).collect();
+    digits.parse().unwrap_or(fallback)
 }
 
 fn parse_progression(json: &str) -> Option<Progression> {
@@ -450,7 +525,11 @@ fn generate(
                 cycle_session_id: None,
             })
         }
-        Progression::VocabBatch { new_per_day, plus } => {
+        Progression::VocabBatch {
+            new_per_day,
+            plus,
+            gate: _, // enforced at card-pick time (commands::review), not here
+        } => {
             // The step's deck (Impl. Update v1.5, CR-6): the module's own deck
             // (created by a card-pack import) is preferred; else the fullest
             // track-level deck. Counts are scoped to that deck so a sibling

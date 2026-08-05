@@ -63,6 +63,15 @@ pub struct PackCard {
     /// the dimensions live in DATA so new languages need no code (PRD §11.1).
     #[serde(default)]
     pub answer: Option<serde_json::Value>,
+    /// Exercise-ladder siblings (v1.7 CR-7, pack v2): cards sharing a
+    /// `variant_group` never surface on the same local day, and a card with an
+    /// `unlock` spec (`{"sibling_stability": <days> | "default"}`) is not
+    /// introduced until some sibling's FSRS stability reaches the bar —
+    /// production variants unlock once recognition has matured.
+    #[serde(default)]
+    pub variant_group: Option<String>,
+    #[serde(default)]
+    pub unlock: Option<serde_json::Value>,
 }
 
 fn default_card_type() -> String {
@@ -127,6 +136,15 @@ fn validate(pack: &CardPack) -> Result<()> {
                 )));
             }
             validate_answer(&c.key, a)?;
+        }
+        if let Some(u) = &c.unlock {
+            if pack.version < 2 || c.variant_group.as_deref().map_or(true, str::is_empty) {
+                return Err(Error::Invalid(format!(
+                    "card '{}': unlock needs pack version 2 and a variant_group",
+                    c.key
+                )));
+            }
+            validate_unlock(&c.key, u)?;
         }
         match c.card_type.as_str() {
             "basic" => {
@@ -223,6 +241,21 @@ fn validate_answer(key: &str, a: &serde_json::Value) -> Result<()> {
         _ => return Err(bad("kind must be 'choices' or 'typed'")),
     }
     Ok(())
+}
+
+/// Validate an unlock spec (v1.7 CR-7): `{"sibling_stability": <days>}` with a
+/// positive number, or the literal "default" (the `ladder_unlock_stability`
+/// setting at review time).
+fn validate_unlock(key: &str, u: &serde_json::Value) -> Result<()> {
+    let bad = |msg: &str| Error::Invalid(format!("card '{key}' unlock spec: {msg}"));
+    let obj = u.as_object().ok_or_else(|| bad("must be an object"))?;
+    match obj.get("sibling_stability") {
+        Some(v) if v.as_str() == Some("default") => Ok(()),
+        Some(v) if v.as_f64().is_some_and(|n| n > 0.0) => Ok(()),
+        _ => Err(bad(
+            "sibling_stability must be a positive number of days or \"default\"",
+        )),
+    }
 }
 
 /// Resolve the pack's deck: reuse an existing deck of the same name (only when
@@ -447,8 +480,9 @@ fn preserve_leech(old_tags: Option<&str>, incoming: Option<String>) -> Option<St
     serde_json::to_string(&merged).ok()
 }
 
-/// An existing card's content columns:
-/// `(id, card_type, front, back, cloze_text, tags, position, cloze_index, answer_json)`.
+/// An existing card's content columns, in the order the importer compares them:
+/// `(id, card_type, front, back, cloze_text, tags, position, cloze_index,
+///   answer_json, variant_group, unlock_json)`.
 type ExistingCard = (
     i64,
     String,
@@ -459,6 +493,8 @@ type ExistingCard = (
     Option<i64>,
     Option<i64>,
     Option<String>,
+    Option<String>,
+    Option<String>,
 );
 
 fn find_existing(
@@ -467,7 +503,8 @@ fn find_existing(
     key: &str,
 ) -> rusqlite::Result<Option<ExistingCard>> {
     tx.query_row(
-        "SELECT id, card_type, front, back, cloze_text, tags, position, cloze_index, answer_json
+        "SELECT id, card_type, front, back, cloze_text, tags, position, cloze_index,
+                answer_json, variant_group, unlock_json
          FROM card WHERE deck_id=?1 AND external_key=?2",
         params![deck_id, key],
         |r| {
@@ -481,6 +518,8 @@ fn find_existing(
                 r.get(6)?,
                 r.get(7)?,
                 r.get(8)?,
+                r.get(9)?,
+                r.get(10)?,
             ))
         },
     )
@@ -518,17 +557,19 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
             tags_json(&c.tags),
         );
         let answer = c.answer.as_ref().and_then(|a| serde_json::to_string(a).ok());
+        let unlock = c.unlock.as_ref().and_then(|u| serde_json::to_string(u).ok());
 
         match existing {
             None => {
                 tx.execute(
                     "INSERT INTO card(deck_id, card_type, front, back, cloze_text, cloze_index,
-                                      answer_json, origin_type, origin_id, external_key, tags,
-                                      position, due, stability, difficulty, elapsed_days,
-                                      scheduled_days, reps, lapses, state, last_review,
-                                      introduced_at, suspended, created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'pack', NULL, ?8, ?9, ?10,
-                             ?11, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?11, ?11)",
+                                      answer_json, variant_group, unlock_json, origin_type,
+                                      origin_id, external_key, tags, position, due, stability,
+                                      difficulty, elapsed_days, scheduled_days, reps, lapses,
+                                      state, last_review, introduced_at, suspended,
+                                      created_at, updated_at)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'pack', NULL, ?10, ?11, ?12,
+                             ?13, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, 0, ?13, ?13)",
                     params![
                         deck_id,
                         c.card_type,
@@ -537,6 +578,8 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                         c.cloze_text,
                         ec.cloze_index,
                         answer,
+                        c.variant_group,
+                        unlock,
                         ec.key,
                         tags,
                         ec.position,
@@ -555,6 +598,8 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                 old_position,
                 old_index,
                 old_answer,
+                old_group,
+                old_unlock,
             )) => {
                 let same = card_type == c.card_type
                     && front == c.front
@@ -563,14 +608,16 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                     && old_tags == tags
                     && old_position == Some(ec.position)
                     && old_index == ec.cloze_index
-                    && old_answer == answer;
+                    && old_answer == answer
+                    && old_group == c.variant_group
+                    && old_unlock == unlock;
                 if same {
                     unchanged += 1;
                 } else {
                     tx.execute(
                         "UPDATE card SET card_type=?2, front=?3, back=?4, cloze_text=?5,
-                                         cloze_index=?6, answer_json=?7, tags=?8, position=?9,
-                                         updated_at=?10
+                                         cloze_index=?6, answer_json=?7, variant_group=?8,
+                                         unlock_json=?9, tags=?10, position=?11, updated_at=?12
                          WHERE id=?1",
                         params![
                             id,
@@ -580,6 +627,8 @@ pub fn import_pack(conn: &mut Connection, pack: &CardPack) -> Result<PackImportR
                             c.cloze_text,
                             ec.cloze_index,
                             answer,
+                            c.variant_group,
+                            unlock,
                             tags,
                             ec.position,
                             now

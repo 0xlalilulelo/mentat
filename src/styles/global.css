@@ -942,6 +942,47 @@ textarea {
 .typed-verdict.wrong {
   color: var(--bad);
 }
+/* Mnemonic (v1.7 CR-9): a quiet single line under the answer — visible when
+   the card is struggling, otherwise behind a subdued toggle. */
+.mnemonic-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+.mnemonic-text {
+  font-family: var(--serif);
+  font-style: italic;
+  color: var(--text-dim);
+}
+.mnemonic-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-faint);
+  cursor: pointer;
+}
+.mnemonic-link:hover {
+  color: var(--accent);
+}
+.mnemonic-input {
+  font-family: var(--serif);
+  font-size: 14px;
+  padding: 6px 10px;
+  background: var(--bg-0);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  min-width: 320px;
+}
+.mnemonic-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
 
 /* "Again" is the failure state — a quiet editorial red. */
 .grade-again {

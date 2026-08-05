@@ -261,6 +261,8 @@ dto!(ReviewCard {
     cloze_text: Option<String>,
     cloze_index: Option<i64>,
     answer_json: Option<String>,
+    // User-authored memory hook (v1.7 CR-9), surfaced after lapses.
+    mnemonic: Option<String>,
     state: i64,
 });
 
@@ -268,6 +270,13 @@ dto!(ReviewCard {
 // threshold and auto-suspended the card, so the UI can say so.
 dto!(GradeOutcome {
     leech: bool,
+});
+
+// Outcome of applying a chapter tag-mapping file (v1.7 CR-8).
+dto!(TagMapReport {
+    lines: i64,   // data lines parsed
+    applied: i64, // cards that gained a tag
+    missing: i64, // keys with no matching card
 });
 
 // A leech-suspended card, for the Settings management list (v1.7 CR-1).

@@ -16,6 +16,7 @@ pub struct Settings {
     pub review_timebox_min: i64,
     pub interleave_reviews: bool, // mix decks/skills within a session (PRD §6.3 [P3])
     pub leech_lapse_threshold: i64, // lapses before auto-suspend as a leech (v1.7 CR-1)
+    pub ladder_unlock_stability: f64, // sibling stability that unlocks a variant (v1.7 CR-7)
 }
 
 fn read_settings(conn: &rusqlite::Connection) -> Settings {
@@ -29,6 +30,11 @@ fn read_settings(conn: &rusqlite::Connection) -> Settings {
             conn,
             "leech_lapse_threshold",
             store::DEFAULT_LEECH_LAPSES,
+        ),
+        ladder_unlock_stability: store::get_f64(
+            conn,
+            "ladder_unlock_stability",
+            store::DEFAULT_LADDER_STABILITY,
         ),
     }
 }
@@ -54,6 +60,8 @@ pub struct SettingsUpdate {
     pub interleave_reviews: Option<bool>,
     #[serde(default)]
     pub leech_lapse_threshold: Option<i64>,
+    #[serde(default)]
+    pub ladder_unlock_stability: Option<f64>,
 }
 
 #[tauri::command]
@@ -84,6 +92,13 @@ pub fn update_settings(state: State<AppState>, input: SettingsUpdate) -> Result<
     }
     if let Some(v) = input.leech_lapse_threshold {
         store::set_value(&g.conn, "leech_lapse_threshold", &v.clamp(2, 99).to_string())?;
+    }
+    if let Some(v) = input.ladder_unlock_stability {
+        store::set_value(
+            &g.conn,
+            "ladder_unlock_stability",
+            &v.clamp(1.0, 365.0).to_string(),
+        )?;
     }
 
     if scheduling_changed {

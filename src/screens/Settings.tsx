@@ -139,6 +139,8 @@ export default function Settings() {
 
       <CardPacks onImported={() => void stats.reload()} />
 
+      <TagMapping />
+
       <TrainingCycles onImported={() => void stats.reload()} />
 
       <Panel
@@ -812,6 +814,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
   const [timebox, setTimebox] = useState(String(current.reviewTimeboxMin));
   const [interleave, setInterleave] = useState(current.interleaveReviews);
   const [leechAt, setLeechAt] = useState(String(current.leechLapseThreshold));
+  const [ladderAt, setLadderAt] = useState(String(current.ladderUnlockStability));
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -820,6 +823,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
     setTimebox(String(current.reviewTimeboxMin));
     setInterleave(current.interleaveReviews);
     setLeechAt(String(current.leechLapseThreshold));
+    setLadderAt(String(current.ladderUnlockStability));
   }, [current]);
 
   const save = async () => {
@@ -831,6 +835,7 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         reviewTimeboxMin: Number(timebox),
         interleaveReviews: interleave,
         leechLapseThreshold: Number(leechAt),
+        ladderUnlockStability: Number(ladderAt),
       });
       toast("Settings saved");
       onSaved();
@@ -870,6 +875,9 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
         <Field label="Leech threshold (lapses)" hint="failures before auto-suspend · default 8">
           <input type="number" min="2" max="99" value={leechAt} onChange={(e) => setLeechAt(e.target.value)} />
         </Field>
+        <Field label="Ladder unlock (days)" hint="sibling stability that unlocks production · default 21">
+          <input type="number" min="1" max="365" value={ladderAt} onChange={(e) => setLadderAt(e.target.value)} />
+        </Field>
       </div>
       <label className="row" style={{ marginTop: 6, cursor: "pointer", gap: 8 }}>
         <input
@@ -885,6 +893,53 @@ function Scheduling({ current, onSaved }: { current: SettingsT; onSaved: () => v
           </span>
         </span>
       </label>
+    </Panel>
+  );
+}
+
+// Chapter tag mapping (v1.7 CR-8): apply a private CSV of `card-key,tag` lines
+// (e.g. g26,bbg-ch4) so the vocab_batch chapter gate has tags to act on. The
+// mapping file stays out of the repo — textbook chapter lists are a
+// copyrighted compilation; applying one to your own vault is fine.
+function TagMapping() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  const pick = async () => {
+    const path = await open({
+      multiple: false,
+      filters: [{ name: "Tag mapping (CSV)", extensions: ["csv", "txt"] }],
+    });
+    if (typeof path !== "string") return;
+    setBusy(true);
+    try {
+      const r = await api.applyTagMapping(path);
+      toast(
+        `Tag mapping: ${r.applied} card(s) tagged from ${r.lines} line(s)` +
+          (r.missing > 0 ? `; ${r.missing} key(s) not found` : ""),
+      );
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel
+      title="Chapter tag mapping"
+      action={
+        <Btn disabled={busy} onClick={() => void pick()}>
+          Apply mapping file…
+        </Btn>
+      }
+    >
+      <div className="muted" style={{ fontSize: 13 }}>
+        A CSV of <code>card-key,tag</code> lines (e.g. <code>g26,bbg-ch4</code>) tags pack cards by
+        textbook chapter. With a <code>gate</code> on the module's progression rule, new cards are
+        then introduced only when their chapter is done or current. Kept out of the repo — apply
+        your private mapping here.
+      </div>
     </Panel>
   );
 }
