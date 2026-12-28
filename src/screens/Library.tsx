@@ -5,6 +5,7 @@ import { openPath, revealItemInDir } from "@tauri-apps/plugin-opener";
 // The reader dispatches to epub.js / pdf.js, each in its own lazy chunk, so the
 // initial bundle stays lean and only the format you open is fetched.
 import { Reader, isReadable } from "../components/Reader";
+import { DOCUMENT_EXTENSIONS } from "../lib/documents";
 import * as api from "../api";
 import type {
   Deck,
@@ -284,10 +285,9 @@ function ResourceDetail({
       const picked = await openDialog({
         multiple: false,
         directory: false,
-        filters: [
-          { name: "Documents", extensions: ["pdf", "epub", "mobi", "azw3", "djvu", "txt", "md"] },
-          { name: "All files", extensions: ["*"] },
-        ],
+        // Documents only: the Rust side refuses anything else, because an
+        // attached file is later handed to the operating system to open.
+        filters: [{ name: "Documents", extensions: [...DOCUMENT_EXTENSIONS] }],
       });
       if (typeof picked !== "string") return; // cancelled
       await api.setResourceFile(resource.id, picked);

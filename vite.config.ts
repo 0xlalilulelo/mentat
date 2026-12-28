@@ -13,6 +13,8 @@ export default defineConfig({
   envPrefix: ["VITE_", "TAURI_"],
   build: {
     target: "esnext",
-    sourcemap: true,
+    // Source maps only for debug builds (`tauri build --debug` sets TAURI_ENV_DEBUG):
+    // a release installer should not carry the readable source.
+    sourcemap: process.env.TAURI_ENV_DEBUG === "true",
   },
 });

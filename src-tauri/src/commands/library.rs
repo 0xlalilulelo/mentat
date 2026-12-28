@@ -167,11 +167,12 @@ pub fn set_resource_status(state: State<AppState>, id: i64, status: String) -> R
 /// Whether a `file_path` is acceptable to store: `None` clears the link;
 /// `Some(p)` must name an existing regular file. Documents are referenced in
 /// place (not copied into the vault) — see docs/curriculum-materials.md — so the
-/// boundary check is simply "does this path point at a file right now".
+/// boundary check is "does this path point at a document file right now".
+/// Document types only: the path is later handed to the OS to open.
 fn is_attachable(file_path: &Option<String>) -> bool {
     match file_path {
         None => true,
-        Some(p) => !p.is_empty() && std::path::Path::new(p).is_file(),
+        Some(p) => crate::util::is_document_file(std::path::Path::new(p)),
     }
 }
 
@@ -182,7 +183,7 @@ pub fn set_resource_file(state: State<AppState>, id: i64, file_path: Option<Stri
     // path that would only surface as an opaque OS error on Open/Reveal.
     if !is_attachable(&file_path) {
         return Err(Error::Invalid(format!(
-            "not an existing file: {}",
+            "not an existing document file (PDF, EPUB, …): {}",
             file_path.as_deref().unwrap_or("")
         )));
     }
@@ -758,6 +759,28 @@ mod tests {
         )));
 
         let _ = std::fs::remove_file(&file);
+    }
+
+    /// Only document files can be attached: an attached path is later handed
+    /// to the OS to open, so it must never be a program or a script.
+    #[test]
+    fn attach_validation_rejects_files_that_are_not_documents() {
+        let dir = std::env::temp_dir();
+        let make = |name: &str| {
+            let path = dir.join(format!("mentat-attach-{}-{name}", std::process::id()));
+            std::fs::write(&path, b"x").unwrap();
+            path
+        };
+        for ok in ["book.epub", "Scan.PDF", "notes.md"] {
+            let path = make(ok);
+            assert!(is_attachable(&Some(path.to_string_lossy().into_owned())), "{ok}");
+            let _ = std::fs::remove_file(&path);
+        }
+        for bad in ["setup.exe", "run.bat", "macro.ps1", "shortcut.lnk", "noextension"] {
+            let path = make(bad);
+            assert!(!is_attachable(&Some(path.to_string_lossy().into_owned())), "{bad}");
+            let _ = std::fs::remove_file(&path);
+        }
     }
 
     #[test]

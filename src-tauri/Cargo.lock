@@ -2059,10 +2059,11 @@ dependencies = [
 
 [[package]]
 name = "mentat"
-version = "0.1.0"
+version = "1.7.0"
 dependencies = [
  "calamine",
  "chrono",
+ "glob",
  "rfd",
  "rs-fsrs",
  "rusqlite",

@@ -102,6 +102,23 @@ pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> crate::error::Resul
     Ok(written?)
 }
 
+/// File types Mentat treats as a book or document (lower case). A path saved
+/// on a resource is later handed to the operating system to open, so it must
+/// be one of these and never a program, script or shortcut. Mirrors
+/// `DOCUMENT_EXTENSIONS` in src/lib/documents.ts and the open-path patterns in
+/// capabilities/default.json (checked by documents.test.ts).
+pub const DOCUMENT_EXTS: &[&str] = &["pdf", "epub", "mobi", "azw3", "djvu", "txt", "md"];
+
+/// True when `path` names an existing file of a document type.
+pub fn is_document_file(path: &std::path::Path) -> bool {
+    let is_document = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| DOCUMENT_EXTS.contains(&e.to_ascii_lowercase().as_str()))
+        .unwrap_or(false);
+    is_document && path.is_file()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

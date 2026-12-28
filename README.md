@@ -156,3 +156,9 @@ Personal content stays out of the repo by design: curriculum book files and
 training-cycle workbooks (`docs/Cycle_*.xlsx`) are gitignored; the bundled
 Koine Greek pack is derived from openly licensed sources (CC BY-SA 3.0,
 attribution in `docs/packs/`).
+
+## License
+
+The code is released under the [MIT License](LICENSE). The bundled Koine Greek
+card packs are derived from MorphGNT and the SBL Greek New Testament and remain
+under CC BY-SA 3.0; the credits are in **Settings → About** and `docs/packs/`.

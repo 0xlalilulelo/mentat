@@ -9,7 +9,15 @@
     "opener:default",
     {
       "identifier": "opener:allow-open-path",
-      "allow": [{ "path": "**" }]
+      "allow": [
+        { "path": "**/*.[pP][dD][fF]" },
+        { "path": "**/*.[eE][pP][uU][bB]" },
+        { "path": "**/*.[mM][oO][bB][iI]" },
+        { "path": "**/*.[aA][zZ][wW]3" },
+        { "path": "**/*.[dD][jJ][vV][uU]" },
+        { "path": "**/*.[tT][xX][tT]" },
+        { "path": "**/*.[mM][dD]" }
+      ]
     },
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",

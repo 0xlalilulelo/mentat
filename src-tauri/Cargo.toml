@@ -1,8 +1,9 @@
 [package]
 name = "mentat"
-version = "0.1.0"
+version = "1.7.0"
 description = "Mentat — a personal engine for self-directed learning and training"
 authors = ["Mentat"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.77"
 
@@ -31,6 +32,10 @@ walkdir = "2"
 calamine = "0.26"
 tauri-plugin-single-instance = "2"
 rfd = { version = "0.16", default-features = false, features = ["common-controls-v6"] }
+
+[dev-dependencies]
+# Same matcher Tauri uses for capability path scopes (tests only).
+glob = "0.3"
 
 [profile.release]
 panic = "abort"

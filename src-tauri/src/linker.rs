@@ -629,12 +629,12 @@ pub fn scan(conn: &Connection, root: &str) -> Result<LinkScan> {
     })
 }
 
-/// Write the approved links. Each path must name an existing file (boundary check
+/// Write the approved links. Each path must name an existing document file (boundary check
 /// mirrors `set_resource_file`). Returns how many were applied.
 pub fn apply(conn: &Connection, links: &[(i64, String)], now: &str) -> Result<i64> {
     let mut applied = 0i64;
     for (id, path) in links {
-        if Path::new(path).is_file() {
+        if crate::util::is_document_file(Path::new(path)) {
             conn.execute(
                 "UPDATE resource SET file_path=?2, updated_at=?3 WHERE id=?1",
                 rusqlite::params![id, path, now],
@@ -1088,6 +1088,33 @@ mod tests {
         for word in NOISE {
             assert_eq!(stem(word), *word, "NOISE must hold the stemmed form");
         }
+    }
+
+    #[test]
+    fn apply_links_documents_only() {
+        let conn = Connection::open_in_memory().unwrap();
+        crate::db::migrations::migrate(&conn).unwrap();
+        conn.execute(
+            "INSERT INTO resource (id, title, created_at, updated_at) VALUES (1, 'A', 'n', 'n'), (2, 'B', 'n', 'n')",
+            [],
+        )
+        .unwrap();
+        let dir = std::env::temp_dir();
+        let book = dir.join(format!("mentat-apply-{}.epub", std::process::id()));
+        let program = dir.join(format!("mentat-apply-{}.exe", std::process::id()));
+        std::fs::write(&book, b"x").unwrap();
+        std::fs::write(&program, b"x").unwrap();
+        let links = [
+            (1, book.to_string_lossy().into_owned()),
+            (2, program.to_string_lossy().into_owned()),
+        ];
+        assert_eq!(apply(&conn, &links, "now").unwrap(), 1);
+        let linked: Option<String> = conn
+            .query_row("SELECT file_path FROM resource WHERE id=2", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(linked, None, "a program must never be linked as a book");
+        let _ = std::fs::remove_file(&book);
+        let _ = std::fs::remove_file(&program);
     }
 
     /// End to end against the real bundled seed, when it has been generated.

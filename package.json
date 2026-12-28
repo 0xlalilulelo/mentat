@@ -1,8 +1,9 @@
 {
   "name": "mentat",
-  "version": "0.1.0",
+  "version": "1.7.0",
   "description": "A personal engine for self-directed learning and training.",
   "type": "module",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "predev": "node scripts/build-seed.mjs && node scripts/build-packs.mjs && node scripts/copy-pdfjs-assets.mjs",
