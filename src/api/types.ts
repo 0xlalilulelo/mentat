@@ -141,6 +141,16 @@ export interface SubunitSyncReport {
   alreadyPresent: number;
 }
 
+// Removal of chapter rows the bundled seed no longer lists (a dry run reports
+// the same numbers without changing anything).
+export interface SubunitPruneReport {
+  unitsChanged: number;
+  removed: number;
+  removedDone: number;
+  renamed: number;
+  unitsCompleted: number;
+}
+
 // ---- Training cycles (Impl. Update v1.6) -----------------------------------
 
 export interface CycleBrief {

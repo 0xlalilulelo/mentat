@@ -4,6 +4,9 @@
 //! generic tables. Nothing in this code knows any subject — it only knows the
 //! shape tracks → modules → units → resources, plus phases.
 
+mod prune;
+pub use prune::{prune_subunits, SubunitPruneReport};
+
 use crate::domain::CurriculumStats;
 use crate::error::Result;
 use crate::util::now_iso;

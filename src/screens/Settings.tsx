@@ -25,6 +25,7 @@ import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../c
 import { confirmAction } from "../lib/confirm";
 import { About } from "./About";
 import { showCyclePanel } from "../lib/retiredCycles";
+import { cleanupPrompt, cleanupResult, hasCleanup } from "../lib/chapterCleanup";
 
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -77,6 +78,22 @@ interface SettingsProps {
 
 export default function Settings({ onShowWelcome }: SettingsProps) {
   const toast = useToast();
+
+  // Remove chapter entries an older seed left behind: preview, confirm, apply.
+  const cleanUpChapters = async (reload: () => void) => {
+    try {
+      const preview = await api.pruneSubunitsFromSeed(true);
+      if (!hasCleanup(preview)) {
+        toast("Chapter lists are already clean");
+        return;
+      }
+      if (!(await confirmAction(cleanupPrompt(preview)))) return;
+      toast(cleanupResult(await api.pruneSubunitsFromSeed(false)));
+      reload();
+    } catch (e) {
+      toast(getErrorMessage(e), true);
+    }
+  };
   const settings = useAsync<SettingsT>(() => api.getSettings(), []);
   const vault = useAsync<VaultInfo>(() => api.vaultInfo(), []);
   const stats = useAsync<CurriculumStats>(() => api.curriculumStats(), []);
@@ -97,26 +114,31 @@ export default function Settings({ onShowWelcome }: SettingsProps) {
         <Panel
           title="Curriculum loaded as data"
           action={
-            <Btn
-              variant="ghost"
-              onClick={async () => {
-                // Additive backfill (v1.5 CR-8): pull chapter sub-units that a
-                // newer bundled seed defines for units this vault already has.
-                try {
-                  const r = await api.syncSubunitsFromSeed();
-                  toast(
-                    r.inserted > 0
-                      ? `Added ${r.inserted} sub-unit(s) across ${r.unitsMatched} unit(s)`
-                      : "Sub-units already up to date",
-                  );
-                  void stats.reload();
-                } catch (e) {
-                  toast(getErrorMessage(e), true);
-                }
-              }}
-            >
-              Sync sub-units
-            </Btn>
+            <div style={{ display: "flex", gap: 8 }}>
+              <Btn
+                variant="ghost"
+                onClick={async () => {
+                  // Additive backfill (v1.5 CR-8): pull chapter sub-units that a
+                  // newer bundled seed defines for units this vault already has.
+                  try {
+                    const r = await api.syncSubunitsFromSeed();
+                    toast(
+                      r.inserted > 0
+                        ? `Added ${r.inserted} sub-unit(s) across ${r.unitsMatched} unit(s)`
+                        : "Sub-units already up to date",
+                    );
+                    void stats.reload();
+                  } catch (e) {
+                    toast(getErrorMessage(e), true);
+                  }
+                }}
+              >
+                Sync sub-units
+              </Btn>
+              <Btn variant="ghost" onClick={() => void cleanUpChapters(stats.reload)}>
+                Clean up chapters
+              </Btn>
+            </div>
           }
         >
           <div className="grid grid-4">

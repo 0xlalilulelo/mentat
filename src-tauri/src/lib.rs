@@ -306,6 +306,7 @@ pub fn run() {
             commands::cycle::export_cycle_results,
             commands::cycle::cycle_target_tracks,
             commands::data::sync_subunits_from_seed,
+            commands::data::prune_subunits_from_seed,
             commands::data::list_bundled_packs,
             commands::data::import_bundled_pack,
             commands::data::import_card_pack_from_path,

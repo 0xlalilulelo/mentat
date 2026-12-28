@@ -223,6 +223,18 @@ pub fn curriculum_seeded(state: State<AppState>) -> Result<bool> {
     Ok(db::track_count(&g.conn)? > 0)
 }
 
+/// The bundled curriculum seed, as JSON text.
+fn bundled_seed(app: &tauri::AppHandle) -> Result<String> {
+    let path = app
+        .path()
+        .resolve(
+            "resources/mentat-curriculum.json",
+            tauri::path::BaseDirectory::Resource,
+        )
+        .map_err(|e| Error::NotFound(format!("bundled seed not found: {e}")))?;
+    Ok(fs::read_to_string(&path)?)
+}
+
 /// Additive sub-unit backfill from the bundled seed (Impl. Update v1.5, CR-8):
 /// units that gained a `subunits:` list after this vault was seeded get their
 /// missing chapter rows. Existing sub-units and statuses are never touched.
@@ -231,16 +243,26 @@ pub fn sync_subunits_from_seed(
     app: tauri::AppHandle,
     state: State<AppState>,
 ) -> Result<seed::SubunitSyncReport> {
-    let path = app
-        .path()
-        .resolve(
-            "resources/mentat-curriculum.json",
-            tauri::path::BaseDirectory::Resource,
-        )
-        .map_err(|e| Error::NotFound(format!("bundled seed not found: {e}")))?;
-    let json = fs::read_to_string(&path)?;
+    let json = bundled_seed(&app)?;
     let mut g = state.lock()?;
     seed::sync_subunits(&mut g.conn, &json)
+}
+
+/// Remove chapter rows the bundled seed no longer lists (covers, indexes, scan
+/// labels left by an older seed). `dry_run` only reports what would change; a
+/// real run takes a backup first.
+#[tauri::command]
+pub fn prune_subunits_from_seed(
+    app: tauri::AppHandle,
+    state: State<AppState>,
+    dry_run: bool,
+) -> Result<seed::SubunitPruneReport> {
+    let json = bundled_seed(&app)?;
+    let mut g = state.lock()?;
+    if !dry_run {
+        backup::run_backup(&g.conn, &g.vault)?;
+    }
+    seed::prune_subunits(&mut g.conn, &json, dry_run)
 }
 
 /// Exercise a restore of the newest snapshot (without touching the live vault)

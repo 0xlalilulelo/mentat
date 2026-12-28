@@ -47,6 +47,7 @@ import type {
   Session,
   SessionDetail,
   SessionTemplate,
+  SubunitPruneReport,
   SubunitSyncReport,
   Settings,
   TagMapReport,
@@ -406,6 +407,8 @@ export const applyLinks = (links: { resourceId: number; filePath: string }[]) =>
 export const curriculumSeeded = () => invoke<boolean>("curriculum_seeded");
 export const syncSubunitsFromSeed = () =>
   invoke<SubunitSyncReport>("sync_subunits_from_seed");
+export const pruneSubunitsFromSeed = (dryRun: boolean) =>
+  invoke<SubunitPruneReport>("prune_subunits_from_seed", { dryRun });
 // ---- Training cycles (Impl. Update v1.6) -----------------------------------
 export const listCycles = () => invoke<CycleBrief[]>("list_cycles");
 export const cycleTargetTracks = () => invoke<CycleTarget[]>("cycle_target_tracks");
