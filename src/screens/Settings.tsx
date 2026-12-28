@@ -24,6 +24,7 @@ import { applyChoice, onThemeChange, storedChoice, type ThemeChoice } from "../l
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../components/ui";
 import { confirmAction } from "../lib/confirm";
+import { About } from "./About";
 
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -249,6 +250,8 @@ export default function Settings() {
           </Btn>
         </Panel>
       )}
+
+      <About />
     </>
   );
 }
