@@ -11,10 +11,17 @@ import Palaces from "./screens/Palaces";
 import Train from "./screens/Train";
 import Progress from "./screens/Progress";
 import Settings from "./screens/Settings";
+import Welcome from "./screens/Welcome";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { TitleBar, WindowResizers } from "./components/TitleBar";
 import { confirmLeave } from "./lib/unsavedGuard";
 import { NAV, type View } from "./lib/nav";
+import {
+  dismissWelcome,
+  isWelcomeDismissed,
+  resetWelcome,
+  shouldShowWelcome,
+} from "./lib/onboarding";
 
 // A generated session handed from Today's forward engine to the Train logger so
 // "one-tap start" opens the prefilled logger (PRD v1.2 §6.1, §6.6 CR-5).
@@ -37,6 +44,8 @@ export default function App() {
   const [dueBadge, setDueBadge] = useState<number>(0);
   const [vaultPath, setVaultPath] = useState<string>("");
   const [searchOpen, setSearchOpen] = useState(false);
+  // First-run welcome page: shown once, on a vault that has not been used yet.
+  const [welcome, setWelcome] = useState(false);
   const [libraryFocus, setLibraryFocus] = useState<{ tab: LibTab; id?: number } | undefined>();
   const [trainFocus, setTrainFocus] = useState<TrainFocus | undefined>();
   const [reviewFocus, setReviewFocus] = useState<ReviewFocus | undefined>();
@@ -59,6 +68,17 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    api
+      .curriculumStats()
+      .then((st) =>
+        setWelcome(
+          shouldShowWelcome({ dismissed: isWelcomeDismissed(localStorage), cards: st.cards }),
+        ),
+      )
+      .catch(() => setWelcome(false));
+  }, []);
+
   // Global search shortcut (Ctrl/Cmd-K).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,12 +99,24 @@ export default function App() {
       if (await confirmLeave()) go(...args);
     };
 
+  const closeWelcome = () => {
+    dismissWelcome(localStorage);
+    setWelcome(false);
+  };
+
   const navTo = guarded((v: View) => {
+    closeWelcome();
     setView(v);
     setLibraryFocus(undefined);
     setTrainFocus(undefined);
     setReviewFocus(undefined);
   });
+
+  // Settings → About: show the welcome page again.
+  const reopenWelcome = () => {
+    resetWelcome(localStorage);
+    setWelcome(true);
+  };
 
   // Today → Train: open the logger prefilled with a generated session.
   const startGenerated = guarded((focus: TrainFocus) => {
@@ -109,6 +141,7 @@ export default function App() {
 
   // Deep-link a search hit to the surface that owns it.
   const onSearchNavigate = guarded((hit: SearchHit) => {
+    closeWelcome();
     if (hit.entityType === "note") {
       setLibraryFocus({ tab: "notes", id: hit.entityId });
       setView("library");
@@ -134,7 +167,7 @@ export default function App() {
         {NAV.map((n) => (
           <button
             key={n.id}
-            className={`nav-item ${view === n.id ? "active" : ""}`}
+            className={`nav-item ${!welcome && view === n.id ? "active" : ""}`}
             onClick={() => navTo(n.id)}
           >
             <span className="ico">{n.icon}</span>
@@ -146,22 +179,34 @@ export default function App() {
       </aside>
 
       <main className="content">
-        {view === "today" && (
-          <Today
-            onNavigate={navTo}
-            onStartGenerated={startGenerated}
-            onStartReview={startReview}
-            onOpenReader={openReader}
-            onLinkFile={linkResourceFile}
+        {welcome ? (
+          <Welcome
+            vaultPath={vaultPath}
+            onDone={(goTo) => {
+              closeWelcome();
+              if (goTo) setView(goTo);
+            }}
           />
+        ) : (
+          <>
+          {view === "today" && (
+            <Today
+              onNavigate={navTo}
+              onStartGenerated={startGenerated}
+              onStartReview={startReview}
+              onOpenReader={openReader}
+              onLinkFile={linkResourceFile}
+            />
+          )}
+          {view === "review" && <Review focus={reviewFocus} onDone={() => setView("today")} />}
+          {view === "curriculum" && <Curriculum />}
+          {view === "library" && <Library focus={libraryFocus} />}
+          {view === "palaces" && <Palaces />}
+          {view === "train" && <Train focus={trainFocus} onNavigate={navTo} />}
+          {view === "progress" && <Progress />}
+          {view === "settings" && <Settings onShowWelcome={reopenWelcome} />}
+          </>
         )}
-        {view === "review" && <Review focus={reviewFocus} onDone={() => setView("today")} />}
-        {view === "curriculum" && <Curriculum />}
-        {view === "library" && <Library focus={libraryFocus} />}
-        {view === "palaces" && <Palaces />}
-        {view === "train" && <Train focus={trainFocus} onNavigate={navTo} />}
-        {view === "progress" && <Progress />}
-        {view === "settings" && <Settings />}
       </main>
 
       </div>

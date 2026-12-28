@@ -3,7 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { ATTRIBUTION_GROUPS, type Attribution } from "../lib/about";
 import { getErrorMessage, useAsync } from "../lib/useAsync";
 import { useToast } from "../components/toast";
-import { Panel, Pill } from "../components/ui";
+import { Btn, Panel, Pill } from "../components/ui";
 
 interface AttributionRowProps {
   item: Attribution;
@@ -32,7 +32,12 @@ function AttributionRow({ item, onOpen }: AttributionRowProps) {
 
 // Settings → About: which build this is, and the credits its licences require
 // (the Greek packs are CC BY-SA, the fonts OFL — both ask to be named).
-export function About() {
+interface AboutProps {
+  /** Reopen the first-run welcome page. */
+  onShowWelcome: () => void;
+}
+
+export function About({ onShowWelcome }: AboutProps) {
   const toast = useToast();
   const version = useAsync(getVersion, []);
 
@@ -41,7 +46,14 @@ export function About() {
   };
 
   return (
-    <Panel title="About Mentat">
+    <Panel
+      title="About Mentat"
+      action={
+        <Btn variant="ghost" onClick={onShowWelcome}>
+          Show the welcome page
+        </Btn>
+      }
+    >
       <p style={{ marginTop: 0 }}>
         Version <span className="mono">{version.data ?? "…"}</span>
         <span className="dim"> · your data stays on this computer, in your vault folder.</span>

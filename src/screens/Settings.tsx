@@ -70,7 +70,12 @@ function Appearance() {
   );
 }
 
-export default function Settings() {
+interface SettingsProps {
+  /** Reopen the first-run welcome page. */
+  onShowWelcome: () => void;
+}
+
+export default function Settings({ onShowWelcome }: SettingsProps) {
   const toast = useToast();
   const settings = useAsync<SettingsT>(() => api.getSettings(), []);
   const vault = useAsync<VaultInfo>(() => api.vaultInfo(), []);
@@ -251,7 +256,7 @@ export default function Settings() {
         </Panel>
       )}
 
-      <About />
+      <About onShowWelcome={onShowWelcome} />
     </>
   );
 }

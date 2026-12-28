@@ -6,7 +6,7 @@ import { About } from "./About";
 // Server-rendered, so no Tauri runtime is needed: effects (the version lookup)
 // do not run, and the panel must still render every credit.
 describe("About panel", () => {
-  const html = renderToStaticMarkup(<About />);
+  const html = renderToStaticMarkup(<About onShowWelcome={() => {}} />);
   const text = html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#x27;/g, "'");
 
   it("shows a version line and a placeholder until the version loads", () => {
