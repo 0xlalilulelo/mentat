@@ -11,6 +11,7 @@ import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { isReadable } from "../components/Reader";
 import { Panel, Stat, Btn, Spinner, ErrorBanner, Empty, Pill } from "../components/ui";
+import { confirmAction } from "../lib/confirm";
 
 interface TodayProps {
   onNavigate: (v: View) => void;
@@ -84,7 +85,7 @@ export default function Today({
   // "Done" on a whole-work unit (no sub-units). Completing a linked *book* is a
   // big commitment, so it confirms; a practice step (no resource) is one tap.
   const completeUnit = async (unitId: number, label: string | null, needsConfirm: boolean) => {
-    if (needsConfirm && !window.confirm(`Mark "${label ?? "this"}" complete?`)) return;
+    if (needsConfirm && !(await confirmAction(`Mark "${label ?? "this"}" complete?`))) return;
     try {
       await api.updateUnit(unitId, { status: "done" });
       void plan.reload();

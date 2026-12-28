@@ -1,9 +1,10 @@
 //! Schema migrations, versioned through SQLite's `PRAGMA user_version`.
 //!
-//! v1 installs the entire schema. Future versions append ALTER/CREATE steps and
-//! bump `CURRENT_VERSION`; each step runs once, in order, inside a transaction.
+//! v1 installs the entire schema. Future versions append a step to `STEPS` and
+//! bump `CURRENT_VERSION`; each step runs once, in order, inside its own
+//! transaction. A database from a newer build is refused, never downgraded.
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use rusqlite::Connection;
 
 const SCHEMA_V1: &str = include_str!("schema.sql");
@@ -208,60 +209,116 @@ ALTER TABLE card ADD COLUMN mnemonic TEXT;
 ALTER TABLE card ADD COLUMN variant_group TEXT;
 ALTER TABLE card ADD COLUMN unlock_json TEXT;";
 
-const CURRENT_VERSION: i64 = 12;
+pub(crate) const CURRENT_VERSION: i64 = 12;
+
+/// One migration step: the schema version it produces, and the work to get
+/// there from the version before.
+type Step = (i64, fn(&Connection) -> Result<()>);
+
+fn step_v1(conn: &Connection) -> Result<()> {
+    Ok(conn.execute_batch(SCHEMA_V1)?)
+}
+fn step_v2(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V2)
+}
+fn step_v3(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V3)
+}
+fn step_v4(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V4)?;
+    build_search_index(conn)?;
+    cleanup_dangling_note_links(conn)
+}
+fn step_v5(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V5)
+}
+fn step_v6(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V6)
+}
+fn step_v7(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V7)
+}
+fn step_v8(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V8)
+}
+fn step_v9(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V9)
+}
+fn step_v10(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V10)
+}
+fn step_v11(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V11)
+}
+fn step_v12(conn: &Connection) -> Result<()> {
+    apply_additive(conn, SCHEMA_V12)
+}
+
+/// Every step, in order. The last entry's version must equal CURRENT_VERSION
+/// (asserted by `steps_end_at_the_current_version`).
+const STEPS: &[Step] = &[
+    (1, step_v1),
+    (2, step_v2),
+    (3, step_v3),
+    (4, step_v4),
+    (5, step_v5),
+    (6, step_v6),
+    (7, step_v7),
+    (8, step_v8),
+    (9, step_v9),
+    (10, step_v10),
+    (11, step_v11),
+    (12, step_v12),
+];
+
+/// The schema version stamped on this database (0 for a brand-new file).
+pub fn schema_version(conn: &Connection) -> Result<i64> {
+    Ok(conn.query_row("PRAGMA user_version", [], |r| r.get(0))?)
+}
+
+/// Refuse a database written by a newer build: this build cannot know what the
+/// newer schema means, and writing to it could damage it.
+pub fn ensure_not_newer(version: i64) -> Result<()> {
+    if version > CURRENT_VERSION {
+        return Err(Error::Vault(format!(
+            "this vault was last opened by a newer version of Mentat (data format \
+             {version}; this version understands up to {CURRENT_VERSION}). Update \
+             Mentat to open it. Nothing has been changed."
+        )));
+    }
+    Ok(())
+}
 
 pub fn migrate(conn: &Connection) -> Result<()> {
-    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-    if version >= CURRENT_VERSION {
+    ensure_not_newer(schema_version(conn)?)?;
+    run_steps(conn, STEPS)
+}
+
+/// Apply every step newer than the database's version. Each step runs in its
+/// own transaction together with its version stamp, so a failure rolls that
+/// step back completely and leaves the database at the last version that fully
+/// applied — never half-migrated.
+fn run_steps(conn: &Connection, steps: &[Step]) -> Result<()> {
+    let version = schema_version(conn)?;
+    if steps.iter().all(|(to, _)| *to <= version) {
         return Ok(());
     }
 
     // Disable FK enforcement during DDL so table-creation order doesn't matter.
+    // (The pragma is a no-op inside a transaction, so it brackets all steps.)
     conn.execute_batch("PRAGMA foreign_keys=OFF;")?;
-
-    if version < 1 {
-        conn.execute_batch(SCHEMA_V1)?;
-    }
-    if version < 2 {
-        apply_additive(conn, SCHEMA_V2)?;
-    }
-    if version < 3 {
-        apply_additive(conn, SCHEMA_V3)?;
-    }
-    if version < 4 {
-        apply_additive(conn, SCHEMA_V4)?;
-        build_search_index(conn)?;
-        cleanup_dangling_note_links(conn)?;
-    }
-    if version < 5 {
-        apply_additive(conn, SCHEMA_V5)?;
-    }
-    if version < 6 {
-        apply_additive(conn, SCHEMA_V6)?;
-    }
-    if version < 7 {
-        apply_additive(conn, SCHEMA_V7)?;
-    }
-    if version < 8 {
-        apply_additive(conn, SCHEMA_V8)?;
-    }
-    if version < 9 {
-        apply_additive(conn, SCHEMA_V9)?;
-    }
-    if version < 10 {
-        apply_additive(conn, SCHEMA_V10)?;
-    }
-    if version < 11 {
-        apply_additive(conn, SCHEMA_V11)?;
-    }
-    if version < 12 {
-        apply_additive(conn, SCHEMA_V12)?;
-    }
-
-    // PRAGMA can't be parameterized; CURRENT_VERSION is a trusted constant.
-    conn.execute_batch(&format!("PRAGMA user_version={CURRENT_VERSION};"))?;
+    let outcome = steps
+        .iter()
+        .filter(|(to, _)| *to > version)
+        .try_for_each(|(to, apply)| -> Result<()> {
+            let tx = conn.unchecked_transaction()?;
+            apply(&tx)?;
+            // PRAGMA can't be parameterized; `to` is a trusted constant.
+            tx.execute_batch(&format!("PRAGMA user_version={to};"))?;
+            Ok(tx.commit()?)
+        });
     conn.execute_batch("PRAGMA foreign_keys=ON;")?;
-    Ok(())
+    outcome
 }
 
 /// Full-text search index (PRD §6.10, §8 — the named "later optimization" over
@@ -373,6 +430,83 @@ fn apply_additive(conn: &Connection, batch: &str) -> Result<()> {
 mod tests {
     use super::*;
     use rusqlite::params;
+
+    fn version_of(conn: &Connection) -> i64 {
+        conn.query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap()
+    }
+
+    /// A vault last written by a newer build must be refused, untouched — an
+    /// older build has no idea what the newer schema means.
+    #[test]
+    fn database_from_a_newer_version_is_refused_and_untouched() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrate(&conn).unwrap();
+        conn.execute_batch(&format!("PRAGMA user_version={};", CURRENT_VERSION + 1))
+            .unwrap();
+
+        let err = migrate(&conn).unwrap_err();
+        assert!(
+            err.to_string().contains("newer version"),
+            "error should explain the cause, got: {err}"
+        );
+        assert_eq!(version_of(&conn), CURRENT_VERSION + 1);
+    }
+
+    /// A step that fails part-way must leave no trace: its own DDL is rolled
+    /// back, the version stays at the last step that fully applied, and earlier
+    /// steps are kept.
+    #[test]
+    fn failed_step_rolls_back_and_keeps_the_last_good_version() {
+        fn step_one(conn: &Connection) -> Result<()> {
+            conn.execute_batch("CREATE TABLE step_one(id INTEGER PRIMARY KEY);")?;
+            Ok(())
+        }
+        fn step_two_fails(conn: &Connection) -> Result<()> {
+            conn.execute_batch("CREATE TABLE step_two(id INTEGER PRIMARY KEY);")?;
+            conn.execute_batch("THIS IS NOT SQL;")?;
+            Ok(())
+        }
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA foreign_keys=ON;").unwrap();
+        let steps: &[Step] = &[(1, step_one), (2, step_two_fails)];
+
+        assert!(run_steps(&conn, steps).is_err());
+
+        assert_eq!(version_of(&conn), 1, "stays at the last complete step");
+        assert!(conn.prepare("SELECT id FROM step_one").is_ok());
+        assert!(
+            conn.prepare("SELECT id FROM step_two").is_err(),
+            "the failed step's DDL must be rolled back"
+        );
+        let fk: i64 = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(fk, 1, "foreign keys are re-enabled even after a failure");
+    }
+
+    #[test]
+    fn steps_end_at_the_current_version() {
+        let versions: Vec<i64> = STEPS.iter().map(|(v, _)| *v).collect();
+        let expected: Vec<i64> = (1..=CURRENT_VERSION).collect();
+        assert_eq!(versions, expected, "steps must be contiguous 1..=CURRENT");
+    }
+
+    #[test]
+    fn steps_already_applied_are_skipped() {
+        fn boom(_: &Connection) -> Result<()> {
+            Err(crate::error::Error::Other("must not run".into()))
+        }
+        fn ok(conn: &Connection) -> Result<()> {
+            conn.execute_batch("CREATE TABLE later(id INTEGER PRIMARY KEY);")?;
+            Ok(())
+        }
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("PRAGMA user_version=1;").unwrap();
+        let steps: &[Step] = &[(1, boom), (2, ok)];
+        run_steps(&conn, steps).unwrap();
+        assert_eq!(version_of(&conn), 2);
+    }
 
     #[test]
     fn fresh_db_migrates_to_current_with_all_columns() {

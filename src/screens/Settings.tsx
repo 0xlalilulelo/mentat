@@ -23,6 +23,7 @@ import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { applyChoice, onThemeChange, storedChoice, type ThemeChoice } from "../lib/theme";
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../components/ui";
+import { confirmAction } from "../lib/confirm";
 
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -198,7 +199,7 @@ export default function Settings() {
                 <Btn
                   variant="danger"
                   onClick={async () => {
-                    if (!window.confirm("Restore this snapshot? A safety backup is taken first.")) return;
+                    if (!(await confirmAction("Restore this snapshot? A safety backup is taken first."))) return;
                     try {
                       const st = await api.restoreBackup(s.path);
                       toast(`Restored — ${st.tracks} tracks, ${st.cards} cards`);
@@ -500,11 +501,11 @@ function TrainingCycles({ onImported }: { onImported: () => void }) {
                   variant="danger"
                   onClick={async () => {
                     if (
-                      !window.confirm(
+                      !(await confirmAction(
                         `Delete "${c.name}"? Its spreadsheet-imported history is removed; ` +
                           "sessions you logged in the app are kept. Use this to redo a " +
                           "bad import (e.g. a wrong Week-1 Monday), then import again.",
-                      )
+                      ))
                     )
                       return;
                     try {

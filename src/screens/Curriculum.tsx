@@ -15,6 +15,7 @@ import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { GraphView } from "../components/GraphView";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
+import { confirmAction } from "../lib/confirm";
 
 const STATUSES = ["planned", "active", "consolidating", "done"];
 // Units have no "consolidating" tier (that's a module concept).
@@ -149,10 +150,10 @@ function MapView() {
                       e.stopPropagation();
                       if (
                         !t.archived &&
-                        !window.confirm(
+                        !(await confirmAction(
                           `Archive "${t.name}"? It disappears from Today and the ` +
                             "rotation; all its data is kept and this is reversible.",
-                        )
+                        ))
                       )
                         return;
                       try {
@@ -566,7 +567,7 @@ function PhaseRow({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete phase "${phase.name}"?`)) return;
+    if (!(await confirmAction(`Delete phase "${phase.name}"?`))) return;
     try {
       await api.deletePhase(phase.id);
       onChanged();

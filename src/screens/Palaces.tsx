@@ -6,6 +6,7 @@ import { useAsync, getErrorMessage } from "../lib/useAsync";
 import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
 import { Guide, type GuideStep } from "../components/Guide";
+import { confirmAction } from "../lib/confirm";
 
 // Generic engine explainer (no subject knowledge — PRD §11.1). Loci → placed
 // items → palace-deck cards on the FSRS schedule.
@@ -227,7 +228,7 @@ function PalaceDetail({
   };
 
   const remove = async () => {
-    if (!window.confirm(`Delete palace "${palace.name}" and its review items?`)) return;
+    if (!(await confirmAction(`Delete palace "${palace.name}" and its review items?`))) return;
     try {
       await api.deletePalace(palace.id);
       onDeleted();

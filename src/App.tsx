@@ -13,6 +13,7 @@ import Progress from "./screens/Progress";
 import Settings from "./screens/Settings";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { TitleBar, WindowResizers } from "./components/TitleBar";
+import { confirmLeave } from "./lib/unsavedGuard";
 
 type View =
   | "today"
@@ -96,36 +97,44 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const navTo = (v: View) => {
+  // Every way of leaving the current surface goes through the unsaved-edits
+  // check, so a half-written note is never dropped by a stray click.
+  const guarded =
+    <A extends unknown[]>(go: (...args: A) => void) =>
+    async (...args: A): Promise<void> => {
+      if (await confirmLeave()) go(...args);
+    };
+
+  const navTo = guarded((v: View) => {
     setView(v);
     setLibraryFocus(undefined);
     setTrainFocus(undefined);
     setReviewFocus(undefined);
-  };
+  });
 
   // Today → Train: open the logger prefilled with a generated session.
-  const startGenerated = (focus: TrainFocus) => {
+  const startGenerated = guarded((focus: TrainFocus) => {
     setTrainFocus(focus);
     setView("train");
-  };
+  });
 
   // Today → Review: open a session scoped to one deck (the vocab step's deck).
-  const startReview = (focus: ReviewFocus) => {
+  const startReview = guarded((focus: ReviewFocus) => {
     setReviewFocus(focus);
     setView("review");
-  };
+  });
 
   // Today → Reader: open the in-app reader for a resource (resumes last position).
   const openReader = (resource: Resource) => setReaderResource(resource);
 
   // Today → Library: focus a resource so the user can link/acquire its file.
-  const linkResourceFile = (resourceId: number) => {
+  const linkResourceFile = guarded((resourceId: number) => {
     setLibraryFocus({ tab: "reading", id: resourceId });
     setView("library");
-  };
+  });
 
   // Deep-link a search hit to the surface that owns it.
-  const onSearchNavigate = (hit: SearchHit) => {
+  const onSearchNavigate = guarded((hit: SearchHit) => {
     if (hit.entityType === "note") {
       setLibraryFocus({ tab: "notes", id: hit.entityId });
       setView("library");
@@ -136,7 +145,7 @@ export default function App() {
       // Cards aren't individually openable; the review session is their home.
       setView("review");
     }
-  };
+  });
 
   return (
     <div className="root-shell">

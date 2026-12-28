@@ -5,7 +5,7 @@
 use crate::domain::*;
 use crate::error::{Error, Result};
 use crate::state::AppState;
-use crate::util::now_iso;
+use crate::util::{now_iso, read_text_or_empty_if_missing, write_atomic};
 use crate::vault::is_safe_relative;
 use rusqlite::{params, Connection, Row};
 use serde::Deserialize;
@@ -101,7 +101,7 @@ pub fn get_note(state: State<AppState>, id: i64) -> Result<NoteDetail> {
 
     let body = {
         let path = g.vault.note_abs(&note.file_path);
-        fs::read_to_string(&path).unwrap_or_default()
+        read_text_or_empty_if_missing(&path)?
     };
 
     let mut ostmt = g.conn.prepare(
@@ -171,7 +171,7 @@ pub fn create_note(state: State<AppState>, input: NoteInput) -> Result<Note> {
 
     let body = format!("# {title}\n\n");
     fs::create_dir_all(g.vault.notes_dir())?;
-    fs::write(g.vault.note_abs(&rel), body)?;
+    write_atomic(&g.vault.note_abs(&rel), body.as_bytes())?;
 
     note_by_id(&g.conn, id)
 }
@@ -199,7 +199,7 @@ pub fn save_note(state: State<AppState>, input: SaveNoteInput) -> Result<Note> {
     }
 
     fs::create_dir_all(g.vault.notes_dir())?;
-    fs::write(g.vault.note_abs(&note.file_path), &input.body)?;
+    write_atomic(&g.vault.note_abs(&note.file_path), input.body.as_bytes())?;
 
     let title = input.title.or(note.title);
     let note_type = input.note_type.unwrap_or(note.note_type);
@@ -366,7 +366,7 @@ mod tests {
 pub fn note_to_card(state: State<AppState>, input: NoteToCardInput) -> Result<i64> {
     let g = state.lock()?;
     let note = note_by_id(&g.conn, input.note_id)?;
-    let body = fs::read_to_string(g.vault.note_abs(&note.file_path)).unwrap_or_default();
+    let body = read_text_or_empty_if_missing(&g.vault.note_abs(&note.file_path))?;
 
     let front = input
         .front

@@ -27,6 +27,9 @@ import { useToast } from "../components/toast";
 import { TagEditor } from "../components/TagEditor";
 import { GraphView } from "../components/GraphView";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner } from "../components/ui";
+import { confirmAction } from "../lib/confirm";
+import { canSaveDraft, isDraftDirty, type LoadedNote } from "../lib/noteDraft";
+import { confirmLeave, setUnsaved } from "../lib/unsavedGuard";
 
 const ACQUIRE = ["to-acquire", "owned", "reading", "finished"];
 
@@ -62,7 +65,9 @@ export default function Library({ focus }: { focus?: { tab: LibTab; id?: number 
             <Btn
               key={t.id}
               variant={tab === t.id ? "primary" : "ghost"}
-              onClick={() => setTab(t.id)}
+              onClick={async () => {
+                if (t.id !== tab && (await confirmLeave())) setTab(t.id);
+              }}
             >
               {t.label}
             </Btn>
@@ -468,6 +473,15 @@ function Notes({ focusId }: { focusId?: number }) {
   const [detail, setDetail] = useState<NoteDetail | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  // The note the editor's text was loaded from. Saving always targets this,
+  // never just "whatever is selected", so one note's text can't land in another.
+  const [loaded, setLoaded] = useState<LoadedNote | null>(null);
+  const dirty = isDraftDirty(loaded, { title, body });
+  // Tell the rest of the app, so sidebar/tab/search navigation asks first.
+  useEffect(() => {
+    setUnsaved(dirty ? "this note" : null);
+    return () => setUnsaved(null);
+  }, [dirty]);
   const [deckId, setDeckId] = useState<number | "">("");
   const [moduleId, setModuleId] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
@@ -483,21 +497,42 @@ function Notes({ focusId }: { focusId?: number }) {
   const tagNames = useMemo(() => (allTags.data ?? []).map((t) => t.name), [allTags.data]);
 
   useEffect(() => {
-    if (selected === null) {
-      setDetail(null);
-      return;
-    }
+    // Empty the editor at once: the previous note's text must not sit under the
+    // newly selected note while it loads.
+    setDetail(null);
+    setLoaded(null);
+    setTitle("");
+    setBody("");
+    if (selected === null) return;
+    // Ignore a response that arrives after the selection has moved on.
+    let current = true;
     api
       .getNote(selected)
       .then((d) => {
+        if (!current) return;
+        const noteTitle = d.note.title ?? "";
         setDetail(d);
-        setTitle(d.note.title ?? "");
+        setTitle(noteTitle);
         setBody(d.body);
+        setLoaded({ id: d.note.id, title: noteTitle, body: d.body });
       })
-      .catch((e) => toast(getErrorMessage(e), true));
+      .catch((e) => {
+        if (current) toast(getErrorMessage(e), true);
+      });
+    return () => {
+      current = false;
+    };
   }, [selected, toast]);
 
+  // Switch notes, asking first if that would throw away unsaved edits.
+  const selectNote = async (id: number | null) => {
+    if (id === selected) return;
+    if (!(await confirmLeave())) return;
+    setSelected(id);
+  };
+
   const create = async () => {
+    if (!(await confirmLeave())) return;
     try {
       const n = await api.createNote({ title: "Untitled" });
       await notes.reload();
@@ -507,11 +542,16 @@ function Notes({ focusId }: { focusId?: number }) {
     }
   };
 
+  const canSave = canSaveDraft({ selectedId: selected, loaded, busy });
   const save = async () => {
-    if (selected === null) return;
+    if (!canSave || loaded === null) return;
+    const target = loaded.id;
+    const draft = { title, body };
     setBusy(true);
     try {
-      await api.saveNote({ id: selected, title, body });
+      await api.saveNote({ id: target, ...draft });
+      // Only mark clean if the editor still holds that same note.
+      setLoaded((l) => (l && l.id === target ? { id: target, ...draft } : l));
       await notes.reload();
       toast("Note saved");
     } catch (e) {
@@ -523,6 +563,7 @@ function Notes({ focusId }: { focusId?: number }) {
 
   const remove = async () => {
     if (selected === null) return;
+    if (!(await confirmAction("Delete this note? This cannot be undone."))) return;
     try {
       await api.deleteNote(selected);
       setSelected(null);
@@ -587,7 +628,7 @@ function Notes({ focusId }: { focusId?: number }) {
               graph={graph}
               layout="network"
               selectedId={selected}
-              onSelect={(id) => setSelected(id)}
+              onSelect={(id) => void selectNote(id)}
               height={420}
             />
           ) : (
@@ -602,7 +643,7 @@ function Notes({ focusId }: { focusId?: number }) {
                 <div
                   key={n.id}
                   className={`list-item ${selected === n.id ? "selected" : ""}`}
-                  onClick={() => setSelected(n.id)}
+                  onClick={() => void selectNote(n.id)}
                 >
                   <span className="dot" />
                   <div className="grow">
@@ -626,7 +667,9 @@ function Notes({ focusId }: { focusId?: number }) {
           action={
             <div className="row">
               <Btn variant="ghost" onClick={() => void remove()}>Delete</Btn>
-              <Btn variant="primary" disabled={busy} onClick={() => void save()}>Save</Btn>
+              <Btn variant="primary" disabled={!canSave} onClick={() => void save()}>
+                {dirty ? "Save •" : "Save"}
+              </Btn>
             </div>
           }
         >
@@ -1015,7 +1058,7 @@ function Occlusion() {
   const cards = useAsync<OcclusionBrief[]>(() => api.listOcclusionCards(), []);
 
   const remove = async (cardId: number) => {
-    if (!window.confirm("Delete this occlusion card and its image?")) return;
+    if (!(await confirmAction("Delete this occlusion card and its image?"))) return;
     try {
       await api.deleteOcclusionCard(cardId);
       void cards.reload();

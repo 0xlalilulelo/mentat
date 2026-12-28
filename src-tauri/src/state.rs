@@ -30,6 +30,13 @@ impl AppInner {
         })
     }
 
+    /// True while `conn` is the vault's real on-disk database. It is briefly a
+    /// throwaway in-memory placeholder during restore and shutdown; a backup
+    /// taken then would snapshot nothing and rotate real snapshots out.
+    pub fn is_live(&self) -> bool {
+        self.conn.path().is_some_and(|p| !p.is_empty())
+    }
+
     /// Rebuild the FSRS engine after a settings change (e.g. retention target).
     pub fn reload_engine(&mut self) {
         self.engine = settings::engine_from_settings(&self.conn);

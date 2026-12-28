@@ -5,6 +5,7 @@
 //! client could reuse it. Only `commands` and this file touch Tauri.
 
 mod active_set;
+mod applog;
 mod backup;
 #[cfg(test)]
 mod bench;
@@ -21,6 +22,7 @@ mod metrics;
 mod path;
 mod seed;
 mod settings;
+mod startup;
 mod state;
 mod subunit;
 mod util;
@@ -28,33 +30,7 @@ mod vault;
 
 use state::{AppInner, AppState};
 use std::fs;
-use tauri::{Manager, WindowEvent};
-use vault::Vault;
-
-/// Resolve the vault folder. Its *location* is stored outside the vault (in the
-/// app config dir) because the location can't live in the DB that it contains.
-fn resolve_vault(app: &tauri::App) -> error::Result<Vault> {
-    let path = app.path();
-    let config_dir = path
-        .app_config_dir()
-        .map_err(|e| error::Error::Vault(format!("no app config dir: {e}")))?;
-    fs::create_dir_all(&config_dir)?;
-    let pointer = config_dir.join("vault_path.txt");
-
-    let vault_root = if pointer.exists() {
-        let raw = fs::read_to_string(&pointer)?;
-        std::path::PathBuf::from(raw.trim())
-    } else {
-        let default = path
-            .app_data_dir()
-            .map_err(|e| error::Error::Vault(format!("no app data dir: {e}")))?
-            .join("MentatVault");
-        fs::write(&pointer, default.to_string_lossy().as_bytes())?;
-        default
-    };
-
-    Ok(Vault::new(vault_root))
-}
+use tauri::{Manager, RunEvent, WindowEvent};
 
 /// On first run (empty DB), import the bundled curriculum seed resource.
 fn seed_if_empty(app: &tauri::App, inner: &mut AppInner) {
@@ -67,49 +43,132 @@ fn seed_if_empty(app: &tauri::App, inner: &mut AppInner) {
     );
     match resolved.ok().and_then(|p| fs::read_to_string(p).ok()) {
         Some(json) => match seed::import_seed(&mut inner.conn, &json) {
-            Ok(stats) => eprintln!(
-                "[mentat] seeded curriculum: {} tracks, {} modules, {} units, {} resources",
+            Ok(stats) => applog::log(&format!(
+                "seeded curriculum: {} tracks, {} modules, {} units, {} resources",
                 stats.tracks, stats.modules, stats.units, stats.resources
-            ),
-            Err(e) => eprintln!("[mentat] seed import failed: {e}"),
+            )),
+            Err(e) => applog::log(&format!("seed import failed: {e}")),
         },
-        None => eprintln!("[mentat] no bundled seed resource found; import later via Settings"),
+        None => applog::log("no bundled seed resource found; import later via Settings"),
+    }
+}
+
+/// Everything that must succeed before the window is usable. Returns
+/// `Ok(false)` when the user chose to quit from the missing-vault prompt.
+fn start(app: &tauri::App) -> error::Result<bool> {
+    if let Ok(dir) = app.path().app_log_dir() {
+        applog::init(&dir);
+    }
+    applog::log(&format!("starting Mentat {}", env!("CARGO_PKG_VERSION")));
+
+    let Some(vault) = startup::resolve_vault(app)? else {
+        return Ok(false);
+    };
+    let root = vault.root.clone();
+    let mut inner = AppInner::open(vault)?;
+    // Record the location only now that the vault has actually opened, so a
+    // failed first run never leaves a pointer to a vault that doesn't exist.
+    vault::write_pointer(&startup::pointer_path(app)?, &root)?;
+    applog::log(&format!("vault open at {}", root.display()));
+
+    seed_if_empty(app, &mut inner);
+    // Completion-driven path (Impl. Update v1.3, CR-4): bring the active
+    // set within the cap on every launch — trims an over-full set left by
+    // an older build and fills free slots so Today always has next steps.
+    match active_set::reconcile(&inner.conn) {
+        Ok(o) if !o.activated.is_empty() || !o.deactivated.is_empty() => applog::log(&format!(
+            "active set reconciled: +{} -{} (now {}/{})",
+            o.activated.len(),
+            o.deactivated.len(),
+            o.active_after,
+            o.cap
+        )),
+        Ok(_) => {}
+        Err(e) => applog::log(&format!("active-set reconcile failed: {e}")),
+    }
+    app.manage(AppState::new(inner));
+    Ok(true)
+}
+
+fn open_main_window(app: &tauri::App) -> tauri::Result<()> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == "main")
+        .cloned()
+        .ok_or(tauri::Error::WindowNotFound)?;
+    tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?.build()?;
+    Ok(())
+}
+
+/// On exit, fold the write-ahead log into the main database file so the vault
+/// on disk is one current, self-contained file (see `db::close_cleanly`).
+fn close_vault(app: &tauri::AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else {
+        return;
+    };
+    let Ok(mut g) = state.lock() else {
+        return;
+    };
+    if !g.is_live() {
+        return;
+    }
+    match rusqlite::Connection::open_in_memory() {
+        Ok(placeholder) => {
+            db::close_cleanly(std::mem::replace(&mut g.conn, placeholder));
+            applog::log("vault closed cleanly");
+        }
+        Err(e) => applog::log(&format!("could not close the vault cleanly: {e}")),
     }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    applog::install_panic_hook();
+    let built = tauri::Builder::default()
+        // Must be the first plugin. Two copies of the app writing one vault is
+        // a corruption risk, so a second launch just focuses the first.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            let vault = resolve_vault(app)?;
-            let mut inner = AppInner::open(vault)?;
-            seed_if_empty(app, &mut inner);
-            // Completion-driven path (Impl. Update v1.3, CR-4): bring the active
-            // set within the cap on every launch — trims an over-full set left by
-            // an older build and fills free slots so Today always has next steps.
-            match active_set::reconcile(&inner.conn) {
-                Ok(o) if !o.activated.is_empty() || !o.deactivated.is_empty() => eprintln!(
-                    "[mentat] active set reconciled: +{} -{} (now {}/{})",
-                    o.activated.len(),
-                    o.deactivated.len(),
-                    o.active_after,
-                    o.cap
-                ),
-                Ok(_) => {}
-                Err(e) => eprintln!("[mentat] active-set reconcile failed: {e}"),
+        .setup(|app| match start(app) {
+            // The window is created only now (`"create": false` in
+            // tauri.conf.json): the UI must not load and start calling commands
+            // before the vault is open, e.g. while the missing-vault prompt is up.
+            Ok(true) => match open_main_window(app) {
+                Ok(()) => Ok(()),
+                Err(e) => {
+                    startup::report_fatal(&e);
+                    std::process::exit(1);
+                }
+            },
+            Ok(false) => {
+                applog::log("quit from the missing-vault prompt");
+                std::process::exit(0);
             }
-            app.manage(AppState::new(inner));
-            Ok(())
+            Err(e) => {
+                startup::report_fatal(&e);
+                std::process::exit(1);
+            }
         })
         .on_window_event(|window, event| {
             // Best-effort "son" snapshot on close (PRD §6.9). Pruning keeps it
-            // bounded; errors are non-fatal to closing.
+            // bounded; errors are non-fatal to closing, but are logged.
             if let WindowEvent::CloseRequested { .. } = event {
                 if let Some(state) = window.try_state::<AppState>() {
                     if let Ok(g) = state.lock() {
-                        let _ = backup::run_backup(&g.conn, &g.vault);
+                        if !g.is_live() {
+                            applog::log("backup on close skipped: vault is not open");
+                        } else if let Err(e) = backup::run_backup(&g.conn, &g.vault) {
+                            applog::log(&format!("backup on close failed: {e}"));
+                        }
                     }
                 }
             }
@@ -255,6 +314,17 @@ pub fn run() {
             commands::settings::vault_info,
             commands::search::search,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Mentat");
+        .build(tauri::generate_context!());
+
+    match built {
+        Ok(app) => app.run(|handle, event| {
+            if let RunEvent::Exit = event {
+                close_vault(handle);
+            }
+        }),
+        Err(e) => {
+            startup::report_fatal(&e);
+            std::process::exit(1);
+        }
+    }
 }

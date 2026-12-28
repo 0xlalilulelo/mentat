@@ -5,6 +5,7 @@ import type { AnswerSpec, GradePreview, OcclusionCard, ReviewCard, ReviewQueue }
 import { parseAnswerSpec, RATING_LABEL } from "../api/types";
 import { useToast } from "../components/toast";
 import { getErrorMessage } from "../lib/useAsync";
+import { createGate } from "../lib/gate";
 import { Btn, Panel, Spinner } from "../components/ui";
 
 // An image-occlusion card (PRD §6.3 [P2]): the source image with rectangles
@@ -136,11 +137,13 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   const shownAt = useRef<number>(Date.now());
   // Interleaving (PRD §6.3 [P3]): when on, ask for a card from a *different* deck
   // than the last, so the session mixes skills. Off → strict soonest-due.
+  const [loadFailed, setLoadFailed] = useState(false);
   const interleave = useRef(false);
   const lastDeckId = useRef<number | null>(null);
 
   const loadNext = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const deckId = focus?.deckId ?? null;
       // Interleaving mixes decks — meaningless inside a single-deck session.
@@ -175,6 +178,7 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
         }
       }
     } catch (e) {
+      setLoadFailed(true);
       toast(getErrorMessage(e), true);
     } finally {
       setLoading(false);
@@ -193,22 +197,31 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
       .finally(() => void loadNext());
   }, [loadNext]);
 
+  // One grade at a time: the gate stays shut from the keypress until the next
+  // card has loaded, so a key-repeat or double click can't grade a card twice
+  // (which would write two review-log rows and skew its schedule).
+  const gradeGate = useRef(createGate());
   const grade = useCallback(
-    async (rating: number) => {
+    (rating: number) => {
       if (!card) return;
-      const dur = Date.now() - shownAt.current;
-      try {
-        const outcome = await api.gradeCard(card.id, rating, dur);
-        if (outcome.leech) {
-          setLeeches((n) => n + 1);
-          toast("Card parked as a leech — rewrite it under Settings → Leeches.");
+      void gradeGate.current.run(async () => {
+        const dur = Date.now() - shownAt.current;
+        try {
+          const outcome = await api.gradeCard(card.id, rating, dur);
+          if (outcome.leech) {
+            setLeeches((n) => n + 1);
+            toast("Card parked as a leech — rewrite it under Settings → Leeches.");
+          }
+          lastDeckId.current = card.deckId;
+          setCompleted((n) => n + 1);
+          // The grade is recorded: take the card off screen before loading the
+          // next, so a failed load can never leave it up to be graded again.
+          setCard(null);
+          await loadNext();
+        } catch (e) {
+          toast(getErrorMessage(e), true);
         }
-        lastDeckId.current = card.deckId;
-        setCompleted((n) => n + 1);
-        await loadNext();
-      } catch (e) {
-        toast(getErrorMessage(e), true);
-      }
+      });
     },
     [card, loadNext, toast],
   );
@@ -264,6 +277,8 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (done) return;
+      // A held key must not reveal-and-grade its way through the queue.
+      if (e.repeat) return;
       const inInput = e.target instanceof HTMLInputElement;
       if (!revealed) {
         if (spec) {
@@ -335,7 +350,24 @@ export default function Review({ focus, onDone }: { focus?: ReviewFocus; onDone:
     );
   }
 
-  if (!card) return <Spinner label="Loading review…" />;
+  if (!card) {
+    if (!loadFailed) return <Spinner label="Loading review…" />;
+    return (
+      <Panel title="Couldn't load the next card">
+        <div className="col">
+          <div className="muted">Your last grade was saved. Try again to continue.</div>
+          <div className="row">
+            <Btn variant="primary" onClick={() => void loadNext()}>
+              Retry
+            </Btn>
+            <Btn variant="ghost" onClick={onDone}>
+              Back to Today
+            </Btn>
+          </div>
+        </div>
+      </Panel>
+    );
+  }
 
   const isOcclusion = card.cardType === "occlusion";
   const isCloze = card.cardType === "cloze" && !!card.clozeText;

@@ -64,6 +64,44 @@ pub fn image_mime(ext: &str) -> &'static str {
     }
 }
 
+/// Read a text file, treating "does not exist yet" as empty. Every other
+/// failure (undecodable bytes, permissions, a cloud placeholder that can't be
+/// fetched) is an error: showing such a file as blank would invite a Save that
+/// overwrites the real content.
+pub fn read_text_or_empty_if_missing(path: &std::path::Path) -> crate::error::Result<String> {
+    match std::fs::read_to_string(path) {
+        Ok(text) => Ok(text),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        Err(e) => Err(crate::error::Error::Vault(format!(
+            "could not read {}: {e}",
+            path.display()
+        ))),
+    }
+}
+
+/// Replace a file's content atomically: write a sibling temp file, flush it to
+/// disk, then rename over the target. A crash mid-write leaves the old content
+/// intact instead of a truncated file.
+pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> crate::error::Result<()> {
+    use std::io::Write;
+    let name = path
+        .file_name()
+        .ok_or_else(|| crate::error::Error::Invalid(format!("not a file path: {}", path.display())))?
+        .to_string_lossy();
+    let tmp = path.with_file_name(format!(".{name}.tmp"));
+    let written = (|| -> std::io::Result<()> {
+        let mut f = std::fs::File::create(&tmp)?;
+        f.write_all(bytes)?;
+        f.sync_all()?;
+        drop(f);
+        std::fs::rename(&tmp, path)
+    })();
+    if written.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    Ok(written?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -86,5 +124,47 @@ mod tests {
         assert_eq!(image_mime("PNG"), "image/png");
         assert_eq!(image_mime("jpeg"), "image/jpeg");
         assert_eq!(image_mime("xyz"), "application/octet-stream");
+    }
+
+    fn temp_dir(tag: &str) -> std::path::PathBuf {
+        let mut root = std::env::temp_dir();
+        root.push(format!("mentat-utiltest-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    #[test]
+    fn reading_a_note_that_was_never_written_gives_empty_text() {
+        let dir = temp_dir("readmissing");
+        assert_eq!(read_text_or_empty_if_missing(&dir.join("nope.md")).unwrap(), "");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An unreadable file must be an error, never a blank body: a blank editor
+    /// invites a Save that overwrites the real file.
+    #[test]
+    fn reading_an_undecodable_note_is_an_error_not_blank() {
+        let dir = temp_dir("readbad");
+        let f = dir.join("bad.md");
+        std::fs::write(&f, [0xff, 0xfe, 0x00, 0xc3]).unwrap();
+        assert!(read_text_or_empty_if_missing(&f).is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn atomic_write_replaces_content_and_leaves_no_temp_file() {
+        let dir = temp_dir("atomic");
+        let f = dir.join("note.md");
+        write_atomic(&f, b"first").unwrap();
+        write_atomic(&f, b"second").unwrap();
+        assert_eq!(std::fs::read_to_string(&f).unwrap(), "second");
+        let names: Vec<String> = std::fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names, vec!["note.md".to_string()], "no temp files left behind");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

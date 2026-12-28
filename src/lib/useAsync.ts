@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Narrow an unknown thrown value (Tauri rejects with `{ kind, message }`). */
 export function getErrorMessage(e: unknown): string {
@@ -25,15 +25,21 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []): AsyncSt
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  // Only the most recent run may write state: a slow earlier response must not
+  // overwrite a newer one (e.g. after the deps changed mid-flight).
+  const latest = useRef(0);
+
   const run = useCallback(async () => {
+    const mine = ++latest.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await fn());
+      const value = await fn();
+      if (mine === latest.current) setData(value);
     } catch (e: unknown) {
-      setError(getErrorMessage(e));
+      if (mine === latest.current) setError(getErrorMessage(e));
     } finally {
-      setLoading(false);
+      if (mine === latest.current) setLoading(false);
     }
     // fn is intentionally re-created by the caller via deps
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps

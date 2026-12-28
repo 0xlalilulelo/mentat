@@ -13,6 +13,7 @@
     "windows": [
       {
         "label": "main",
+        "create": false,
         "title": "Mentat",
         "width": 1280,
         "height": 840,
@@ -35,6 +36,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": ["resources/mentat-curriculum.json", "resources/packs/*.json"]
+    "resources": [
+      "resources/mentat-curriculum.json",
+      "resources/packs/*.json"
+    ]
   }
 }

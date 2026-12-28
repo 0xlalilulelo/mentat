@@ -29,6 +29,8 @@ thiserror = "1"
 walkdir = "2"
 # Training-cycle workbook import (Impl. Update v1.6) — pure-Rust xlsx reader.
 calamine = "0.26"
+tauri-plugin-single-instance = "2"
+rfd = { version = "0.16", default-features = false, features = ["common-controls-v6"] }
 
 [profile.release]
 panic = "abort"

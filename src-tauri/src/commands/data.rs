@@ -83,13 +83,25 @@ pub fn restore_backup(state: State<AppState>, snapshot_path: String) -> Result<C
     backup::run_backup(&g.conn, &g.vault)?;
 
     // 3) Close the live DB by swapping in a throwaway, releasing the file lock.
+    //    Close cleanly so no write-ahead log is left beside the file being
+    //    replaced.
     let tmp = Connection::open_in_memory()?;
-    drop(std::mem::replace(&mut g.conn, tmp));
+    db::close_cleanly(std::mem::replace(&mut g.conn, tmp));
 
     // 4) Restore from the staged copy, then always reopen so the app stays
     //    usable even if the restore itself errors.
     let vault = g.vault.clone();
     let restored = backup::restore_files(&vault, &staging);
+    if !vault.has_db() {
+        // Never let `db::open` conjure a fresh empty database here: that would
+        // look like total data loss while the real one sits moved aside.
+        let _ = fs::remove_dir_all(&staging);
+        let detail = restored.err().map(|e| e.to_string()).unwrap_or_default();
+        return Err(Error::Backup(format!(
+            "restore did not complete and the vault database is not in place. \
+             Your data is safe: close and reopen Mentat to recover it. {detail}"
+        )));
+    }
     g.conn = db::open(&vault.db_path())?;
     g.reload_engine();
     let _ = fs::remove_dir_all(&staging);

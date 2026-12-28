@@ -8,9 +8,10 @@
 //! * Restore copies a chosen snapshot back over the live vault; the command
 //!   layer takes a fresh safety snapshot first, so restore is reversible.
 
+use crate::db;
 use crate::error::{Error, Result};
 use crate::util::to_iso;
-use crate::vault::Vault;
+use crate::vault::{with_suffix, Vault, DB_FILE_SET, RESTORE_ASIDE};
 use chrono::{DateTime, Datelike, NaiveDateTime, Utc};
 use rusqlite::{Connection, DatabaseName};
 use serde::Serialize;
@@ -221,11 +222,59 @@ fn swap_tree(src: &Path, live: &Path, tmp: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Copy a snapshot back over the live vault. The caller MUST have dropped the
-/// live DB connection first (the command layer does, then reopens). The DB is
-/// swapped atomically (temp + rename) and the loose-file trees are staged then
-/// swapped, so an interrupted restore can never leave the canonical DB or the
-/// vault trees half-written.
+/// Check a database file is safe to restore: readable, structurally sound, and
+/// not from a newer build than this one. Opens it directly (no migration).
+fn verify_restorable(db_file: &Path) -> Result<()> {
+    let probe = (|| -> rusqlite::Result<(i64, String, i64)> {
+        let conn = Connection::open(db_file)?;
+        let version = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        let integrity = conn.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+        let has_schema = conn.query_row(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='track'",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok((version, integrity, has_schema))
+    })();
+    remove_side_files(db_file);
+    let (version, integrity, has_schema) =
+        probe.map_err(|e| Error::Backup(format!("snapshot database is unreadable: {e}")))?;
+    // An interrupted snapshot can leave an empty file, which SQLite reports as
+    // a perfectly healthy empty database. That is not a vault.
+    if version < 1 || has_schema == 0 {
+        return Err(Error::Backup(
+            "snapshot database is empty (the snapshot was probably interrupted) \
+             and was not restored"
+                .into(),
+        ));
+    }
+    db::migrations::ensure_not_newer(version)
+        .map_err(|_| Error::Backup(format!(
+            "snapshot is from a newer version of Mentat (data format {version}); \
+             update Mentat to restore it"
+        )))?;
+    if integrity != "ok" {
+        return Err(Error::Backup(format!(
+            "snapshot database is damaged and was not restored: {integrity}"
+        )));
+    }
+    Ok(())
+}
+
+fn remove_side_files(db: &Path) {
+    for ext in ["-wal", "-shm"] {
+        let _ = fs::remove_file(with_suffix(db, ext));
+    }
+}
+
+/// Copy a snapshot back over the live vault. The caller MUST have closed the
+/// live DB connection first (the command layer does, then reopens).
+///
+/// Safe by construction:
+/// 1. the snapshot's database is verified before anything live is touched;
+/// 2. the live database and its log files are moved aside together, not
+///    deleted, and are put back if the restored database fails to open;
+/// 3. a loose-file tree the snapshot lacks is left as it is, never emptied.
 pub fn restore_files(vault: &Vault, snapshot_dir: &Path) -> Result<()> {
     let src_db = snapshot_dir.join("mentat.db");
     if !src_db.exists() {
@@ -236,30 +285,93 @@ pub fn restore_files(vault: &Vault, snapshot_dir: &Path) -> Result<()> {
     }
     vault.ensure_dirs()?;
 
-    // Atomic DB swap: copy to a same-directory temp, then rename onto the live
-    // DB (rename is atomic within one filesystem). Stale WAL/SHM are removed
-    // before the rename so they cannot shadow the restored DB.
     let db = vault.db_path();
     let tmp_db = vault.root.join("mentat.db.restore-tmp");
     let _ = fs::remove_file(&tmp_db);
     fs::copy(&src_db, &tmp_db)?;
-    for ext in ["-wal", "-shm"] {
-        let _ = fs::remove_file(PathBuf::from(format!("{}{}", db.display(), ext)));
+    if let Err(e) = verify_restorable(&tmp_db) {
+        let _ = fs::remove_file(&tmp_db);
+        return Err(e);
     }
-    fs::rename(&tmp_db, &db)?;
 
-    // Replace the loose-file trees via staged swaps.
-    swap_tree(
-        &snapshot_dir.join("notes"),
-        &vault.notes_dir(),
-        &vault.root.join("notes.restore-tmp"),
-    )?;
-    swap_tree(
-        &snapshot_dir.join("resources"),
-        &vault.resources_dir(),
-        &vault.root.join("resources.restore-tmp"),
-    )?;
+    if let Err(e) = swap_in_database(&db, &tmp_db) {
+        let _ = fs::remove_file(&tmp_db);
+        return Err(e);
+    }
+
+    // Replace the loose-file trees via staged swaps — only those the snapshot
+    // actually carries.
+    for (name, live) in [("notes", vault.notes_dir()), ("resources", vault.resources_dir())] {
+        let src = snapshot_dir.join(name);
+        if src.is_dir() {
+            swap_tree(&src, &live, &vault.root.join(format!("{name}.restore-tmp")))?;
+        }
+    }
     vault.ensure_dirs()?;
+    Ok(())
+}
+
+/// Move the live database set aside, put `new_db` in its place, and prove it
+/// opens (which also migrates an older snapshot). On any failure — including a
+/// failure part-way through moving the set aside — the original set is put back
+/// exactly as it was. If the process dies mid-swap, startup puts it back
+/// (`Vault::recover_interrupted_restore`).
+fn swap_in_database(db: &Path, new_db: &Path) -> Result<()> {
+    let aside_of = |ext: &str| with_suffix(&with_suffix(db, ext), RESTORE_ASIDE);
+
+    let installed = move_live_set_aside(db)
+        .and_then(|()| fs::rename(new_db, db).map_err(Error::from))
+        .and_then(|()| db::open(db).map(db::close_cleanly));
+
+    let failure = match installed {
+        Ok(()) => {
+            for ext in DB_FILE_SET {
+                let _ = fs::remove_file(aside_of(ext));
+            }
+            return Ok(());
+        }
+        Err(e) => e,
+    };
+
+    // Put back only what was actually moved aside; a file that never moved is
+    // still the live one and must not be touched.
+    let moved_main = aside_of("").exists();
+    if moved_main {
+        // Whatever sits at the live paths now belongs to the failed incoming
+        // database, not to the user.
+        let _ = fs::remove_file(db);
+        remove_side_files(db);
+    }
+    let mut put_back: std::io::Result<()> = Ok(());
+    for ext in DB_FILE_SET {
+        let aside = aside_of(ext);
+        if aside.exists() {
+            if let Err(io) = fs::rename(&aside, with_suffix(db, ext)) {
+                put_back = Err(io);
+            }
+        }
+    }
+    Err(match put_back {
+        Ok(()) => Error::Backup(format!(
+            "restore failed and the previous database was put back: {failure}"
+        )),
+        Err(io) => Error::Backup(format!(
+            "restore failed ({failure}) and the previous database could not be put \
+             back automatically ({io}). It is safe: restart Mentat to recover it."
+        )),
+    })
+}
+
+/// Rename the live database and its log files to their `.pre-restore` names.
+fn move_live_set_aside(db: &Path) -> Result<()> {
+    for ext in DB_FILE_SET {
+        let live = with_suffix(db, ext);
+        let aside = with_suffix(&live, RESTORE_ASIDE);
+        let _ = fs::remove_file(&aside);
+        if live.exists() {
+            fs::rename(&live, &aside)?;
+        }
+    }
     Ok(())
 }
 
@@ -520,6 +632,130 @@ mod tests {
         );
 
         drop(conn2);
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    /// Seed a vault, snapshot it, then change the live data so a restore is
+    /// observable. Returns the snapshot dir; the connection is closed.
+    fn vault_with_snapshot(tag: &str) -> (Vault, PathBuf) {
+        let vault = temp_vault(tag);
+        let mut conn = db::open(&vault.db_path()).unwrap();
+        seed::import_seed(&mut conn, MINI).unwrap();
+        run_backup(&conn, &vault).unwrap();
+        let snap = PathBuf::from(&list_snapshots(&vault).unwrap()[0].path);
+        conn.execute("UPDATE track SET name='LIVE'", []).unwrap();
+        db::close_cleanly(conn);
+        (vault, snap)
+    }
+
+    fn live_track_name(vault: &Vault) -> String {
+        let conn = db::open(&vault.db_path()).unwrap();
+        let name = conn
+            .query_row("SELECT name FROM track", [], |r| r.get(0))
+            .unwrap();
+        db::close_cleanly(conn);
+        name
+    }
+
+    #[test]
+    fn restore_refuses_a_corrupt_snapshot_and_keeps_the_live_vault() {
+        let (vault, snap) = vault_with_snapshot("corrupt");
+        let db_file = snap.join("mentat.db");
+        let mut bytes = fs::read(&db_file).unwrap();
+        for b in bytes.iter_mut().skip(100) {
+            *b = 0xAB;
+        }
+        fs::write(&db_file, bytes).unwrap();
+
+        assert!(restore_files(&vault, &snap).is_err());
+        assert_eq!(live_track_name(&vault), "LIVE", "live data must survive");
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    #[test]
+    fn restore_refuses_a_snapshot_from_a_newer_schema() {
+        let (vault, snap) = vault_with_snapshot("newer");
+        let c = Connection::open(snap.join("mentat.db")).unwrap();
+        c.execute_batch(&format!(
+            "PRAGMA user_version={};",
+            db::migrations::CURRENT_VERSION + 1
+        ))
+        .unwrap();
+        drop(c);
+
+        let err = restore_files(&vault, &snap).unwrap_err();
+        assert!(err.to_string().contains("newer"), "got: {err}");
+        assert_eq!(live_track_name(&vault), "LIVE");
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    /// An interrupted snapshot can leave a zero-byte database, which SQLite
+    /// happily reports as a healthy, empty one. It must not be restored.
+    #[test]
+    fn restore_refuses_an_empty_snapshot_database() {
+        let (vault, snap) = vault_with_snapshot("emptysnap");
+        fs::write(snap.join("mentat.db"), b"").unwrap();
+        assert!(restore_files(&vault, &snap).is_err());
+        assert_eq!(live_track_name(&vault), "LIVE");
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    /// If the incoming database can't be opened after the swap, the original
+    /// database set comes back exactly as it was and nothing is left aside.
+    #[test]
+    fn a_failed_swap_puts_the_original_database_back() {
+        let (vault, _snap) = vault_with_snapshot("swaprollback");
+        let db = vault.db_path();
+        let incoming = vault.root.join("incoming.db");
+        fs::write(&incoming, b"this is not a sqlite database, at all........").unwrap();
+
+        assert!(swap_in_database(&db, &incoming).is_err());
+
+        assert_eq!(live_track_name(&vault), "LIVE", "original is back in place");
+        let leftovers: Vec<String> = fs::read_dir(&vault.root)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.contains("pre-restore"))
+            .collect();
+        assert!(leftovers.is_empty(), "nothing left aside: {leftovers:?}");
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    /// A snapshot interrupted before its loose-file copies were written must
+    /// not wipe the live notes when restored.
+    #[test]
+    fn restore_keeps_live_notes_when_the_snapshot_has_no_notes_folder() {
+        let (vault, snap) = vault_with_snapshot("nonotes");
+        fs::remove_dir_all(snap.join("notes")).unwrap();
+        fs::write(vault.notes_dir().join("1.md"), "my note").unwrap();
+
+        restore_files(&vault, &snap).unwrap();
+
+        assert_eq!(live_track_name(&vault), "T", "database was restored");
+        assert_eq!(
+            fs::read_to_string(vault.notes_dir().join("1.md")).unwrap(),
+            "my note"
+        );
+        let _ = fs::remove_dir_all(&vault.root);
+    }
+
+    /// Leftover log files from the replaced database must never sit beside the
+    /// restored one: SQLite would replay them onto a file they don't belong to.
+    #[test]
+    fn restore_does_not_leave_the_old_log_beside_the_restored_database() {
+        let (vault, snap) = vault_with_snapshot("stalewal");
+        let wal = PathBuf::from(format!("{}-wal", vault.db_path().display()));
+        fs::write(&wal, b"stale log from the replaced database").unwrap();
+
+        restore_files(&vault, &snap).unwrap();
+
+        let leftover = fs::read(&wal).unwrap_or_default();
+        assert!(
+            !leftover.starts_with(b"stale log"),
+            "the replaced database's log must be gone"
+        );
+        assert_eq!(live_track_name(&vault), "T");
         let _ = fs::remove_dir_all(&vault.root);
     }
 
