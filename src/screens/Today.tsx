@@ -307,7 +307,7 @@ function ForwardRow({
   // is empty/missing, importing a pack (Impl. Update v1.5, CR-6).
   const isVocab = item.generated?.kind === "vocab_batch";
   const vocabDeck = item.generated?.deck ?? null;
-  // A finished training cycle's action is uploading the next one (v1.6, CR-7).
+  // A finished training cycle has no next step: cycles are retired.
   const isCycleComplete = item.generated?.kind === "cycle_complete";
   return (
     // A column: header row (title + primary action), then — for generated
@@ -352,11 +352,7 @@ function ForwardRow({
         )}
       </div>
 
-      {lockedDone ? null : isCycleComplete ? (
-        <Btn variant="primary" onClick={onImportPack}>
-          Import next cycle
-        </Btn>
-      ) : isVocab ? (
+      {lockedDone || isCycleComplete ? null : isVocab ? (
         vocabDeck && vocabDeck.total > 0 ? (
           <Btn
             variant="primary"

@@ -6,7 +6,6 @@ import type {
   CurriculumStats,
   CycleBrief,
   CycleDetails,
-  CycleTarget,
   // (CycleDeleteReport flows through api.deleteCycle's return type)
   Deck,
   DurabilityStatus,
@@ -25,6 +24,7 @@ import { useToast } from "../components/toast";
 import { Btn, Empty, ErrorBanner, Field, Panel, Pill, Spinner, Stat } from "../components/ui";
 import { confirmAction } from "../lib/confirm";
 import { About } from "./About";
+import { showCyclePanel } from "../lib/retiredCycles";
 
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -143,7 +143,7 @@ export default function Settings() {
 
       <TagMapping />
 
-      <TrainingCycles onImported={() => void stats.reload()} />
+      <TrainingCycles onChanged={() => void stats.reload()} />
 
       <Panel
         title="Backups (3-2-1 · grandfather-father-son)"
@@ -342,36 +342,12 @@ function CardPacks({ onImported }: { onImported: () => void }) {
   );
 }
 
-// The most recent Monday (local), as YYYY-MM-DD — the default Week-1 anchor.
-function lastMonday(): string {
-  const d = new Date();
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
-}
-
-// Training cycles (Impl. Update v1.6, CR-6): periodized programs uploaded as
-// Excel workbooks. The Week-1 Monday date anchors any actuals already filled
-// into the sheet (they become real Train history); the cycle then resumes at
-// its first unlogged session.
-// The date field is only read at import time; remember the last value so
-// revisiting Settings doesn't silently reset it to "last Monday".
-const WEEK1_KEY = "mentat.cycleWeek1Monday";
-
-function TrainingCycles({ onImported }: { onImported: () => void }) {
+// Training cycles (Impl. Update v1.6) were retired: the app is learning-only.
+// This panel appears only for a vault that already holds a cycle, so it can
+// still be inspected, exported or deleted. New cycles cannot be imported.
+function TrainingCycles({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const cycles = useAsync<CycleBrief[]>(() => api.listCycles(), []);
-  const targets = useAsync<CycleTarget[]>(() => api.cycleTargetTracks(), []);
-  const [startDate, setStartDateState] = useState<string>(
-    () => localStorage.getItem(WEEK1_KEY) ?? lastMonday(),
-  );
-  const setStartDate = (v: string) => {
-    setStartDateState(v);
-    localStorage.setItem(WEEK1_KEY, v);
-  };
-  const [trackId, setTrackId] = useState<number | "">("");
-  const [busy, setBusy] = useState(false);
   // Details accordion (CR-9): one cycle expanded at a time, loaded on demand.
   const [openId, setOpenId] = useState<number | null>(null);
   const [details, setDetails] = useState<CycleDetails | null>(null);
@@ -390,79 +366,14 @@ function TrainingCycles({ onImported }: { onImported: () => void }) {
     }
   };
 
-  const importXlsx = async () => {
-    const target = trackId !== "" ? trackId : (targets.data?.[0]?.trackId ?? null);
-    if (target == null) {
-      toast("No scheduled track to import a cycle into", true);
-      return;
-    }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate)) {
-      toast("Week-1 Monday must be YYYY-MM-DD", true);
-      return;
-    }
-    try {
-      const picked = await open({
-        multiple: false,
-        filters: [{ name: "Excel workbook", extensions: ["xlsx"] }],
-      });
-      if (typeof picked !== "string") return;
-      setBusy(true);
-      const r = await api.importCycleXlsx(picked, target, startDate);
-      toast(
-        `${r.name}: ${r.slots} sessions` +
-          (r.sessionsImported > 0 ? ` · ${r.sessionsImported} imported as history` : "") +
-          (r.resumeLabel ? ` · next: ${r.resumeLabel}` : " · complete"),
-      );
-      void cycles.reload();
-      onImported();
-    } catch (e) {
-      toast(getErrorMessage(e), true);
-    } finally {
-      setBusy(false);
-    }
-  };
+  if (!showCyclePanel(cycles.data)) return null;
 
   return (
-    <Panel
-      title="Training cycles"
-      action={
-        <Btn variant="primary" onClick={() => void importXlsx()} disabled={busy}>
-          {busy ? "Importing…" : "Import cycle (.xlsx)…"}
-        </Btn>
-      }
-    >
+    <Panel title="Training cycles (retired)">
       <p className="dim" style={{ marginTop: 0 }}>
-        A cycle workbook becomes a module on its track; Today prescribes its
-        sessions in order. Actuals already in the sheet import as history.
+        Mentat no longer runs training cycles. This vault still holds one from
+        before: you can export its results or delete it here.
       </p>
-      <div className="row" style={{ gap: 14, marginBottom: 12, alignItems: "flex-end" }}>
-        <Field label="Week-1 Monday" hint="anchors dates for actuals already in the sheet">
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
-        </Field>
-        {(targets.data?.length ?? 0) > 1 && (
-          <Field label="Track">
-            <select
-              value={trackId}
-              onChange={(e) => setTrackId(e.target.value === "" ? "" : Number(e.target.value))}
-            >
-              {(targets.data ?? []).map((t) => (
-                <option key={t.trackId} value={t.trackId}>
-                  {t.trackName}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-      </div>
-      {cycles.loading && <Spinner />}
-      {cycles.error && <ErrorBanner message={cycles.error} onRetry={cycles.reload} />}
-      {cycles.data && cycles.data.length === 0 && (
-        <Empty>No cycles yet. Import a cycle workbook to put one on the path.</Empty>
-      )}
       {cycles.data && cycles.data.length > 0 && (
         <div className="list">
           {cycles.data.map((c) => {
@@ -522,7 +433,7 @@ function TrainingCycles({ onImported }: { onImported: () => void }) {
                         setDetails(null);
                       }
                       void cycles.reload();
-                      onImported();
+                      onChanged();
                     } catch (e) {
                       toast(getErrorMessage(e), true);
                     }

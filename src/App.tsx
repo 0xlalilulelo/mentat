@@ -14,22 +14,7 @@ import Settings from "./screens/Settings";
 import { SearchOverlay } from "./components/SearchOverlay";
 import { TitleBar, WindowResizers } from "./components/TitleBar";
 import { confirmLeave } from "./lib/unsavedGuard";
-
-type View =
-  | "today"
-  | "review"
-  | "curriculum"
-  | "library"
-  | "palaces"
-  | "train"
-  | "progress"
-  | "settings";
-
-interface NavDef {
-  id: View;
-  label: string;
-  icon: string;
-}
+import { NAV, type View } from "./lib/nav";
 
 // A generated session handed from Today's forward engine to the Train logger so
 // "one-tap start" opens the prefilled logger (PRD v1.2 §6.1, §6.6 CR-5).
@@ -46,17 +31,6 @@ interface ReviewFocus {
   deckId: number;
   label: string;
 }
-
-const NAV: NavDef[] = [
-  { id: "today", label: "Today", icon: "◎" },
-  { id: "review", label: "Review", icon: "↻" },
-  { id: "curriculum", label: "Curriculum", icon: "❏" },
-  { id: "library", label: "Library", icon: "▤" },
-  { id: "palaces", label: "Palaces", icon: "◇" },
-  { id: "train", label: "Train", icon: "▲" },
-  { id: "progress", label: "Progress", icon: "▦" },
-  { id: "settings", label: "Settings", icon: "⚙" },
-];
 
 export default function App() {
   const [view, setView] = useState<View>("today");
