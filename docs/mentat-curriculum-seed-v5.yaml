@@ -121,7 +121,6 @@ tracks:
     - name: "Readings in Ancient Greek Philosophy (Presocratics, Plato, Aristotle anthology)"
       resource: {title: "Readings in Ancient Greek Philosophy: From Thales to Aristotle", author: "Cohen, Curd & Reeve (eds.)", edition: "5th ed., Hackett", isbn: "9781624665325"}
       subunits:
-      - Titles of Related Interest Available from Hackett Publishing
       - The Presocratics and the Sophists
       - Plato
       - Suggestions for Further Reading
@@ -129,7 +128,6 @@ tracks:
       - Abbreviations for Aristotle
       - Notes on the Text of Aristotle
       - Glossary for Aristotle
-      - Back Cover
     - name: "Plato — Republic"
       resource: {title: "Republic", author: "Plato", translator: "Grube, rev. Reeve", edition: "Hackett", isbn: "9780872201361", public_domain: true}
     - name: "Plato — Five Dialogues (Euthyphro, Apology, Crito, Meno, Phaedo)"
@@ -288,7 +286,6 @@ tracks:
     - name: "Marcus Aurelius — Meditations"
       resource: {title: "Meditations", author: "Marcus Aurelius", translator: "Gregory Hays", edition: "Modern Library", isbn: "9780812968255", public_domain: true}
       subunits:
-      - Half Title Page
       - Introduction by Gregory Hays
       - Meditations
       - 'Book 1: Debts and Lessons'
@@ -303,8 +300,6 @@ tracks:
       - Book 10
       - Book 11
       - Book 12
-      - Index of Persons
-      - About the Translator
       - The Modern Library Editorial Board
     - name: "Seneca — Letters from a Stoic"
       resource: {title: "Letters from a Stoic", author: "Seneca", edition: "Penguin Classics", public_domain: true}
@@ -1151,314 +1146,10 @@ tracks:
       - Part I. Basic Works
       - Part II. Leibniz on His Contemporaries
       - Appendixes
-      - Back Cover
     - name: "Berkeley — Principles & Three Dialogues"
       resource: {title: "Principles of Human Knowledge and Three Dialogues", author: "George Berkeley", edition: "Oxford World's Classics", public_domain: true}
     - name: "Hume — An Enquiry Concerning Human Understanding"
       resource: {title: "An Enquiry Concerning Human Understanding", author: "David Hume", translator: "Beauchamp (ed.)", edition: "Oxford Philosophical Texts", isbn: "9780198752486", public_domain: true}
-      subunits:
-      - Page 1
-      - Page 2
-      - Page 3
-      - Page 4
-      - Page 5
-      - Page 6
-      - Page 7
-      - Page 8
-      - Page 9
-      - Page 10
-      - Page 11
-      - Page 12
-      - Page 13
-      - Page 14
-      - Page 15
-      - Page 16
-      - Page 17
-      - Page 18
-      - Page 19
-      - Page 20
-      - Page 21
-      - Page 22
-      - Page 23
-      - Page 24
-      - Page 25
-      - Page 26
-      - Page 27
-      - Page 28
-      - Page 29
-      - Page 30
-      - Page 31
-      - Page 32
-      - Page 33
-      - Page 34
-      - Page 35
-      - Page 36
-      - Page 37
-      - Page 38
-      - Page 39
-      - Page 40
-      - Page 41
-      - Page 42
-      - Page 43
-      - Page 44
-      - Page 45
-      - Page 46
-      - Page 47
-      - Page 48
-      - Page 49
-      - Page 50
-      - Page 51
-      - Page 52
-      - Page 53
-      - Page 54
-      - Page 55
-      - Page 56
-      - Page 57
-      - Page 58
-      - Page 59
-      - Page 60
-      - Page 61
-      - Page 62
-      - Page 63
-      - Page 64
-      - Page 65
-      - Page 66
-      - Page 67
-      - Page 68
-      - Page 69
-      - Page 70
-      - Page 71
-      - Page 72
-      - Page 73
-      - Page 74
-      - Page 75
-      - Page 76
-      - Page 77
-      - Page 78
-      - Page 79
-      - Page 80
-      - Page 81
-      - Page 82
-      - Page 83
-      - Page 84
-      - Page 85
-      - Page 86
-      - Page 87
-      - Page 88
-      - Page 89
-      - Page 90
-      - Page 91
-      - Page 92
-      - Page 93
-      - Page 94
-      - Page 95
-      - Page 96
-      - Page 97
-      - Page 98
-      - Page 99
-      - Page 100
-      - Page 101
-      - Page 102
-      - Page 103
-      - Page 104
-      - Page 105
-      - Page 106
-      - Page 107
-      - Page 108
-      - Page 109
-      - Page 110
-      - Page 111
-      - Page 112
-      - Page 113
-      - Page 114
-      - Page 115
-      - Page 116
-      - Page 117
-      - Page 118
-      - Page 119
-      - Page 120
-      - Page 121
-      - Page 122
-      - Page 123
-      - Page 124
-      - Page 125
-      - Page 126
-      - Page 127
-      - Page 128
-      - Page 129
-      - Page 130
-      - Page 131
-      - Page 132
-      - Page 133
-      - Page 134
-      - Page 135
-      - Page 136
-      - Page 137
-      - Page 138
-      - Page 139
-      - Page 140
-      - Page 141
-      - Page 142
-      - Page 143
-      - Page 144
-      - Page 145
-      - Page 146
-      - Page 147
-      - Page 148
-      - Page 149
-      - Page 150
-      - Page 151
-      - Page 152
-      - Page 153
-      - Page 154
-      - Page 155
-      - Page 156
-      - Page 157
-      - Page 158
-      - Page 159
-      - Page 160
-      - Page 161
-      - Page 162
-      - Page 163
-      - Page 164
-      - Page 165
-      - Page 166
-      - Page 167
-      - Page 168
-      - Page 169
-      - Page 170
-      - Page 171
-      - Page 172
-      - Page 173
-      - Page 174
-      - Page 175
-      - Page 176
-      - Page 177
-      - Page 178
-      - Page 179
-      - Page 180
-      - Page 181
-      - Page 182
-      - Page 183
-      - Page 184
-      - Page 185
-      - Page 186
-      - Page 187
-      - Page 188
-      - Page 189
-      - Page 190
-      - Page 191
-      - Page 192
-      - Page 193
-      - Page 194
-      - Page 195
-      - Page 196
-      - Page 197
-      - Page 198
-      - Page 199
-      - Page 200
-      - Page 201
-      - Page 202
-      - Page 203
-      - Page 204
-      - Page 205
-      - Page 206
-      - Page 207
-      - Page 208
-      - Page 209
-      - Page 210
-      - Page 211
-      - Page 212
-      - Page 213
-      - Page 214
-      - Page 215
-      - Page 216
-      - Page 217
-      - Page 218
-      - Page 219
-      - Page 220
-      - Page 221
-      - Page 222
-      - Page 223
-      - Page 224
-      - Page 225
-      - Page 226
-      - Page 227
-      - Page 228
-      - Page 229
-      - Page 230
-      - Page 231
-      - Page 232
-      - Page 233
-      - Page 234
-      - Page 235
-      - Page 236
-      - Page 237
-      - Page 238
-      - Page 239
-      - Page 240
-      - Page 241
-      - Page 242
-      - Page 243
-      - Page 244
-      - Page 245
-      - Page 246
-      - Page 247
-      - Page 248
-      - Page 249
-      - Page 250
-      - Page 251
-      - Page 252
-      - Page 253
-      - Page 254
-      - Page 255
-      - Page 256
-      - Page 257
-      - Page 258
-      - Page 259
-      - Page 260
-      - Page 261
-      - Page 262
-      - Page 263
-      - Page 264
-      - Page 265
-      - Page 266
-      - Page 267
-      - Page 268
-      - Page 269
-      - Page 270
-      - Page 271
-      - Page 272
-      - Page 273
-      - Page 274
-      - Page 275
-      - Page 276
-      - Page 277
-      - Page 278
-      - Page 279
-      - Page 280
-      - Page 281
-      - Page 282
-      - Page 283
-      - Page 284
-      - Page 285
-      - Page 286
-      - Page 287
-      - Page 288
-      - Page 289
-      - Page 290
-      - Page 291
-      - Page 292
-      - Page 293
-      - Page 294
-      - Page 295
-      - Page 296
-      - Page 297
-      - Page 298
-      - Page 299
-      - Page 300
-      - Page 301
-      - Page 302
     - name: "Kant — Critique of Pure Reason"
       resource: {title: "Critique of Pure Reason", author: "Immanuel Kant", translator: "Guyer & Wood", edition: "Cambridge Edition", isbn: "9780521657297", public_domain: true}
       subunits:
@@ -1473,7 +1164,6 @@ tracks:
     - name: "Hegel — Phenomenology of Spirit"
       resource: {title: "The Phenomenology of Spirit", author: "G.W.F. Hegel", translator: "Terry Pinkard", edition: "Cambridge Hegel Translations", isbn: "9780521855792", public_domain: true}
       subunits:
-      - Series page
       - Imprints page
       - Translator's Note
       - Appendix Hegel's Advertisement and Hegel's Note to Himself
@@ -1544,7 +1234,6 @@ tracks:
     - name: "Wittgenstein — Tractatus Logico-Philosophicus"
       resource: {title: "Tractatus Logico-Philosophicus", author: "Ludwig Wittgenstein", translator: "Pears & McGuinness", edition: "Routledge Classics", isbn: "9780415254083", public_domain: true}
       subunits:
-      - Half Title Page
       - Translators' Preface
       - Tractatus Logico-Philosophicus Preface
     - name: "Wittgenstein — Philosophical Investigations"
@@ -1626,21 +1315,6 @@ tracks:
       - Key to Special Terminology
     - name: "Foucault — Discipline and Punish"
       resource: {title: "Discipline and Punish", author: "Michel Foucault", edition: "Vintage"}
-      subunits:
-      - "Â¯ é8\\´ñ˘>â`¬\x11\x14ËŒ—ýD2nY‰¤8%\x037−ÛOr⁄ˆüp\x16¯i\0þ›IãÝ\x0EOW¦"
-      - "ÖOÝzøÌ\x178W` •-jëjìł7¬í•ñŸ˜{u±¶X\0xþr˙ÏÔÖË−Bƒ€ÝTyè…\x0FÃ¹eÍ˜6S°ì6Bi»"
-      - ";\x0EÖ‹\x13½`¼9•øl0œF˙•\b\x0FÕôªÂ9†⁄\x0F—K \x0E`ê{™¡tE"
-      - "¡k\x13IBværô+-Û±cﬁ˘˝\aãžœús\"ØtÃ=´b\"ır\x13¶kº&"
-      - "‘?rÙ8(õˇ2ºü²•\x04åêù×hW*{–äIÝ$mÝ¹úł×¶ÿ˚5Á"
-      - "Üø’Øˇ_ÁŁŠX d\x0E\x01ÁL,¥-É)Ñð_ ˝˘ÈjÑèÖeÓÅ¸¢³"
-      - "ðÂN˝%w_˝\x01i‹®\x13wv9¿TŽ‰q5ÂÈ¥#¿Î½gOÃ<ÔÒ°Âﬂ"
-      - Foucault front cover.pdf
-      - Foucault after front cover.PDF
-      - Foucault, pg 3.PDF
-      - Foucault, pg 4.pdf
-      - Foucault, pg 5.pdf
-      - Foucault, pg 6.pdf
-      - Foucaw謡뾣︊禬낎ʒÜࠢ挣퉸
 
   # ===========================================================================
 - name: History
@@ -1651,7 +1325,6 @@ tracks:
     - name: "The History of the Ancient World"
       resource: {title: "The History of the Ancient World", author: "Susan Wise Bauer", edition: "W.W. Norton"}
       subunits:
-      - Also by Susan Wise Bauer
       - 'Part One: The Edge of History'
       - 'Part Two: Firsts'
       - 'Part Three: Struggle'
@@ -1680,7 +1353,6 @@ tracks:
       - 'Part Four: REGROUPINGS'
       - 'Part Five: ENDINGS'
       - Works Cited
-      - Also by Susan Wise Bauer
     - name: "The Penguin History of the World"
       resource: {title: "The Penguin History of the World", author: "J.M. Roberts & O.A. Westad", edition: "6th ed., Penguin"}
   - name: History — Ancient Primary Sources
@@ -1698,7 +1370,6 @@ tracks:
       - The Seventh Book, Entitled Polymnia
       - The Eighth Book, Entitled Urania
       - The Ninth Book, Entitled Calliopé
-      - About the Translator
       - About the Introducer
     - name: "Thucydides — The Peloponnesian War (Landmark)"
       resource: {title: "The Landmark Thucydides", author: "Thucydides", translator: "Crawley; Strassler (ed.)", edition: "Free Press", isbn: "9780684827902", public_domain: true}
@@ -1742,7 +1413,6 @@ tracks:
       - Departures from the Budé Text
       - MAP OF CENTRAL CRETE
       - 'Appendix: Plato’s Letters'
-      - Index of Names
     - name: "Aristotle — Politics (political reading)"
       resource: {title: "Politics", author: "Aristotle", translator: "C.D.C. Reeve", edition: "Hackett", public_domain: true}
       subunits:
@@ -1756,7 +1426,6 @@ tracks:
       - Book 6
       - Book 7
       - Book 8
-      - Index of Proper Names
     - name: "Cicero — On Duties (De Officiis)"
       resource: {title: "On Duties", author: "Cicero", translator: "Griffin & Atkins", edition: "Cambridge Texts", isbn: "9780521348355", public_domain: true}
     - name: "Cicero — On the Commonwealth"
@@ -1808,7 +1477,6 @@ tracks:
       - Notes On Style
       - 'Part A: Background for St. Thomas’s Treatise On Law'
       - 'Part B: St. Thomas Aquinas: The Treatise On Law [Being Summa Theologiae, I–II, QQ. 90 Through 97] Latin text, English Translation, and Commentary'
-      - About the Translator
   - name: Politics — Early Modern
     prereqs: [Politics — Ancient & Medieval]
     units:
@@ -1889,10 +1557,8 @@ tracks:
     - name: "Rousseau — The Social Contract"
       resource: {title: "The Social Contract", author: "Jean-Jacques Rousseau", edition: "Cambridge Texts / Penguin", public_domain: true}
       subunits:
-      - Titles of Related Interest Available from Hackett Publishing
       - Suggestions for Further Reading
       - Translator's Note
-      - Back Cover
     - name: "Montesquieu — The Spirit of the Laws"
       resource: {title: "The Spirit of the Laws", author: "Montesquieu", translator: "Cohler/Miller/Stone", edition: "Cambridge Texts", public_domain: true}
       subunits:
@@ -2116,7 +1782,6 @@ tracks:
       - PART IV. FUNDAMENTALS OF STRATEGY AND GRAND STRATEGY
       - Appendix I. The Strategy of Indirect Approach in the North African Campaign, 1940-42
       - Appendix II. Arab-Israel War, 1948-49
-      - Index of Deductions
     - name: "Spykman — The Geography of the Peace"
       resource: {title: "The Geography of the Peace", author: "Nicholas Spykman", edition: "Harcourt reprint"}
   - name: Geopolitics — Strategy Bridge
@@ -2321,7 +1986,6 @@ tracks:
     - name: "The New Makers of Modern Strategy"
       resource: {title: "The New Makers of Modern Strategy", author: "Hal Brands (ed.)", edition: "Princeton", isbn: "9780691204383"}
       subunits:
-      - BACK COVER
       - INTRODUCTION, by Peter Paret
       - 'PART ONE: The Origins of Modern War'
       - 'PART TWO: Expansion of War'
@@ -2367,11 +2031,9 @@ tracks:
       - '29: Detente and Its Discontents'
       - '30: The End of the Cold War: Reagan and Gorbachev'
       - '31: The New World Order Reconsidered'
-      - Picture Credits
     - name: "Kissinger — World Order"
       resource: {title: "World Order", author: "Henry Kissinger", edition: "Penguin"}
       subunits:
-      - Also by Henry Kissinger
       - 'INTRODUCTION: The Question of World Order'
       - Varieties of World Order
       - Legitimacy and Power
@@ -2440,7 +2102,6 @@ tracks:
     - name: "Brzezinski — The Grand Chessboard"
       resource: {title: "The Grand Chessboard", author: "Zbigniew Brzezinski", edition: "Basic Books"}
       subunits:
-      - ALSO BY ZBIGNIEW BRZEZINSKI
       - CHAPTER 1 - Hegemony of a New Type
       - CHAPTER 2 - The Eurasian Chessboard
       - CHAPTER 3 - The Democratic Bridgehead
@@ -2474,7 +2135,6 @@ tracks:
       - AMERICA’S DESTINY
       - 'Chapter XV: BRAUDEL, MEXICO, AND GRAND STRATEGY'
       - Afterword
-      - Other Books by This Author
     - name: "Frankopan — The Silk Roads"
       resource: {title: "The Silk Roads", author: "Peter Frankopan", edition: "Bloomsbury"}
       subunits:
@@ -2522,21 +2182,20 @@ tracks:
       resource: {title: "Principles of Economics", author: "N. Gregory Mankiw", edition: "Cengage (current)"}
       subunits:
       - 'Preface: To the Instructor'
-      - Brief Contents
       - 'Preface: To the Student'
       - 'Part I: Introduction'
-      - "Part II: How Markets Work\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part III: Markets and Welfare\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part IV: The Economics of the Public Sector\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part V: Firm Behavior and the Organization of Industry\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part VI: The Economics of Labor Markets\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part VII: Topics for Further Study\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part VIII: The Data of Macroeconomics\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part IX: The Real Economy in the Long Run\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part X: Money and Prices in the Long Run\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part XI: The Macroeconomics of Open Economies\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part XII: Short-Run Economic Fluctuations\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
-      - "Part XIII: Final Thoughts\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+      - "Part II: How Markets Work"
+      - "Part III: Markets and Welfare"
+      - "Part IV: The Economics of the Public Sector"
+      - "Part V: Firm Behavior and the Organization of Industry"
+      - "Part VI: The Economics of Labor Markets"
+      - "Part VII: Topics for Further Study"
+      - "Part VIII: The Data of Macroeconomics"
+      - "Part IX: The Real Economy in the Long Run"
+      - "Part X: Money and Prices in the Long Run"
+      - "Part XI: The Macroeconomics of Open Economies"
+      - "Part XII: Short-Run Economic Fluctuations"
+      - "Part XIII: Final Thoughts"
   - name: Economics — History of Economic Thought (primary sources)
     units:
     - name: "Smith — The Wealth of Nations"
@@ -2562,7 +2221,6 @@ tracks:
     - name: "Ricardo — Principles of Political Economy and Taxation"
       resource: {title: "On the Principles of Political Economy and Taxation", author: "David Ricardo", edition: "Liberty Fund", public_domain: true}
       subunits:
-      - Front Cover
       - I
       - II
       - III
@@ -2819,7 +2477,6 @@ tracks:
       - Chapter 7 Operators on Inner Product Spaces
       - Chapter 8 Operators on Complex Vector Spaces
       - Chapter 9 Multilinear Algebra and Determinants
-      - Photo Credits
       - Symbol Index
       - 'Colophon: Notes on Typesetting'
     - name: "Strang — Introduction to Linear Algebra (computational)"
@@ -2943,7 +2600,6 @@ tracks:
     - name: "Zill — Advanced Engineering Mathematics"
       resource: {title: "Advanced Engineering Mathematics", author: "Dennis Zill", edition: "Jones & Bartlett (current)"}
       subunits:
-      - Front Cover
       - PART 1 - Ordinary Differential Equations
       - PART 2 - Vectors, Matrices, and Vector Calculus
       - PART 3 - Systems of Differential Equations
@@ -3076,7 +2732,6 @@ tracks:
       - '6.'
       - '7.'
       - 'Conclusion: Effectiveness Must Be Learned'
-      - Books by Peter F. Drucker
     - name: "Drucker — The Essential Drucker"
       resource: {title: "The Essential Drucker", author: "Peter Drucker", edition: "HarperBusiness"}
       subunits:
@@ -3132,9 +2787,6 @@ tracks:
       - Appendix 5.A - Industry Analysis Rankings
       - Appendix 8.A - Doom Loop Behavior in the Comparison Companies
       - Appendix 8.B - Summary of Acquisition Analysis
-      - Back Ad
-      - Praise for Good to Great
-      - Also by Jim Collins
     - name: "Collins & Porras — Built to Last"
       resource: {title: "Built to Last", author: "Jim Collins & Jerry Porras", edition: "HarperBusiness"}
       subunits:
@@ -3156,8 +2808,6 @@ tracks:
       - 'Appendix 2: Founding Roots of Visionary Companies and Comparison Companies'
       - 'Appendix 3: Tables'
       - 'Appendix 4: Chapter Notes'
-      - About the Authors
-      - Back Ad
       - Author’s Note
       - More Praise for Built to Last
     - name: "Buckingham & Coffman — First, Break All the Rules"
@@ -3213,13 +2863,11 @@ tracks:
       - Appendix A
       - Appendix B
       - Appendix C
-      - About the Authors
   - name: Business — Finance & Accounting
     units:
     - name: "Brealey, Myers & Allen — Principles of Corporate Finance"
       resource: {title: "Principles of Corporate Finance", author: "Brealey, Myers & Allen", edition: "McGraw-Hill (current)"}
       subunits:
-      - Front Cover
       - Part 1 Value
       - Part 2 Risk
       - Part 3 Best Practices in Capital Budgeting
@@ -3262,7 +2910,6 @@ tracks:
       - Chapter 20
       - Appendixes
       - Acknowledgments from Jason Zweig
-      - About the Authors
     - name: "Berman & Knight — Financial Intelligence"
       resource: {title: "Financial Intelligence", author: "Berman & Knight", edition: "HBR Press"}
       subunits:
@@ -3316,7 +2963,6 @@ tracks:
       - 'Chapter 33: Financial Transparency: Our Ultimate Goal'
       - Part 8 Toolbox
       - 'Appendix: Sample Financials'
-      - About the Authors
     - name: "Tracy — How to Read a Financial Report"
       resource: {title: "How to Read a Financial Report", author: "John Tracy", edition: "Wiley"}
     - name: "Piper — Accounting Made Simple"
@@ -3399,7 +3045,6 @@ tracks:
       - 'Chapter Twenty-Three: Marketing to the Most Important Person'
       - A MARKETING READING LIST
       - A SIMPLE MARKETING WORKSHEET
-      - ALSO BY SETH GODIN
     - name: "Ries & Trout — The 22 Immutable Laws of Marketing"
       resource: {title: "The 22 Immutable Laws of Marketing", author: "Ries & Trout", edition: "HarperBusiness"}
       subunits:
@@ -3454,8 +3099,6 @@ tracks:
       - 13. Seeing Green
       - 14. The Founder’s Paradox
       - 'Conclusion: Stagnation or Singularity?'
-      - Illustration Credits
-      - About the Authors
 
   # ===========================================================================
 - name: Logic
@@ -3504,7 +3147,6 @@ tracks:
     - name: "Enderton — A Mathematical Introduction to Logic"
       resource: {title: "A Mathematical Introduction to Logic", author: "Herbert Enderton", edition: "2nd ed., Academic Press"}
       subunits:
-      - Front Cover
       - Chapter 1. The Propositional Calculus
       - Chapter 2. First-Order Logic and Model Theory
       - Chapter 3. Formal Number Theory
@@ -3514,80 +3156,8 @@ tracks:
       - 'Appendix B: First Steps in Modal Propositional Logic'
       - Answers to Selected Exercises
       - Notation
-      - Back cover
     - name: "Mendelson — Introduction to Mathematical Logic"
       resource: {title: "Introduction to Mathematical Logic", author: "Elliott Mendelson", edition: "Chapman & Hall/CRC (current)"}
-      subunits:
-      - FM1
-      - FM2
-      - i
-      - ii
-      - download
-      - download(1)
-      - download(2)
-      - download(3)
-      - download(4)
-      - download(5)
-      - download(6)
-      - download(7)
-      - download(8)
-      - download(9)
-      - download(10)
-      - download(11)
-      - download(12)
-      - download(13)
-      - download(14)
-      - download(15)
-      - download(16)
-      - download(17)
-      - download(18)
-      - download(19)
-      - download(20)
-      - download(21)
-      - download(22)
-      - download(23)
-      - download(24)
-      - download(25)
-      - download(26)
-      - download(27)
-      - download(28)
-      - download(29)
-      - download(30)
-      - download(31)
-      - download(32)
-      - download(33)
-      - download(34)
-      - download(35)
-      - download(36)
-      - download(37)
-      - download(38)
-      - download(39)
-      - download(40)
-      - download(41)
-      - download(42)
-      - download(43)
-      - download(44)
-      - download(45)
-      - download(46)
-      - download(47)
-      - download(48)
-      - download(49)
-      - download(50)
-      - download(51)
-      - download(52)
-      - download(53)
-      - download(54)
-      - download(55)
-      - download(56)
-      - download(57)
-      - download(58)
-      - download(59)
-      - download(60)
-      - download(61)
-      - download(62)
-      - download(63)
-      - download(64)
-      - download(65)
 
   # ===========================================================================
 - name: Languages
@@ -3802,8 +3372,6 @@ tracks:
       - Abbreviātiōnēs
       - Searchable Terms
       - Location of the Sententiae Antīqvae
-      - About the Authors
-      - Other Books by Frederic M. Wheelock
   - name: Languages — Biblical Hebrew
     units:
     - name: "Pratico & Van Pelt — Basics of Biblical Hebrew"
@@ -3868,7 +3436,6 @@ tracks:
       subunits:
       - Names and Order of the Books of the Old and New Testaments with the Apocryphal/Deuterocanonical Books
       - Alphabetical List of the Books of the New Revised Standard Version (Including the Apocryphal/Deuterocanonical Books)
-      - Editorial Board
       - Contributors
       - Introduction to the HarperCollins Study Bible
       - To the Reader
@@ -3919,8 +3486,6 @@ tracks:
     - name: "McGrath — Historical Theology"
       resource: {title: "Historical Theology", author: "Alister McGrath", edition: "Wiley-Blackwell"}
       subunits:
-      - Series page
-      - Brief Contents
       - How to Use This Book
       - '1 Early Christian Theology: The Patristic Period, c.100–451'
       - 2 The Middle Ages and the Renaissance, c.500–1500
@@ -3930,7 +3495,6 @@ tracks:
       - A Glossary of Theological Terms
       - Sources of Citations
       - Suggestions for Further Reading
-      - End User License Agreement
     - name: 'Pelikan — The Christian Tradition, Vol. 1: The Emergence of the Catholic Tradition'
       resource: {title: The Emergence of the Catholic Tradition (100–600), author: "Jaroslav Pelikan", edition: "Univ. of Chicago Press, 5 vols", public_domain: false}
       subunits:
@@ -3976,7 +3540,6 @@ tracks:
       - Chapter 12 The Knowledge of Sensuous Intelligence
       - Epilogue
       - Suggestions for Reading
-      - Index of Biblical Citations
     - name: "Chadwick — The Early Church"
       resource: {title: "The Early Church", author: "Henry Chadwick", edition: "Penguin History of the Church, Vol. 1"}
     - name: "Schaff — Ante-Nicene & Nicene/Post-Nicene Fathers (38 vols, free)"
@@ -4024,15 +3587,6 @@ tracks:
       resource: {title: "On the Incarnation", author: "Athanasius", translator: "John Behr", edition: "SVS Popular Patristics", isbn: "9780881414097", public_domain: true}
     - name: "The Apostolic Fathers (Holmes)"
       resource: {title: "The Apostolic Fathers: Greek Texts and English Translations", author: "Michael Holmes", edition: "3rd ed., Baker Academic", isbn: "9780801034688"}
-      subunits:
-      - IMG
-      - Binder1
-      - '1'
-      - '2'
-      - '3'
-      - '4'
-      - '5'
-      - '6'
     - name: "Irenaeus — On the Apostolic Preaching"
       resource: {title: "On the Apostolic Preaching", author: "Irenaeus", translator: "Behr", edition: "SVS Popular Patristics"}
     - name: "Basil — On the Holy Spirit"
@@ -4333,9 +3887,6 @@ tracks:
       - Epilogue
       - Study Questions
       - "The Reader's Guide to Letters and Papers from Prison in the Dietrich Bonhoeffer Works: A Guide to Related Texts and Resources"
-      - Index of Names
-      - Index of Subjects
-      - Index of Biblical References
     - name: "Bavinck — Reformed Dogmatics"
       resource: {title: "Reformed Dogmatics", author: "Herman Bavinck", edition: "Baker Academic, 4 vols"}
       subunits:
@@ -4521,7 +4072,6 @@ tracks:
     - name: "Machiavelli — The Art of War"
       resource: {title: "The Art of War", author: "Niccolò Machiavelli", translator: "Christopher Lynch", edition: "Univ. of Chicago Press", isbn: "9780226500461", public_domain: true}
       subunits:
-      - Front Cover
       - TRANSLATOR’S PREFACE AND ACKNOWLEDGMENTS
       - SUGGESTED READINGS
       - NOTE ON THE TRANSLATION
@@ -4534,7 +4084,6 @@ tracks:
       - BOOK SIX
       - BOOK SEVEN
       - INTERPRETIVE ESSAY
-      - INDEX OF PROPER NAMES
     - name: "Kautilya — Arthashastra"
       resource: {title: "King, Governance, and Law in Ancient India: Kautilya's Arthasastra", author: "Kautilya / Patrick Olivelle (trans.)", edition: "Oxford", isbn: "9780199891825"}
       subunits:
@@ -4564,7 +4113,6 @@ tracks:
     - name: "Han Feizi — Basic Writings"
       resource: {title: "Han Feizi: Basic Writings", author: "Han Feizi / Burton Watson (trans.)", edition: "Columbia University Press", isbn: "9780231129695"}
       subunits:
-      - Editorial Board
       - Outline of Early Chinese History
       - The Way of the Ruler
       - On Having Standards
@@ -4585,8 +4133,6 @@ tracks:
       - Outline
       - Interpretative Essay
       - Selected Bibliography
-      - Index of Names and Places
-      - Index of Subjects
     - name: "Richelieu — Political Testament"
       resource: {title: "The Political Testament of Cardinal Richelieu", author: "Cardinal Richelieu / Henry Bertram Hill (trans.)", edition: "Univ. of Wisconsin Press", isbn: "9780299025243"}
       subunits:
@@ -4675,10 +4221,6 @@ tracks:
       resource: {title: "American Diplomacy", author: "George F. Kennan", edition: "Univ. of Chicago, expanded ed.", isbn: "9780226431482"}
     - name: "Acheson — Present at the Creation"
       resource: {title: "Present at the Creation: My Years in the State Department", author: "Dean Acheson", edition: "W.W. Norton", isbn: "9780393304121"}
-      subunits:
-      - Front Cover
-      - Pages
-      - Back Cover
   - name: Statecraft — Grand Strategy as Practiced
     units:
     - name: "Gaddis — On Grand Strategy"
@@ -4735,7 +4277,6 @@ tracks:
     - name: Caro — The Path to Power (LBJ Vol. I)
       resource: {title: The Path to Power, author: "Robert Caro", edition: "Knopf/Vintage, 4 vols", public_domain: false}
       subunits:
-      - Praise for The Path To Power
       - 'Part I: The Trap'
       - 'Part II: Escape'
       - 'Part III: Sowing'
@@ -4744,24 +4285,18 @@ tracks:
       - 'Part VI: Defeat'
       - Debts, Bibliography, Notes and Index
       - 'Maps: Texas'
-      - Photographic Credits
       - Maps (Large)
-      - Other Books by This Author
     - name: Caro — Means of Ascent (LBJ Vol. II)
       resource: {title: Means of Ascent, author: "Robert Caro", edition: "Knopf/Vintage, 4 vols", public_domain: false}
       subunits:
-      - Praise for Means of Ascent
       - 'Introduction: Ends and Means'
       - 'Part I: “Too Slow”'
       - 'Part II: The Old and the New'
       - Debts, Bibliography, Notes and Index
-      - Photographic Credits
       - Map
-      - Other Books by This Author
     - name: Caro — Master of the Senate (LBJ Vol. III)
       resource: {title: Master of the Senate, author: "Robert Caro", edition: "Knopf/Vintage, 4 vols", public_domain: false}
       subunits:
-      - Praise for Master of the Senate
       - 'Introduction: The Presence of Fire'
       - 'Part I: The Dam'
       - 'Part II: Learning'
@@ -4770,8 +4305,6 @@ tracks:
       - 'Part V: The Great Cause'
       - 'Part VI: After the Battle'
       - Debts, Sources, Notes
-      - Photographic Credits
-      - Other Books by This Author
     - name: Caro — The Passage of Power (LBJ Vol. IV)
       resource: {title: The Passage of Power, author: "Robert Caro", edition: "Knopf/Vintage, 4 vols", public_domain: false}
       subunits:
@@ -4782,9 +4315,7 @@ tracks:
       - 'Part IV: Taking Command'
       - 'Part V: To Become a President'
       - Debts, Sources, Notes
-      - Illustration Credits
       - A Note About the Author
-      - Other Books by This Author
     - name: "Caesar — The Complete Works (Landmark)"
       resource: {title: "The Landmark Julius Caesar: The Complete Works", author: "Julius Caesar", translator: "Raaflaub; Strassler (ed.)", edition: "Pantheon", isbn: "9780307377869", public_domain: true}
       subunits:
@@ -4869,7 +4400,6 @@ tracks:
       - Notes to the Appendixes,
       - Selected Bibliography
       - Glossary of Selected Terms with Chinese Characters
-      - Index of Strategic and Tactical Principles,
     - name: "Ardant du Picq — Battle Studies"
       resource: {title: "Battle Studies", author: "Ardant du Picq", translator: "Greely & Cotton", public_domain: true}
     - name: "Liddell Hart — Strategy"
@@ -5150,7 +4680,6 @@ tracks:
     - name: "Keegan — A History of Warfare"
       resource: {title: "A History of Warfare", author: "John Keegan", edition: "Vintage", isbn: "9780679730828"}
       subunits:
-      - Other Books by This Author
       - '1: War in Human History'
       - '2: Stone'
       - '3: Flesh'
@@ -5179,7 +4708,6 @@ tracks:
       - EPILOGUE - Western Warfare— Past and Future
       - AFTERWORD - Carnage and Culture after September 11, 2001
       - For Further Reading
-      - Also by Victor Davis Hanson
     - name: "Delbrück — History of the Art of War (4 vols)"
       resource: {title: "History of the Art of War", author: "Hans Delbrück", edition: "Univ. of Nebraska Press, 4 vols", isbn: "9780803265844"}
     - name: "Howard — War in European History"
@@ -5321,14 +4849,12 @@ tracks:
     - name: "Van Horne & Riley — Left of Bang"
       resource: {title: "Left of Bang", author: "Patrick Van Horne & Jason A. Riley", edition: "Black Irish Entertainment", isbn: "9781936891306"}
       subunits:
-      - Half Title Page
       - Aknowledgments
       - 'Part One: The War Lab'
       - 'Part Two: Everywhere We Go, There Will Be People'
       - 'Part Three: Detail'
       - 'Part Four: Taking Action'
       - 'Part Five: Applications'
-      - Back Cover
     - name: "de Becker — The Gift of Fear"
       resource: {title: "The Gift of Fear", author: "Gavin de Becker", edition: "Dell", isbn: "9780440226192"}
     - name: "Grossman — On Killing"
@@ -5447,7 +4973,6 @@ tracks:
       - CHAPTER THIRTY-SIX
       - CHAPTER THIRTY-SEVEN
       - CHAPTER THIRTY-EIGHT
-      - ALSO BY STEVEN PRESSFIELD
     - name: "Pressfield — The Warrior Ethos"
       resource: {title: "The Warrior Ethos", author: "Steven Pressfield", edition: "Black Irish Entertainment", isbn: "9781936891003"}
       subunits:
@@ -5458,25 +4983,20 @@ tracks:
     - name: "Willink — Extreme Ownership"
       resource: {title: "Extreme Ownership", author: "Jocko Willink & Leif Babin", edition: "St. Martin's Press, rev. ed.", isbn: "9781250183866"}
       subunits:
-      - Copyright Notice
       - Map of Ramadi
       - 'Part I: Winning the War Within'
       - 'Part II: Laws of Combat'
       - 'Part III: Sustaining Victory'
       - Afterword
       - 'Appendix: Jocko Podcast Leadership Questions and Answers'
-      - About the Authors
-      - Newsletter Sign-up
     - name: "Willink — Discipline Equals Freedom"
       resource: {title: "Discipline Equals Freedom: Field Manual", author: "Jocko Willink", edition: "St. Martin's Press", isbn: "9781250156945"}
       subunits:
-      - Copyright Notice
       - 'Part One: Thoughts'
       - 'Part Two: Actions'
       - 'Fuel: Feeding the Machine'
       - 'Repair and Maintenance: Injury Prevention and Recovery'
       - 'Appendix: The Workouts'
-      - Newsletter Sign-up
     - name: "Sheridan — A Fighter's Heart"
       resource: {title: "A Fighter's Heart", author: "Sam Sheridan", edition: "Atlantic Monthly Press", isbn: "9780802143433"}
       subunits:
@@ -5491,7 +5011,6 @@ tracks:
     - name: "Sheridan — The Fighter's Mind"
       resource: {title: "The Fighter's Mind", author: "Sam Sheridan", edition: "Atlantic Monthly Press", isbn: "9780802145406"}
       subunits:
-      - Also by Sam Sheridan
       - FIRE AND BRIMSTONE
       - THE CHOIRBOY
       - THE TENTH WEAPON OF MUAY THAI
@@ -5525,8 +5044,6 @@ tracks:
     - name: "Hibbeler — Engineering Mechanics: Dynamics"
       resource: {title: "Engineering Mechanics: Dynamics", author: "R.C. Hibbeler", edition: "15th ed., Pearson", isbn: "9780134814988"}
       subunits:
-      - Front Cover
-      - "Tittle Page \0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
       - 12 Kinematics of a Particle
       - '13 Kinetics of a Particle: Force and Acceleration'
       - '14 Kinetics of a Particle: Work and Energy'
@@ -5579,8 +5096,6 @@ tracks:
       resource: {title: "Thermodynamics: An Engineering Approach", author: "Çengel & Boles", edition: "10th ed., McGraw-Hill", isbn: "9781266664489"}
       subunits:
       - Quotes on Ethics
-      - About the Authors
-      - Brief Contents
       - 'Chapter One: Introduction and Basic Concepts'
       - 'Chapter Two: Energy, Energy Transfer, and General Energy Analysis'
       - 'Chapter Three: Properties of Pure Substances'
@@ -5634,7 +5149,6 @@ tracks:
     - name: "Bergman & Incropera — Fundamentals of Heat and Mass Transfer"
       resource: {title: "Fundamentals of Heat and Mass Transfer", author: "Bergman, Lavine, Incropera & DeWitt", edition: "8th ed., Wiley", isbn: "9781119722489"}
       subunits:
-      - Front Cover
       - CONTENTS (with direct page links)
       - Symbols
       - 1. Introduction
@@ -5695,7 +5209,6 @@ tracks:
     - name: "Nilsson & Riedel — Electric Circuits"
       resource: {title: "Electric Circuits", author: "Nilsson & Riedel", edition: "11th ed., Pearson", isbn: "9780134746968"}
       subunits:
-      - Brief Contents
       - Combine this...
       - With the Power of Mastering Engineering for Electric Circuits 11/e
       - Empower each learner
@@ -5751,7 +5264,6 @@ tracks:
       - 11 Linear Feedback Systems
       - 'Appendix: Partial-Fraction Expansion'
       - Answers
-      - 9.pdf
   - name: Engineering — Control Systems
     prereqs: [Engineering — Signals & Systems]
     units:
@@ -5788,7 +5300,6 @@ tracks:
       - 'Appendix L: Derivation of Similarity Transformations'
       - 'Appendix M: Root Locus Rules: Derivations'
       - Answers to Selected Problems
-      - End User License Agreement
     - name: "Ogata — Modern Control Engineering (alt.)"
       resource: {title: "Modern Control Engineering", author: "Katsuhiko Ogata", edition: "5th ed., Pearson", isbn: "9780136156734"}
   - name: Engineering — Numerical Methods (parallel)

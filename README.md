@@ -57,7 +57,7 @@ compiles `docs/packs/*.yaml` → `src-tauri/resources/packs/*.json`.
 
 On first run the app creates a vault under the OS app-data dir
 (`…/com.mentat.app/MentatVault`), runs migrations, and imports the curriculum
-seed (17 tracks, 83 modules, 340 units, 4,675 chapter sub-units, 3 phases). The
+seed (17 tracks, 83 modules, 340 units, 4,191 chapter sub-units, 3 phases). The
 vault location is recorded in `vault_path.txt` in the app-config dir.
 
 ## What's implemented
