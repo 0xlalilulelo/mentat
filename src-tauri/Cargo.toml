@@ -43,3 +43,9 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+# The startup dialogs (missing vault, fatal error) use rfd. Its Windows backend
+# needs no feature, but on Linux one must be chosen; GTK is already linked by
+# Tauri there.
+[target.'cfg(target_os = "linux")'.dependencies]
+rfd = { version = "0.16", default-features = false, features = ["gtk3"] }
