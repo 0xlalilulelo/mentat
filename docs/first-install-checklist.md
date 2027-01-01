@@ -1,10 +1,10 @@
-# Mentat 1.7.0 — first-install checklist
+# Mentat 1.7.1 — first-install checklist
 
 Run this once on a clean Windows account or a second PC before sending the
 installer to anyone. It takes about 20 minutes. Tick each line; write down
 anything that looks wrong and stop if a **Stop** line fails.
 
-You need: `Mentat_1.7.0_x64-setup.exe` and a folder with a handful of EPUB or
+You need: `Mentat_1.7.1_x64-setup.exe` and a folder with a handful of EPUB or
 PDF books from the curriculum (five is enough; leave most of the plan unmatched
 on purpose).
 
@@ -69,7 +69,7 @@ on purpose).
 
 ## 7. About and settings
 
-- [ ] At the bottom of **Settings**, **About Mentat** shows "Version 1.7.0".
+- [ ] At the bottom of **Settings**, **About Mentat** shows "Version 1.7.1".
 - [ ] Click one of the links in the credits. It opens in the web browser.
 - [ ] Click **Show the welcome page**. The welcome page returns.
 - [ ] There is no "Training cycles" panel anywhere in Settings.

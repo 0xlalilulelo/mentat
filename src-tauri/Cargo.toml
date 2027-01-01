@@ -1,6 +1,6 @@
 [package]
 name = "mentat"
-version = "1.7.0"
+version = "1.7.1"
 description = "Mentat — a personal engine for self-directed learning and training"
 authors = ["Mentat"]
 license = "MIT"
