@@ -1,0 +1,548 @@
+/* Curriculum screen: track overview, module cards, book rows. Brand rules hold:
+   no radius, no shadow, 1px rules, mono numerals, gold only for place and the
+   one primary action. */
+
+.cv-num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.cv-label,
+.cv-state,
+.cv-tag {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.cv-state.live,
+.cv-tag {
+  color: var(--accent);
+}
+.cv-progress {
+  display: block;
+  height: 3px;
+  background: var(--rule);
+  position: relative;
+}
+.cv-progress > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+}
+.cv-quiet {
+  font-size: 12px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* ---- Track overview ---- */
+.cv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cv-chips {
+  display: flex;
+  border: 1px solid var(--rule);
+}
+.cv-chip {
+  padding: 6px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  border-right: 1px solid var(--rule);
+  cursor: pointer;
+}
+.cv-chip:last-child {
+  border-right: 0;
+}
+.cv-chip.on {
+  background: var(--bg-overlay);
+  color: var(--ink);
+}
+.cv-chip .cv-num {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+.cv-tracks {
+  border: 1px solid var(--rule);
+  background: var(--bg-raised);
+  margin: 14px 0 36px;
+}
+.cv-tracks-empty {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+.cv-track {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.7fr) 140px 104px;
+  align-items: center;
+  gap: 20px;
+  width: 100%;
+  padding: 12px 18px;
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+.cv-track:last-child {
+  border-bottom: 0;
+}
+.cv-track:hover {
+  background: var(--bg-overlay);
+}
+.cv-track.sel {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+.cv-track-name {
+  font: 400 17px/1.25 var(--serif);
+}
+.cv-track-next {
+  font-size: 13px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cv-track-count {
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+.cv-track.idle .cv-track-name,
+.cv-track.idle .cv-track-next {
+  color: var(--ink-faint);
+}
+
+/* ---- Selected track ---- */
+.cv-track-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.cv-track-head h2 {
+  flex: 1;
+  margin: 0;
+  font: 400 24px/1.2 var(--serif);
+}
+.cv-track-head .cv-num {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.cv-track-goal {
+  margin: 10px 0 18px;
+  max-width: 68ch;
+  color: var(--ink-muted);
+}
+
+/* ---- Module card ---- */
+.cv-module {
+  border: 1px solid var(--rule);
+  background: var(--bg-raised);
+  margin: 18px 0 20px;
+}
+.cv-module-head {
+  padding: 18px 20px 16px;
+}
+.cv-module-title {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.cv-module-title h3 {
+  flex: 1;
+  margin: 0;
+  font: 500 19px/1.25 var(--serif);
+}
+.cv-outcome {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--ink-muted);
+  max-width: 72ch;
+}
+.cv-ladder {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  margin: 14px 0 6px;
+}
+.cv-step {
+  padding: 7px 0 0;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  border-top: 3px solid var(--rule);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cv-step:hover {
+  color: var(--ink-muted);
+  border-top-color: var(--rule-strong);
+}
+.cv-step.past {
+  color: var(--ink-muted);
+  border-top-color: var(--accent-dim);
+}
+.cv-step.on {
+  color: var(--accent);
+  border-top-color: var(--accent);
+  cursor: default;
+}
+.cv-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.cv-module-progress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.cv-module-progress .cv-progress {
+  flex: 1;
+}
+.cv-module-progress .cv-num {
+  font-size: 12px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ---- Tabs ---- */
+.cv-tabs {
+  display: flex;
+  padding: 0 8px;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.cv-tab {
+  padding: 10px 12px;
+  margin-bottom: -1px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.cv-tab:hover {
+  color: var(--ink);
+}
+.cv-tab.on {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+.cv-tab .cv-num {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--ink-faint);
+}
+.cv-tab-body {
+  padding: 8px 20px 14px;
+}
+.cv-tab-empty {
+  margin: 0;
+  padding: 10px 0;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+.cv-books > .cv-tab-empty {
+  padding: 14px 20px;
+}
+.cv-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 7px 0;
+  font-size: 13.5px;
+  border-top: 1px solid var(--rule);
+}
+.cv-line:first-child {
+  border-top: 0;
+}
+.cv-line-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cv-line-meta {
+  font-size: 12px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+/* ---- Start prompt ---- */
+.cv-start {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 16px 20px 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+}
+.cv-start p {
+  margin: 0;
+}
+.cv-start-title {
+  font: 400 17px/1.3 var(--serif);
+}
+.cv-start-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* ---- Book rows ---- */
+.cv-book {
+  border-top: 1px solid var(--rule);
+}
+.cv-book:first-child {
+  border-top: 0;
+}
+.cv-book-row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) 170px auto 28px;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 20px;
+}
+.cv-book-row.expandable {
+  cursor: pointer;
+}
+.cv-book-row.expandable:hover {
+  background: var(--bg-overlay);
+}
+.cv-mark {
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--ink-faint);
+}
+.cv-mark.active {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.cv-mark.done {
+  background: var(--ink-faint);
+}
+.cv-book-text {
+  min-width: 0;
+}
+.cv-book-title {
+  font: 400 16.5px/1.3 var(--serif);
+}
+.cv-book-author {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.cv-book-toggle {
+  display: block;
+  padding: 0;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.cv-book-toggle:focus-visible,
+.menu-item:focus-visible,
+.menu-trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.cv-book-author .cv-tag {
+  margin-left: 8px;
+}
+.cv-chev {
+  display: inline-block;
+  margin-left: 8px;
+  font-size: 11px;
+  color: var(--ink-faint);
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+.cv-book.open .cv-chev {
+  transform: rotate(90deg);
+}
+.cv-book-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cv-book-progress .cv-progress {
+  flex: 1;
+}
+.cv-book-progress .cv-num {
+  min-width: 56px;
+  font-size: 12px;
+  color: var(--ink-muted);
+  text-align: right;
+}
+.cv-book-row .btn {
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+
+/* ---- Chapters ---- */
+.cv-chapters {
+  padding: 0 20px 14px 46px;
+}
+.cv-chapter {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--rule);
+  cursor: pointer;
+}
+.cv-chapter:first-child {
+  border-top: 0;
+}
+.cv-chapter input {
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--rule-strong);
+  background: none;
+  cursor: pointer;
+}
+.cv-chapter input:checked {
+  background: var(--accent-dim);
+  border-color: var(--accent-dim);
+}
+.cv-chapter input:checked::after {
+  content: "✓";
+  font-size: 10px;
+  line-height: 1;
+  color: var(--ink-inverse);
+}
+.cv-chapter.next input {
+  border-color: var(--accent);
+}
+.cv-chapter input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+.cv-chapter.next {
+  color: var(--ink);
+}
+.cv-chapter.done .cv-chapter-name {
+  color: var(--ink-faint);
+  text-decoration: line-through;
+  text-decoration-color: var(--rule-strong);
+}
+.cv-rest {
+  display: block;
+  padding: 8px 0 2px;
+  font-size: 12px;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.cv-rest:hover {
+  color: var(--ink);
+}
+
+/* ---- More-actions menu ---- */
+.menu {
+  position: relative;
+  display: inline-block;
+}
+.menu-trigger {
+  width: 28px;
+  padding: 2px 0;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--ink-faint);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.menu-trigger:hover,
+.menu-trigger[aria-expanded="true"] {
+  color: var(--ink);
+}
+.menu-list {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  background: var(--bg-overlay);
+  border: 1px solid var(--rule-strong);
+}
+.menu-item {
+  padding: 9px 14px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.menu-item:hover {
+  background: var(--bg-3);
+}
+.menu-item.current {
+  color: var(--accent);
+}
+.menu-item.current::after {
+  content: " ✓";
+}
+
+@media (max-width: 900px) {
+  .cv-track {
+    grid-template-columns: minmax(0, 1fr) 104px;
+  }
+  .cv-track-next,
+  .cv-track-bar {
+    display: none;
+  }
+  .cv-book-row {
+    grid-template-columns: 12px minmax(0, 1fr) auto 28px;
+  }
+  .cv-book-progress {
+    display: none;
+  }
+  .cv-ladder {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+}

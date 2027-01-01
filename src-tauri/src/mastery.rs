@@ -281,16 +281,16 @@ fn explain(tier: i64, s: &MasterySignals, t: &Thresholds) -> (String, String) {
     let next = match tier {
         0 => {
             if s.is_physical {
-                "Start a unit and log a session.".to_string()
+                "Start a book and log a session to move up.".to_string()
             } else {
-                "Start a unit and get a card into the review state.".to_string()
+                "Start a book and review one of its cards to move up.".to_string()
             }
         }
         1 => {
             let mut needs = Vec::new();
             if !(s.units_total > 0 && s.units_done == s.units_total) {
                 needs.push(format!(
-                    "finish all units ({}/{})",
+                    "finish every book ({}/{})",
                     s.units_done, s.units_total
                 ));
             }
@@ -301,7 +301,7 @@ fn explain(tier: i64, s: &MasterySignals, t: &Thresholds) -> (String, String) {
                 needs.push("show overload progress".to_string());
             } else {
                 needs.push(format!(
-                    "reach {:.0}d median stability (now {:.0}d)",
+                    "remember a typical card for {:.0} days (now {:.0})",
                     t.stability_competent, s.median_stability_days
                 ));
             }
@@ -309,10 +309,10 @@ fn explain(tier: i64, s: &MasterySignals, t: &Thresholds) -> (String, String) {
         }
         2 => {
             if s.is_physical {
-                "To Proficient: keep progressing and add a synthesis note.".to_string()
+                "To Proficient: keep progressing and write a synthesis note.".to_string()
             } else {
                 format!(
-                    "To Proficient: reach {:.0}d stability & {:.0}% retrievability, add a synthesis note.",
+                    "To Proficient: remember a typical card for {:.0} days at {:.0}% recall, and write a synthesis note.",
                     t.stability_proficient,
                     t.retrievability_proficient * 100.0
                 )
@@ -326,7 +326,7 @@ fn explain(tier: i64, s: &MasterySignals, t: &Thresholds) -> (String, String) {
                 )
             } else {
                 format!(
-                    "To Expert: sustain {:.0}d median stability (now {:.0}d).",
+                    "To Expert: remember a typical card for {:.0} days (now {:.0}).",
                     t.stability_expert, s.median_stability_days
                 )
             }

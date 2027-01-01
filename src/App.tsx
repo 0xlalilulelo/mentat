@@ -199,7 +199,7 @@ export default function App() {
             />
           )}
           {view === "review" && <Review focus={reviewFocus} onDone={() => setView("today")} />}
-          {view === "curriculum" && <Curriculum />}
+          {view === "curriculum" && <Curriculum onOpenReader={openReader} />}
           {view === "library" && <Library focus={libraryFocus} />}
           {view === "palaces" && <Palaces />}
           {view === "train" && <Train focus={trainFocus} onNavigate={navTo} />}
